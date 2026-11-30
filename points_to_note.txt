@@ -110,3 +110,94 @@ I've begun developing the PINN model using Pytorch Lightning.
 Used a training script developed by Gemini, but it seems to use different loss functions, and does not select for the (A,Z) combo we want to train on.
 So I'll create a separate version.
 
+---------------------------------------------------------------
+2026-11-18
+
+Modified the training script to better align with the paper. Hyperparams may still need to be modified.
+
+Implemented the threshold loss as an MSE loss for points chosen to be below Sn (x, y) = (e, 0)
+Implemented the lorentzian loss as an MSE loss for 300 equidistant points (0 to 30 MeV) with the target here being the standard lorentzian.
+For this, we use the E1 (energy at which you get resonance) and W1 (width of this lorentzian - distance from the peak at which the cross section becomes about half of peak).
+Implemented typical data based MSE.
+
+The model takes in (unnormalized) energy, scales it within the forward method, and returns a (normalized) cross section.
+We do this because the loss must be computed in the "normalized" domain.
+
+Predictions use the cs_min and cs_max to perform de-normalization after the prediction.
+
+Ran the entire pipeline using data from exfor_tables (suggested by Faraaz). This source is what the paper apparently used since the "ground truth" data matches better than using the x4i3 api (checked 208Pb82, we still seem to have lesser data for 60Ni28).
+
+Some commentary on plots generated
+
+The "lorentzian curve generated from E1, W1, (CS1 / cs_max) based on RIPL parameters seems to match the data well in some examples (208Pb82), and not match at all in others (107Ag47 : Curve barely aligns with data, data itself may be noisy (below 0 values), 197Au79 : seems like a width issue, 165Ho67 : data seems to be completely random and ouside range)
+In cases where it does not match, E2, W2, C2 might also play a role (eg 64Zn30). Should we simply take a summation of lorentzians? Is this assured to be the cross section for (gamma, n) reactions? If it is spread out over others (gamma, xn), then what is the justification of using a lorentzian in the first place? 
+
+Using a lorentzian loss weight of 0.1 (used in the paper - implies weaker imposition compared to MSE, threshold constraints)
+I'm not sure if the x0.1 in Figure 5 means the loss is scaled by 0.1 for plotting, or a 0.1 lambda weightage was used for the loss (the latter is assumed).
+
+In many cases, the PINN curve is quite different from either the lorentzian or the data
+(Using hidden_dim=8, num_layers=3, - which is lower than the values used in the paper (hidden_dim=64, num_layers=5). The models were trained for 300 epochs with a relatively high learning rate (0.02), compared to the paper hyperparams of 4000 epochs with lr=0.001)
+
+1) The curve apparently doesn't learn to fit the data in some cases (91Zr40) (Perhaps try the papers hidden_dim=64 or num_epochs=4000)
+2) Some examples have data that is apparently only the ascending part of the lorentzian (94Zr40, ) - 
+3) I'd like to see the impact of a low hidden_dim (8 vs 64) and num_layers. I was concerned that there may be severe overfitting due to the large number of parameters, coupled with a very large number of epochs. (Lets focus on the examples shown in the paper, and also some other choice examples)
+4) The paper shows the impact of removing all custom losses (Figure 5 for 51V). Apart from a slight upward slope towards the end (which they say is unphysical) I don't see much difference between the curves.
+5) It seems like the PINN is being used mainly as a data smoothner, and 'curve selector' in case there are curves from different sources. It also helps that you can query (and thus use as targets) arbitrary energies (0-30MeV). Using a consistent sequence range(0, 30.1, 0.1) is likely another benefit. However, this makes me wonde whether other (simpler) regression techniques like parameterized k degree polynomials may fare better.
+
+
+
+In the case of 
+we have 2 significant sources of info
+(30-ZN-64(G,N)30-ZN-63,,SIG,,BRS) (Zn-64_g-n_Zn-63_L.Katz-M0273-008-0-1951)
+    Bremsstrahlung spectrum averaged, has larger cross section values
+    The RIPL GDR parameters actually match well with this curve
+    Ideally, we shouldn't be considering this curve, but this is the one that matches well with RIPL GDR parameters
+(30-ZN-64(G,N)30-ZN-63,,SIG) (Zn-64_g-n_Zn-63_T.E.Rodrigues-M0652-004-0-2003)
+    Likely true single energy incident photons. Smaller cross sections, but with a "double hump"
+
+
+It is very likely that on filtering out Bremsstrahlung datapoints, we are again left with very little data.
+
+Going back to 208Pb82
+The authors of the paper show the PINN fit for 208Pb82. The data has a similar "2 curves" nature in the data.
+On looking at the reaction specifications we find 2 major sources
+(82-PB-208(G,N)82-PB-207,PAR,SIG) (Pb-208_g-n-L0_Pb-208_N.K.Sherman-L0243-003-0-1975)
+    The lower curve shows several hills with cross sections below 100mb
+(82-PB-208(G,N)82-PB-207,,SIG,,BRS) (Pb-208_g-n_Pb-207_S.N.Beljaev-M0367-008-0-1991)
+    The larger curve shows a single major peak with cross sections reaching 600mb
+
+So the authors consider both Bremsstrahlung (spectrum based) + single energy ** together
+
+(Apparently LINACs also generate bremsstrahlung radiation, but further analysis can be done to infer single photon energy using ejected neutron kinetic energy maximums)
+** see https://github.com/IAEA-NDS/exfor_master/blob/main/exforall/L02/L0243.x4
+
+What would Energy(MeV) in Bremsstrahlung reactions mean? (since any datapoint is necessarily a spectrum averaged value over multiple energies). Gemini tells me this is likely the incident electron's energy (instead of incident photon in case of the LINAC values). This energy provides an upper bound to the photon energy, but the emitted photons in Bremsstrahlung still form a spectrum.
+
+Gemini also tells me that bremsstrahlung flux (relative number of photons at a particular energy E_{gamma} when bombarded by an electron of energy E_{max}) varies as(\phi(E_{gamma}, E_{max}) \propto 1/E_{gamma}) with very few photons actually having the E_{max} energy. 
+I'm wondering whether it is right to consider LINAC and bremsstrahlung reaction data together. Ideally not, but this comes at the cost of severe data sarcity for true (gamma, n) reactions.
+
+It is strange that the RIPL parameters (atleast for 208Pb82) conform to the bremsstrahlung curve and not the LINAC curve.
+
+Since we're trying to replicate the paper, we'll stick to considering all sources for now, and ask the authors about data sourcing.
+
+Nucleids to focus on
+Feature in paper
+(208Pb82)
+(60Ni28)
+(30Si) - Not available
+(233U) - Very little data
+(51V) - Not available
+
+Interesting based on first PINN fit:
+(107Ag47)
+(27Al13)
+(160Gd64)
+(63Cu29)
+(48Ca20)
+(129I53) not there - investigate
+(127I53) Interesting - GeV scales (genuine)
+(94Mo42)
+
+---------------------------------------------------------------
+2026-11-19
+

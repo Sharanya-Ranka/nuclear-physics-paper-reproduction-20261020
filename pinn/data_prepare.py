@@ -1,9 +1,9 @@
 import pandas as pd
 
-EXFOR_DATA_FILEPATH = "data_sourcing/data_processed/exfor_data_processed.csv"
+EXFOR_DATA_FILEPATH = "data_sourcing/data_processed/exfor_data_processed_v3.csv"
 AME2020_MASS_DATA_FILEPATH = "data_sourcing/data_processed/ame2020_mass_features.csv"
 RIPL_GDR_DATA_FILEPATH = "data_sourcing/data_processed/ripl3_gdr_exp.csv"
-OUTPUT_FILEPATH = "pinn/data/prepared_data.csv"
+OUTPUT_FILEPATH = "pinn/data/prepared_data_v3.csv"
 
 
 def main():
@@ -32,5 +32,9 @@ def main():
     )[required_columns]
     df_merged.rename(columns={"A": "TargetA", "Z": "TargetZ"}, inplace=True)
 
-    breakpoint()
+    # breakpoint()
     df_merged.to_csv(OUTPUT_FILEPATH, index=False)
+
+
+if __name__ == "__main__":
+    main()
