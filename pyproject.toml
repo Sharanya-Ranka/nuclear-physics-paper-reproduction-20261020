@@ -1,0 +1,92 @@
+[project]
+name = "vauterin-repro"
+version = "0.1.0"
+description = "Reproduction of Besnard-Vauterin et al. (2025): PINN fits of EXFOR (gamma,n) data + XGBoost prediction"
+readme = "README.md"
+authors = [{ name = "Danish Mohammad" }]
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "loguru>=0.7.3",
+    "rich>=13.9",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pandera>=0.20",
+    "pyarrow>=17.0",
+    "requests>=2.32",
+    "matplotlib>=3.9",
+    "xgboost>=2.1",
+    "pypdf>=5.0",
+    "pillow>=10.4",
+    "scikit-learn>=1.5",
+]
+
+[project.scripts]
+vrepro = "vauterin_repro.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.8,<0.14"]
+build-backend = "uv_build"
+
+# PyTorch comes in two flavours, as two dependency groups. `cpu` is installed by default
+# (see default-groups below); for the GPU: `uv sync --no-group cpu --group cuda`.
+[dependency-groups]
+cpu = ["torch>=2.15"]
+cuda = ["torch>=2.15"]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "scipy>=1.18.1",
+]
+
+# cpu:  CPU-only wheels (~200 MB); the PINNs are then fitted in parallel processes.
+# cuda: CUDA 13.2 wheels (~3 GB, NVIDIA driver >= 595); all PINNs are fitted together as one
+#       batched network on the GPU (see training/pinn_batched.py).
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", group = "cpu" },
+    { index = "pytorch-cu132", group = "cuda" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.uv]
+default-groups = ["dev", "cpu"]
+conflicts = [[{ group = "cpu" }, { group = "cuda" }]]
+# only resolve package versions published before this date (reproducible environment)
+exclude-newer = "2026-11-09T00:00:00Z"
+
+[tool.ruff]
+line-length = 99
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "D"]
+ignore = [
+    "D203",   # conflicts with D211
+    "D213",   # conflicts with D212
+    "RUF001", # greek letters in strings are intended (sigma, gamma)
+    "RUF002",
+    "RUF003",
+    "D205",   # descriptive multi-line summaries are used on purpose
+    "D400",
+    "D401",   # docstrings describe what a function returns ("Selection rules of ...")
+    "E501",   # long lines left after `ruff format` are tables in comments / log strings
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["vauterin_repro"]
+combine-as-imports = true
+
+[tool.pytest.ini_options]
+addopts = ["-ra", "--import-mode=importlib"]
+testpaths = ["tests"]

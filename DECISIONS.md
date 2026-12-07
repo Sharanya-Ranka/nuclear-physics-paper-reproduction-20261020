@@ -1,0 +1,243 @@
+# Decisions and changes from the original reproduction
+
+This file records **every choice** made in this rewrite. For each one it gives:
+- what the paper says, if anything;
+- what the original reproduction (`../nuclear-physics-paper-reproduction-20261020`, called "the old code" below) did;
+- what this code does, and why.
+
+The evidence behind several decisions is in `../0434_doubts_resolved.pdf` and its scripts in `../figures/scripts/`.
+
+Every setting named here lives in `src/vauterin_repro/config/`. Each one is marked
+*paper*, *inferred* (deduced from the paper's figures) or *choice* (ours).
+
+---
+
+## 1. Data source and EXFOR selection
+
+### 1.1 Reader: `exfor_json`, not `x4i3` and not `exfortables_py`
+
+| | |
+|---|---|
+| Paper | EXFOR via `x4i3` (Sec. 3.1). |
+| Old code | First tried `x4i3`, keeping only reactions whose description matched `"Cross section for ..."`. Then switched to `exfortables_py` files fetched from the GitHub API (`exfor_source_v3.py`), downloaded unpinned and needing a token. |
+| Now | The IAEA `exfor_json` repository, sparse-checked-out at commit `36b3877`. The reader is the lanthanides project's (`sources/exfor_json.py`). |
+| Why | Both old routes lose the summed `((G,N)+(G,N+P))` tables. The `x4i3` text filter drops them, and `exfortables_py` does not contain them at all. These tables hold most of the Livermore/Saclay data, and *all* of the data for V-51 and Si-30, both of which the paper fits. `exfor_json` keeps every subentry with its reaction algebra and is pinned to a commit, so the data are reproducible. |
+
+### 1.2 What counts as "(γ,n) data": the `paper` profile
+
+The rules come from reconstructing the data clouds of the paper's Figs. 3 and 4 point for
+point: Ni-60 425 points, U-233 36, Pb-208 935 + 322 `PAR`. The details are in
+`0434_doubts_resolved.pdf`, §1. Each rule is a field of `ExforSelection`.
+
+| Rule | Paper profile | Clean profile | Old code |
+|---|---|---|---|
+| `(G,N)` `SIG` tables | kept | kept | kept |
+| `((G,N)+(G,N+P))` sums | **kept** | kept | lost |
+| `SF5=PAR` partial cross sections (e.g. Pb-208 (γ,n₀), L0243) | **kept** (inferred from Fig. 3) | dropped | kept |
+| isomer-specific residual (`-M`, `-G`) | kept (a plain `(G,N)`+`SIG` filter keeps them) | dropped | kept |
+| `SF9=EVAL` evaluations (Ni-60 M0599, V-51 M1028) | **kept** (visible in Figs. 3 and 6) | dropped | kept |
+| `SF8=BRS` (σ unfolded from bremsstrahlung, given vs photon energy) | kept | kept | kept, but the README treated them as spectrum averages |
+| `SF8=BRA/AV/SPA/REL` (flux averages, relative data) | dropped | dropped | partly |
+| tables given only vs a bremsstrahlung end-point energy (`EN-MAX`) | dropped | dropped | dropped |
+| `SF5=EP/MP` (polarised photons) | dropped | dropped | dropped |
+| neutron yields `(G,X)`, `(G,SN)` | not read | not read | not read |
+
+`vrepro --profile clean ...` runs the whole pipeline on the clean profile. Its outputs go
+to separate folders (`data/processed/clean`, `results/clean`).
+
+### 1.3 Isotope range: A ≥ 6 instead of A ≥ 30 *(inferred)*
+
+- **Paper:** the text says "30 ≤ A ≤ 250".
+- **Old code:** no explicit range filter.
+- **Now:** `Scope.a_min = 6`, `a_max = 250`.
+- **Why:** the paper's Figs. 7 and 8 show fitted isotopes down to Li-6 (Z = 3), so the
+  figures were made without the A ≥ 30 cut.
+  - With A ≥ 6 (only H and He excluded) we get **148** qualifying isotopes.
+  - With A ≥ 30 we get **125**.
+  - Of the 92 isolated markers digitised from Fig. 8, 88 are in our A ≥ 6 set.
+- **To follow the text instead:** `vrepro <command> --a-min 30`.
+
+### 1.4 Negative and zero cross sections *(text vs figures)*
+
+- **Paper:** the text says "Zero or negative cross-section values were removed", but
+  Figs. 3 and 4 *show* negative points (Pb-208 near 23 MeV, U-233 near 6.5 MeV).
+- **Now:** these points are kept in the data tables, flagged `nonpositive`, drawn in the
+  figures, and **removed from the PINN training set** (`Scope.drop_nonpositive_for_training`).
+  This satisfies both the text and the figures.
+
+### 1.5 One data set excluded by hand
+
+- **Data set:** `G0003-003-0`, a single Pb-208 `PAR` point coded `EN = 262 keV`, far below
+  S_n = 7.37 MeV.
+- **Why it is excluded:**
+  - It is not in the paper's Fig. 3.
+  - Keeping it would stretch Pb-208's energy normalisation from 6.7–30 MeV to 0.26–30 MeV,
+    which changes the Lorentzian width in MeV by 30 %.
+- **How:** it is listed in `ExforSelection.exclude_datasets`, so it is visible and reported
+  as a drop reason.
+
+### 1.6 "More than 20 valid points" *(paper)*
+
+An isotope is fitted when it has ≥ 21 training points: kept points with σ > 0. The old code
+had no such rule and fitted whatever was in the CSV.
+
+---
+
+## 2. Nuclear features (paper Table 2)
+
+The paper lists feature *names* only, not their sources. The old code used:
+- AME2020 features (Sn, Sp, S2n, S2p, BEA);
+- plus the **RIPL-3 experimental GDR parameters E1, CS1, W1**. These are fitted to the very
+  photoneutron data being predicted, which is target leakage (see
+  `lanthanides_project/llm_discussion/data-leakage.md`). They are not in Table 2.
+
+The old `prepare_data()` also called `dropna()`, which silently dropped every nucleus
+without a RIPL fit.
+
+**Now** every Table 2 feature is computed from a pinned, data-independent table, and missing
+values stay NaN; XGBoost handles them natively, as the paper notes. Source per feature
+(details in `features/nuclear_features.py`):
+
+| Feature | Source | Notes |
+|---|---|---|
+| Z, A, N, Asymmetry | – | |
+| ME, BEA | AME2020 (AMDC `mass_1.mas20.txt`) | `#` (estimated) is read as a decimal point; the old parser deleted it |
+| Sn, Sp, S2n, S2p (+ daughter) | from AME2020 mass excesses | same formulas as the lanthanides project |
+| beta_deformation, gamma_deformation | BSkG3 HFB (RIPL-4) β₂₀ and γ | *choice*: a modern HFB model with triaxiality |
+| Deform (+ daughter) | FRDM2012 β₂ (RIPL-4) | *choice*: the paper lists two deformation features; we take a second model |
+| Shell | FRDM2012 E_mic (shell + pairing) | *choice* |
+| Spin, Parity, Decay_Const (+ daughter) | NUBASE2020 ground states | λ = ln2/T½, 0 for stable nuclides |
+| n_chem_erg, p_chem_erg | from masses: λ_n = −(S_n(N)+S_n(N+1))/2 | *choice* (the paper gives no definition) |
+| n_gap_erg, p_gap_erg | from masses: 3-point odd-even mass difference | *choice* |
+| Radius | BSkG3 charge radius | *choice* |
+| n_rms_radius, p_rms_radius | rms radii of the BSkG3 neutron/proton densities | *choice*; see the note below |
+
+**Note on the BSkG3 density files.** The RIPL readme says the neutron block comes first. It
+does not: the first block integrates to Z exactly. The reader therefore identifies the blocks
+by their integrals and logs the check (`sources/ripl.py`).
+
+---
+
+## 3. PINN
+
+| Item | Paper | Old code | Now |
+|---|---|---|---|
+| Network | 5 × 64, Tanh | 3 × 8 (quick runs) / 5 × 64; **Sigmoid** output | 5 × 64 Tanh, **linear** output |
+| Optimiser | Adam, lr 1e-3, 4000 epochs, full batch | Adam, lr 0.02 / 5e-3, 300–400 epochs (Lightning) | Adam, lr 1e-3, 4000 epochs, full batch (plain PyTorch loop) |
+| Energy normalisation | min–max to [0, 1] | fixed 0–30 MeV | **min–max over each isotope's data** (*paper*) |
+| σ normalisation | min–max to [0, 1] | divided by the largest point | σ/σ_max (*choice*, see below) |
+| L_data | MSE | MSE | MSE |
+| L_lorentz | MSE to L(E) = Γ²/((E−E₀)²+Γ²), Γ "typically 0.1 MeV" | MSE to the **energy-weighted SLO with RIPL E1, W1** (first component only), scaled to the largest data point | MSE to the **Cauchy prior with peak 1**, Γ = 0.1 **in normalised units** (*inferred*) |
+| E₀ | "normalised peak energy" | RIPL E1 | energy of the **largest data point** (*inferred*, see below; `peak_smoothing_points = 1`) |
+| Lorentz evaluation points | not said | 300 grid points over 0–30 MeV | at the data energies (*inferred*; `lorentz_points = "grid"` is available) |
+| L_mono | "ReLU-penalised derivative on the high-energy tail" | **missing** | mean(relu(dσ/dE)²) on 200 points from E₀ to the top of the data, derivative by autograd (*choice of form*) |
+| L_threshold | L2 on 100 points below S_n | 100 random points in [0, S_n), but with S_n wrongly normalised (the fixed 0–30 normalisation) | 100 random points in [0, S_n), re-drawn every epoch |
+| λ weights | not given | λ_lorentz = 0.1, λ_threshold = 1 | (1, 0.1, 1, 1) for (data, lorentz, mono, threshold) (*inferred* from Fig. 5) |
+| Output | barns, on a 0–30 MeV grid in 0.1 MeV steps | mb on the same grid | mb on the same grid, **clamped to ≥ 0 and set to 0 below S_n** (*inferred*) |
+| NaN in L_mono | "temporarily disabled" | – | that epoch's term set to 0, with a warning |
+| Seeds | not given | none | `seed + 1000·Z + A` per isotope (*choice*): results do not depend on worker order |
+
+Why each inferred or chosen item:
+- **Γ in normalised units.** At epoch 0 the paper's Fig. 5 shows a Lorentz loss of ≈ 0.18.
+  An output ≈ 0 gives ⟨L²⟩ = 0.16–0.20 with Γ = 0.1 normalised, but 0.01 with Γ = 0.1 MeV.
+  Our first optimiser step lands at (data 0.251, Lorentz 0.196), against the paper's
+  (≈ 0.245, ≈ 0.18).
+- **Unweighted loss curves.** Fig. 5's legend says "× 0.1". If the plotted curve had been
+  multiplied by 0.1, the raw Lorentz loss would be 1.8, which is impossible for two curves in
+  [0, 1]. So the legend gives the weights and the curves are unweighted.
+- **Output mask.** The paper's curves are exactly 0 below S_n and jump at S_n, which a smooth
+  Tanh network cannot do on its own. Even the "raw" curve of Fig. 6 is 0 below threshold, so
+  the mask must be applied at prediction time. The unmasked network output is kept too, as
+  `sigma_raw_mb`.
+- **σ/σ_max rather than (σ−σ_min)/(σ_max−σ_min).**
+  - The threshold penalty pushes the output to 0, which should mean σ = 0.
+  - It reproduces the epoch-0 data loss of Fig. 5 (⟨σ_norm²⟩ = 0.256 vs ≈ 0.245).
+  - `sigma_normalisation = "min_to_max"` gives the literal reading.
+- **E₀ at the largest data point.** We first used a 15-point running median, because a
+  plain argmax locks onto single outliers. Retraining V-51 with each definition gives:
+
+  | V-51 | Lorentz loss start → end | data loss end |
+  |---|---|---|
+  | paper Fig. 5 | ≈ 0.18 → ≈ 0.034 | ≈ 0.0055 |
+  | largest point, data energies (**default**) | 0.184 → 0.033 | 0.0050 |
+  | largest point, grid | 0.153 → 0.028 | 0.0046 |
+  | running median, data energies | 0.196 → 0.016 | 0.0049 |
+
+  The paper's fitted peaks also sit at the largest point's energy: Ni-60 17.8 vs 18.0 MeV,
+  Pb-208 13.57 vs 13.64, Si-30 18.5 vs 18.7, U-233 11.2 vs 11.4. Switching to the largest
+  point raised the verification from 20 to 24 "close" comparisons.
+- **Fig. 6 "without constraints".** The text says "one without any [constraint]". The fit
+  uses only the data term (`constrained=False`). The figure legend suggests only the decay
+  and threshold terms were removed, so this stays an open question for the authors.
+
+---
+
+## 4. GBDT
+
+| Item | Paper | Old code | Now |
+|---|---|---|---|
+| Targets | PINN curves on 0–30 MeV | PINN predictions (correct) | PINN curves (masked), 301 points per isotope |
+| Features | Table 2 | AME features + **leaky RIPL E1/CS1/W1**, rows with NaN dropped | Table 2 from data-independent sources, NaN kept (§2) |
+| Split | 80/10/10 % of isotopes | 80/20 by isotope | 80/10/10 by isotope, seed 42 |
+| Hyper-parameters | 1200 trees, depth 8, lr 0.008, "row and column subsampling 0.18236", RMSE objective, early stopping on validation | 500 trees, depth 6, lr 0.05, subsample 0.8 | as the paper; early-stopping patience 100 rounds (*choice*); **subsample = 0.18236 but colsample_bytree = 1.0** (*inferred*, see below) |
+| Evaluation | RMSE and R² on validation/test (vs PINN values) | train/test | the same, **plus** RMSE/R² against the raw EXFOR points of each subset |
+| SHAP | SHAP summary plot | – | exact TreeSHAP via XGBoost's `pred_contribs` (no `shap` dependency) on 5000 training rows |
+| Confidence band | 100 retrainings, fixed test isotope, random train/validation sets, new seed each time; legend "99% CI" | – | 100 retrainings, 99 % quantile band (*paper*). `ci_mode = "joint"` (default) holds out *all* showcase isotopes in each run, so one ensemble serves every figure; `--ci-mode per_isotope` is the literal, ~7× slower procedure |
+| Device | – | CPU | GPU when available (`GbdtConfig.device = "auto"`). GPU and CPU `hist` trees differ slightly (validation RMSE 23.7 vs 23.0 mb on the same split); `--gbdt-device cpu` gives the CPU result |
+| Negative predictions | not mentioned (the paper's curves are > 0, but Y-87 is non-zero below S_n) | – | clamped to 0; no threshold mask (the paper's GBDT curves are not masked) |
+
+**Column subsampling (inferred).** Read literally, the paper subsamples rows *and*
+columns at 0.18236. With 34 features that leaves about 6 per tree, often without the energy.
+The final **training** RMSE then stays at 19 mb, whereas Fig. 9 shows 4.3 mb. The
+training RMSE barely depends on the split, so it is a good diagnostic:
+
+| setting | final train RMSE (mb) |
+|---|---|
+| paper Fig. 9 | **4.3** |
+| rows 0.18, `colsample_bytree` 0.18 (literal) | 19.4 |
+| rows 0.18, `colsample_bylevel` or `_bynode` 0.18 | 9.3–10.3 |
+| rows 0.18, no column subsampling (**default**) | 2.8–3.0 |
+
+The *validation* RMSE varies from 17.5 to 47.4 mb between two random splits of the same
+data, so it cannot discriminate. This is a question for the authors.
+
+**Evaluated libraries** (TENDL-2023, ENDF/B-VIII.1, JENDL-5 in Figs. 12–16) are not
+downloaded. They play no part in the method and are used only for comparison in those
+figures. Our figures show the PINN curve instead, where one exists.
+
+---
+
+## 5. Reproducibility and engineering (vs the old code)
+
+| Old code | Now |
+|---|---|
+| Hard-coded relative paths, `breakpoint()` calls left in the code (`gbdt/data_prepare.py`), commented-out pipeline steps in `main.py` | One CLI (`vrepro fetch/build/pinn/gbdt/verify/all`); each stage reads only what the earlier stages wrote |
+| Data fetched unpinned (GitHub API with a token, `.tar.gz` archive committed) | Every input pinned: `exfor_json` by commit, RIPL-4 by commit, AMDC by SHA-256 in `data/sources.lock.json` |
+| `print` statements | loguru: rich console + rotating file log, TRACE/DEBUG/INFO/SUCCESS/WARNING/ERROR/CRITICAL used consistently; data samples logged at every construction step |
+| No tests | unit tests (`uv run pytest`) |
+| CPU only (PyTorch Lightning, one isotope at a time) | CPU: one process per isotope. GPU: all isotopes trained as one batched network (`training/pinn_batched.py`). The two are equivalent because the loss is a sum of per-isotope terms and Adam is element-wise; only the threshold random numbers and the floating-point order differ |
+| No record of what was run | `results/<profile>/manifest_<stage>.json`: configuration, code revision, source checksums, summary numbers |
+| No comparison with the paper | `vrepro verify`: digitised paper curves, overlays and a verdict for every figure (README, "Verification") |
+
+Code reused from the lanthanides project:
+- copied unchanged: `sources/download.py`, `physics/thresholds.py`, `physics/nuclide.py`
+  (plus `parse_label`);
+- adapted: `sources/exfor_json.py` (classification) and `utils/logger_setup.py` (separate
+  console and file levels, rotation, worker logging).
+
+---
+
+## 6. Still open (questions for the authors)
+
+These are the points of `0434_sharanya_mail.pdf` that this code had to settle by inference
+or choice. Each one is a single setting, so an answer from the authors becomes a one-line
+change:
+- E₀ and the Lorentz evaluation points → `PinnConfig.peak_smoothing_points`,
+  `lorentz_points`;
+- the exact L_mono → `PinnLoss.components`;
+- the output mask → `PinnConfig.output_mask`;
+- the σ normalisation → `PinnConfig.sigma_normalisation`;
+- the A range → `Scope.a_min`;
+- negatives → `Scope.drop_nonpositive_for_training`;
+- the feature sources (§2), the early-stopping patience and the CI procedure → `GbdtConfig`;
+- what Fig. 6's "raw" fit omits.

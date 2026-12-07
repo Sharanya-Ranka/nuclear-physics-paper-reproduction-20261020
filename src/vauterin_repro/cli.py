@@ -1,0 +1,115 @@
+"""Command-line interface: ``uv run vrepro <command> [options]``.
+
+Commands (each reads only what earlier commands wrote):
+    fetch    download all inputs at their pinned versions
+    build    EXFOR selection + Table 2 features (+ data-structure figures)
+    pinn     fit one PINN per isotope            (paper Section 3, Figs. 3-7)
+    gbdt     XGBoost on the PINN curves          (paper Section 4, Figs. 8-16)
+    verify   side-by-side comparison with the paper (results/<profile>/verification/)
+    all      fetch, build, pinn, gbdt, verify
+"""
+
+import argparse
+import sys
+from collections.abc import Sequence
+from dataclasses import replace
+
+from loguru import logger as log
+
+from vauterin_repro.config.app_config import cfg as default_cfg
+from vauterin_repro.config.data import DataPaths, ExforSelection, SelectionProfile
+from vauterin_repro.utils.logger_setup import setup_logging
+
+COMMANDS = ("fetch", "build", "pinn", "gbdt", "verify", "all")
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="vrepro", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("command", choices=COMMANDS)
+    parser.add_argument(
+        "--profile",
+        choices=[p.value for p in SelectionProfile],
+        default=SelectionProfile.PAPER.value,
+        help="EXFOR selection: 'paper' reproduces the paper's data (default); 'clean' keeps "
+        "total cross sections only (no PAR / isomer partials, no EVAL)",
+    )
+    parser.add_argument(
+        "--a-min",
+        type=int,
+        default=None,
+        help="lightest isotope fitted (default 6, from the paper's figures; the text says 30)",
+    )
+    parser.add_argument("--log-level", default=None, help="console level (default INFO)")
+    parser.add_argument("--file-log-level", default=None, help="log-file level (default DEBUG)")
+    pinn = parser.add_argument_group("pinn")
+    pinn.add_argument(
+        "--only", default=None, help="comma-separated isotopes, e.g. 'Ni-60,Pb-208' (quick look)"
+    )
+    pinn.add_argument("--epochs", type=int, default=None, help="override the 4000 epochs")
+    pinn.add_argument("--workers", type=int, default=None, help="parallel PINN processes")
+    pinn.add_argument(
+        "--device", default=None, help="auto (default), cpu or cuda: where the PINNs are trained"
+    )
+    gbdt = parser.add_argument_group("gbdt")
+    gbdt.add_argument(
+        "--gbdt-device", default=None, help="auto (default), cpu or cuda for XGBoost"
+    )
+    gbdt.add_argument("--ci-runs", type=int, default=None, help="override the 100 CI retrainings")
+    gbdt.add_argument(
+        "--ci-mode", choices=["joint", "per_isotope"], default=None, help="see DECISIONS.md"
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the requested command; returns the process exit code (0 ok, 1 failure)."""
+    args = _parser().parse_args(argv)
+    profile = SelectionProfile(args.profile)
+    cfg = replace(
+        default_cfg,
+        data=replace(
+            default_cfg.data,
+            selection=ExforSelection.for_profile(profile),
+            paths=DataPaths.for_profile(profile),
+        ),
+    )
+    if args.a_min is not None:
+        scope = replace(cfg.data.scope, a_min=args.a_min)
+        cfg = replace(cfg, data=replace(cfg.data, scope=scope))
+    gbdt_overrides = {"ci_runs": args.ci_runs, "ci_mode": args.ci_mode, "device": args.gbdt_device}
+    gbdt_overrides = {k: v for k, v in gbdt_overrides.items() if v is not None}
+    if gbdt_overrides:
+        cfg = replace(
+            cfg, model=replace(cfg.model, gbdt=replace(cfg.model.gbdt, **gbdt_overrides))
+        )
+    file_level = args.file_log_level or cfg.log.file_level
+    setup_logging(cfg.log, args.log_level, file_level)
+
+    from vauterin_repro import pipeline
+
+    cfg = pipeline.with_overrides(
+        cfg, epochs=args.epochs, n_workers=args.workers, device=args.device
+    )
+    log.info("vrepro {} (profile '{}')", args.command, profile.value)
+    only = [x for x in args.only.split(",") if x.strip()] if args.only else None
+    try:
+        if args.command in {"fetch", "all"}:
+            pipeline.fetch(cfg)
+        if args.command in {"build", "all"}:
+            pipeline.build(cfg)
+        if args.command in {"pinn", "all"}:
+            pipeline.pinn(cfg, only=only, file_log_level=file_level)
+        if args.command in {"gbdt", "all"}:
+            pipeline.gbdt(cfg)
+        if args.command in {"verify", "all"}:
+            pipeline.verify(cfg)
+    except Exception:
+        log.opt(exception=True).critical("Command '{}' failed", args.command)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
