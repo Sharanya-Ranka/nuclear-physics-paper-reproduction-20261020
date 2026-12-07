@@ -144,7 +144,7 @@ class NuclearPINN(pl.LightningModule):
         E2 = E**2
         gamma = self.W1 * E / self.E1
         #check if the multiplier to gamma in numerator gives correct results
-        num =  self.W1 * E2 * gamma
+        num =  E2* (gamma**2)
         den = (E2 - self.E1**2) ** 2 + E2 * gamma**2
         return torch.where(den > 0, num / den, torch.zeros_like(E))
 
