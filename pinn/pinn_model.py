@@ -143,7 +143,8 @@ class NuclearPINN(pl.LightningModule):
         """SMLO shape (peak = 1 at E = E1). Width is linear in energy: G(E) = W1 * E / E1."""
         E2 = E**2
         gamma = self.W1 * E / self.E1
-        num = E2 * (gamma**2)
+        #check if the multiplier to gamma in numerator gives correct results
+        num =  self.W1 * E2 * gamma
         den = (E2 - self.E1**2) ** 2 + E2 * gamma**2
         return torch.where(den > 0, num / den, torch.zeros_like(E))
 
