@@ -38,6 +38,7 @@ class SingleNuclideDataset(Dataset):
         self.E1 = df["E1"].iloc[0]
         self.CS1 = df["CS1"].iloc[0]
         self.W1 = df["W1"].iloc[0]
+        
 
         # df["Energy Normalized"] = df[energy_col] / self.max_energy
         # df["CS Normalized"] = df["CS (mb)"] / self.max_cross_section
@@ -83,7 +84,9 @@ class NuclearPINN(pl.LightningModule):
         num_layers: int = 4,
         lr: float = 1e-3,
         lambda_slo: float = 0.05,
+        lambda_smlo: float = 1.0,
         lambda_threshold: float = 0.05,
+        lambda_mono: float = 0.06,
     ):
         super().__init__()
         self.save_hyperparameters()
@@ -106,7 +109,11 @@ class NuclearPINN(pl.LightningModule):
 
         # Physics loss weights
         self.lambda_slo = lambda_slo
+        #Faraaz Addition
+        self.lambda_smlo = lambda_smlo
         self.lambda_threshold = lambda_threshold
+        #Faraaz Addition : Monotonicity loss
+        self.lambda_mono = lambda_mono
 
         # Simple MLP architecture
         layers = []
@@ -132,6 +139,16 @@ class NuclearPINN(pl.LightningModule):
         num = E2 * W1_2
         return torch.where(denom > 0, num / denom, torch.zeros_like(E))
 
+    def standard_modified_lorentzian(self, E: torch.Tensor) -> torch.Tensor:
+        """SMLO shape (peak = 1 at E = E1). Width is linear in energy: G(E) = W1 * E / E1."""
+        E2 = E**2
+        gamma = self.W1 * E / self.E1
+        #check if the multiplier to gamma in numerator gives correct results
+        num =  E2* (gamma**2)
+        den = (E2 - self.E1**2) ** 2 + E2 * gamma**2
+        return torch.where(den > 0, num / den, torch.zeros_like(E))
+
+
     def forward(self, E: torch.Tensor) -> torch.Tensor:
         """
         Forward pass:
@@ -154,22 +171,30 @@ class NuclearPINN(pl.LightningModule):
 
         loss_data = self.loss_mse(batch_energy, batch_cs)
 
-        loss_slo = self.loss_lorentzian(coll_energy)
+        #loss_slo = self.loss_lorentzian(coll_energy)
+
+        loss_smlo = self.loss_sm_lorentzian(coll_energy)
 
         loss_threshold = self.loss_threshold()
+        
+        loss_mono = self.loss_monotonic(coll_energy)
 
         total_loss = (
             loss_data
-            + self.lambda_slo * loss_slo
+            #+ self.lambda_slo * loss_slo
+            + self.lambda_smlo * loss_smlo
             + self.lambda_threshold * loss_threshold
+            + self.lambda_mono* loss_mono # Faraaz Addition: monotonicity loss
         )
 
         self.log_dict(
             {
                 "loss/total": total_loss,
                 "loss/data": loss_data,
-                "loss/slo": loss_slo,
+                #"loss/slo": loss_slo,
+                #"loss/smlo": loss_smlo,
                 "loss/threshold": loss_threshold,
+                "loss/monotonicity": loss_mono,
                 # "loss/trk": loss_trk,
             },
             prog_bar=True,
@@ -178,6 +203,7 @@ class NuclearPINN(pl.LightningModule):
         return total_loss
 
     def loss_lorentzian(self, coll_energy):
+
         pred_cs_coll = self.forward(coll_energy)
         lorentzian_cs_coll = self.standard_lorentzian(coll_energy)
 
@@ -185,6 +211,14 @@ class NuclearPINN(pl.LightningModule):
 
         return nn.functional.mse_loss(pred_cs_coll, lorentzian_cs_coll)
 
+    def loss_sm_lorentzian(self, coll_energy):
+        pred_cs_coll = self.forward(coll_energy)
+        smlo_cs_coll = self.standard_modified_lorentzian(coll_energy)
+    
+        # breakpoint()
+    
+        return nn.functional.mse_loss(pred_cs_coll, smlo_cs_coll)
+    
     def loss_mse(self, batch_energy, batch_cs):
         batch_pred_cs = self.forward(batch_energy)
         batch_cs_norm = (batch_cs - self.cs_min) / (
@@ -193,11 +227,29 @@ class NuclearPINN(pl.LightningModule):
         return nn.functional.mse_loss(batch_pred_cs, batch_cs_norm)
 
     def loss_threshold(self):
-        below_sn_energies = self.Sn * torch.rand(100).view(-1, 1)
+        below_sn_energies = self.Sn * torch.rand(100,1, device = self.device) #Faraaz Addition
         # breakpoint()
         predicted_cs = self.forward(below_sn_energies)
         return torch.mean(predicted_cs**2)
+    
+    def loss_monotonic(self, coll_energy):
+        """
+        Penalises positive slope of predicted cross-section for E > E1 (after GDR peak).
+        coll_energy: sorted, uniformly spaced grid of shape (N, 1) in MeV.
+        """
+        mask = coll_energy.squeeze(-1) > self.E1
+        E_post = coll_energy[mask].view(-1, 1)
 
+        if E_post.shape[0] < 2:
+            return torch.zeros((), device=self.device)
+
+        pred = self.forward(E_post)                  # normalised output in [0, 1]
+        step = E_post[1:] - E_post[:-1]              # grid spacing (MeV)
+        slope = (pred[1:] - pred[:-1]) / step        # approx d(sigma)/dE
+
+        # penalise only positive slopes (increase after the peak)
+        return torch.mean(torch.relu(slope) ** 2)
+    
     def training_step(self, batch, batch_idx):
         batch_energy, batch_cs = batch
         total_loss = self.loss_function(batch_energy, batch_cs)
@@ -298,6 +350,7 @@ def plot_predictions(
         exp_cs,
         color="black",
         s=25,
+        alpha=0.5,
         label="Experimental data",
         zorder=3,
     )
@@ -314,7 +367,7 @@ def plot_predictions(
         predictions_mb,
         color="royalblue",
         linewidth=2,
-        label="PINN Model predictions",
+        label="PINN - SMLO",
         zorder=2,
     )
 
@@ -341,7 +394,8 @@ def plot_results(
         exp_cs,
         color="black",
         s=25,
-        label=f"Experimental data",
+        alpha=0.5,
+        label= "Experimental data",
         zorder=3,
     )
     plt.plot(
@@ -357,7 +411,7 @@ def plot_results(
         predictions_mb,
         color="royalblue",
         linewidth=2,
-        label="PINN Model predictions",
+        label="PINN - SMLO",
         zorder=2,
     )
 
@@ -407,7 +461,9 @@ def run_pinn_training(filepath: str, target_a=208, target_z=82):
         cs_min=0.0,
         cs_max=dataset.max_cross_section,
         lambda_threshold=1,
-        lambda_slo=0.1,
+        #lambda_slo=0.1,
+        lambda_smlo=1.0,#Faraaz Addition
+        lambda_mono=0.05, #Faraaz Addition
         hidden_dim=8,
         num_layers=3,
         lr=2e-2,
