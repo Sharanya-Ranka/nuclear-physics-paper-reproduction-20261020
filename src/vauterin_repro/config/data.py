@@ -20,8 +20,7 @@ class ExforJsonSource:
     """EXFOR as one JSON document per entry (IAEA-NDS/exfor_json), pinned to a commit.
 
     Only the EXFOR areas that hold photonuclear data are fetched with a sparse git checkout
-    (~52 MB): G, K, L and M. This is the same pin as the lanthanides project, and the
-    snapshot that reproduced the data clouds of the paper's Figs. 3 and 4.
+    (~52 MB): G, K, L and M.
     """
 
     repo_url: str = "https://github.com/IAEA-NDS/exfor_json.git"
@@ -33,9 +32,9 @@ class ExforJsonSource:
 class AmdcSource:
     """AME2020 mass table and NUBASE2020 from the Atomic Mass Data Center (IAEA mirror).
 
-    These are the files the original reproduction used. They are fixed publications (the
-    2020 evaluation is never revised in place); their SHA-256 is still checked against the
-    lock file so that any change on the server stops the fetch.
+    These are fixed publications (the 2020 evaluation is never revised in place);
+    their SHA-256 is still checked against the lock file so that any change on the
+    server stops the fetch.
     """
 
     base_url: str = "https://www-nds.iaea.org/amdc/ame2020"
@@ -73,8 +72,8 @@ class SelectionProfile(StrEnum):
     """Which EXFOR tables count as "(gamma,n) cross-section" data.
 
     ``PAPER`` is what reproduces the data clouds of the paper's figures (point for point
-    for Ni-60, Pb-208 and U-233; see 0434_doubts_resolved.pdf). ``CLEAN`` is the
-    physically consistent alternative (total cross sections only, no evaluations).
+    for Ni-60, Pb-208 and U-233). ``CLEAN`` is the physically consistent alternative
+    (total cross sections only, no evaluations).
     """
 
     PAPER = "paper"
@@ -171,7 +170,7 @@ class DataPaths:
     # curves, and the numbers quoted in the text
     reference: Path = Path("reference")
     paper_pdf: Path = Path(
-        "../2025-vauterin-data-driven-model-n-pred-of-xs-c-NN-n-grad-boost-dt.pdf"
+        "data/2025-vauterin-data-driven-model-n-pred-of-xs-c-NN-n-grad-boost-dt.pdf"
     )
 
     @classmethod

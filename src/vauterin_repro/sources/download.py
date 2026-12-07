@@ -1,7 +1,5 @@
 """Reproducible retrieval of pinned external files.
 
-Copied unchanged from the lanthanides project (``nn_nuclear_xs.sources.download``).
-
 * ``download_file`` fetches one file over HTTPS and checks its SHA-256 against the
   committed lock file ``data/sources.lock.json`` (recording it on first download).
 * ``sparse_git_checkout`` materialises selected directories of a git repository at an

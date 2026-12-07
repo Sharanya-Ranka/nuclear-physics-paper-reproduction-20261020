@@ -1,7 +1,5 @@
 """Particle separation energies (reaction thresholds) from atomic mass excesses.
 
-Copied unchanged from the lanthanides project (``nn_nuclear_xs.physics.thresholds``).
-
 The mass excess is:
     Delta(Z, A) = Mass_actual(Z, A) - (A x u)
 where u is the unified atomic mass unit (amu) obtained by setting the mass excess

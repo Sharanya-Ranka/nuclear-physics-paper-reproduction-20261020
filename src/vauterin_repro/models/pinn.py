@@ -8,6 +8,7 @@ on the full data set of one isotope (no batches) with
 * ``L_data``      MSE between network and (normalised) EXFOR points;
 * ``L_lorentz``   MSE between network and the fixed Cauchy prior
                   ``L(E) = G^2 / ((E - E0)^2 + G^2)`` (peak value 1, normalised units);
+                  optionally (NOT in the paper, extra) an SMLO prior instead, see ``smlo``;
 * ``L_mono``      mean of ``relu(d sigma / d E)^2`` on points above the peak E0 (a rising
                   tail is penalised, a falling one is free), derivative by autograd;
 * ``L_threshold`` mean of ``sigma^2`` on 100 random energies below S_n.
@@ -24,7 +25,12 @@ import numpy as np
 import torch
 from torch import nn
 
-from vauterin_repro.config.models import LorentzPoints, PinnConfig, SigmaNormalisation
+from vauterin_repro.config.models import (
+    LorentzPoints,
+    PinnConfig,
+    ResonancePrior,
+    SigmaNormalisation,
+)
 
 
 @dataclass(frozen=True)
@@ -74,6 +80,51 @@ def peak_energy_norm(e_norm: np.ndarray, s_norm: np.ndarray, window: int) -> flo
 def lorentzian(e_norm: torch.Tensor, e0: float, gamma: float) -> torch.Tensor:
     """Cauchy (Lorentzian) prior with peak value 1 at e0 and half width gamma."""
     return gamma**2 / ((e_norm - e0) ** 2 + gamma**2)
+
+
+# NOTE: NOT PART OF THE PAPER. The SMLO prior below is an extra option added on top of the
+# reproduction (config: PinnConfig.resonance_prior = ResonancePrior.SMLO, CLI --prior smlo).
+# The paper only uses the Lorentzian above.
+def smlo(
+    e_mev: torch.Tensor, e0_mev: torch.Tensor | float, width_mev: torch.Tensor | float
+) -> torch.Tensor:
+    """Simplified Modified Lorentzian (SMLO, RIPL-3 / Plujko et al.) with peak value 1 at e0.
+
+    sigma(E) = W E^2 G(E) / ((E^2 - E0^2)^2 + E^2 G(E)^2),  G(E) = W E / E0  (T = 0 limit),
+    i.e. the photo-absorption SMLO with sigma_r = 1, W = Gamma_r the FWHM at the peak. Unlike
+    the symmetric Cauchy prior it needs *absolute* energies (MeV), because the width scales
+    with E: the low-energy side falls faster and the high-energy tail is wider.
+    Same formula as PR #2 of the original repository (``standard_modified_lorentzian``).
+    """
+    e = torch.clamp(e_mev, min=0.0)
+    e2 = e**2
+    width = width_mev * e / e0_mev
+    num = width_mev * e2 * width
+    den = (e2 - e0_mev**2) ** 2 + e2 * width**2
+    return torch.where(den > 0, num / den.clamp(min=1e-30), torch.zeros_like(e))
+
+
+def resonance_prior(
+    e_norm: torch.Tensor,
+    e0_norm: torch.Tensor | float,
+    e_min_mev: torch.Tensor | float,
+    e_span_mev: torch.Tensor | float,
+    config: PinnConfig,
+) -> torch.Tensor:
+    """Prior target at normalised energies ``e_norm`` (shape set by ``config.resonance_prior``).
+
+    LORENTZIAN (paper): the Cauchy prior in normalised units, half width lorentz_gamma_norm.
+    SMLO (extra, not in the paper): same peak position (E0) and same width at the peak, i.e.
+    FWHM = 2 * lorentz_gamma_norm * (E_max - E_min) in MeV, but evaluated in MeV with the
+    SMLO's energy-dependent width. All arguments broadcast (floats for one isotope, (B,1,1)
+    tensors in the batched GPU trainer).
+    """
+    if config.resonance_prior is ResonancePrior.LORENTZIAN:
+        return lorentzian(e_norm, e0_norm, config.lorentz_gamma_norm)  # type: ignore[arg-type]
+    e_mev = e_min_mev + e_norm * e_span_mev
+    e0_mev = e_min_mev + e0_norm * e_span_mev
+    fwhm_mev = 2.0 * config.lorentz_gamma_norm * e_span_mev
+    return smlo(e_mev, e0_mev, fwhm_mev)
 
 
 class PinnNet(nn.Module):
@@ -155,7 +206,10 @@ class PinnLoss:
             self.e_lorentz = self.e_data
         else:
             self.e_lorentz = torch.linspace(0.0, 1.0, config.lorentz_grid_size).view(-1, 1)
-        self.l_target = lorentzian(self.e_lorentz, problem.e0_norm, config.lorentz_gamma_norm)
+        # Lorentzian (paper) or SMLO (extra, not in the paper) depending on resonance_prior
+        self.l_target = resonance_prior(
+            self.e_lorentz, problem.e0_norm, norm.e_min, norm.e_max - norm.e_min, config
+        )
         # monotonicity: uniform points from the peak to the top of the data range. If the
         # peak is the last point there is no tail to constrain (term = 0, never NaN).
         n_tail = config.mono_points if problem.e0_norm < 1.0 else 0

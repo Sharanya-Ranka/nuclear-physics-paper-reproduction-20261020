@@ -1,10 +1,11 @@
 """The batched (GPU) PINN must behave exactly like separate per-isotope networks."""
 
 import numpy as np
+import pytest
 import torch
 
-from vauterin_repro.config.models import PinnConfig
-from vauterin_repro.models.pinn import IsotopeProblem, PinnNet
+from vauterin_repro.config.models import PinnConfig, ResonancePrior
+from vauterin_repro.models.pinn import IsotopeProblem, PinnLoss, PinnNet
 from vauterin_repro.training.pinn_batched import BatchedMLP, fit_all_batched
 
 
@@ -37,3 +38,15 @@ def test_batched_fit_runs_on_cpu() -> None:
     assert [f.label for f in fits] == ["X-0", "X-1"]
     assert len(fits[0].history) == 3 and len(fits[0].curve) == 301
     assert (fits[0].curve.loc[fits[0].curve["energy_mev"] < 11.0, "sigma_mb"] == 0).all()
+
+
+def test_batched_smlo_prior_matches_single_isotope_loss() -> None:
+    # SMLO prior: NOT part of the paper (extra option)
+    cfg = PinnConfig(epochs=1, resonance_prior=ResonancePrior.SMLO)
+    e = np.linspace(9, 30, 25)
+    p = IsotopeProblem.build("X-0", 28, 60, 11.0, e, 50 / (1 + (e - 17) ** 2), cfg)
+    torch.manual_seed(cfg.seed + 1000 * 28 + 60)
+    net = PinnNet(cfg.hidden_layers, cfg.hidden_width)
+    single = PinnLoss(p, cfg, torch.Generator().manual_seed(0)).components(net)["lorentz"]
+    fits = fit_all_batched([p], cfg, torch.device("cpu"))
+    assert fits[0].history["lorentz"].iloc[0] == pytest.approx(single.item(), rel=1e-4)

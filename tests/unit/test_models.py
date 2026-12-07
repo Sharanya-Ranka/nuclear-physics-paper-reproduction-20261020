@@ -6,7 +6,12 @@ import pytest
 import torch
 from torch import nn
 
-from vauterin_repro.config.models import GbdtConfig, PinnConfig, SigmaNormalisation
+from vauterin_repro.config.models import (
+    GbdtConfig,
+    PinnConfig,
+    ResonancePrior,
+    SigmaNormalisation,
+)
 from vauterin_repro.models.gbdt import scores, split_isotopes
 from vauterin_repro.models.pinn import (
     IsotopeProblem,
@@ -15,6 +20,8 @@ from vauterin_repro.models.pinn import (
     lorentzian,
     peak_energy_norm,
     predict_mb,
+    resonance_prior,
+    smlo,
 )
 from vauterin_repro.training.pinn_fit import prediction_grid, r2_score
 from vauterin_repro.verification.digitize import _clusters, calibration
@@ -69,6 +76,31 @@ def test_lorentzian_peak_and_half_width() -> None:
     values = lorentzian(x, 0.3, 0.1)
     assert values[0].item() == pytest.approx(1.0)
     assert values[1].item() == pytest.approx(0.5)
+
+
+# SMLO prior: NOT part of the paper (extra option), see models/pinn.py
+def test_smlo_peak_width_and_skew() -> None:
+    e = torch.tensor([10.0, 15.0, 20.0])
+    values = smlo(e, 15.0, 4.0)
+    assert values[1].item() == pytest.approx(1.0)  # sigma_r = 1 at E0
+    # energy-dependent width: the high-energy side lies above the low-energy side
+    assert values[2].item() > values[0].item()
+    # FWHM ~ width at the peak (narrow resonance)
+    half = smlo(torch.tensor([15.0 - 0.5, 15.0 + 0.5]), 15.0, 1.0)
+    assert half.mean().item() == pytest.approx(0.5, abs=0.02)
+    assert smlo(torch.tensor([0.0]), 15.0, 4.0).item() == 0.0
+
+
+def test_default_prior_is_the_papers_lorentzian() -> None:
+    assert PinnConfig().resonance_prior is ResonancePrior.LORENTZIAN
+    x = torch.linspace(0, 1, 11)
+    assert torch.allclose(
+        resonance_prior(x, 0.3, 10.0, 20.0, PinnConfig()), lorentzian(x, 0.3, 0.1)
+    )
+    # SMLO keeps E0 and the width at the peak: close to the Lorentzian near E0
+    near = torch.tensor([0.28, 0.3, 0.32])
+    s = resonance_prior(near, 0.3, 10.0, 20.0, PinnConfig(resonance_prior=ResonancePrior.SMLO))
+    assert torch.allclose(s, lorentzian(near, 0.3, 0.1), atol=0.05)
 
 
 def test_mono_penalises_only_rising_tail() -> None:

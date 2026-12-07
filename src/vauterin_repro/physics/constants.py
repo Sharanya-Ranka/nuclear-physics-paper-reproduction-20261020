@@ -1,4 +1,4 @@
-"""Physical constants (AME2020 values, as in the lanthanides project)."""
+"""Physical constants (AME2020 values)."""
 
 import math
 

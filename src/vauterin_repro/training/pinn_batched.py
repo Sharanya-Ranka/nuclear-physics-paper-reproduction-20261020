@@ -27,7 +27,7 @@ from loguru import logger as log
 from torch import nn
 
 from vauterin_repro.config.models import LorentzPoints, PinnConfig
-from vauterin_repro.models.pinn import IsotopeProblem, PinnNet, lorentzian, predict_mb
+from vauterin_repro.models.pinn import IsotopeProblem, PinnNet, predict_mb, resonance_prior
 from vauterin_repro.training.pinn_fit import PinnFit, _seed_for, prediction_grid, r2_score
 
 
@@ -117,7 +117,6 @@ def fit_all_batched(
             ..., None
         ]
         m_lor = torch.ones(n_iso, config.lorentz_grid_size, device=device)
-    l_target = lorentzian(e_lor, e0, config.lorentz_gamma_norm)  # type: ignore[arg-type]
     # tail points from E0 to 1 (per isotope); isotopes whose peak is the last point get none
     frac = torch.linspace(0, 1, config.mono_points, device=device)[None, :, None]
     e_tail = e0 + (1.0 - e0) * frac
@@ -128,6 +127,8 @@ def fit_all_batched(
     e_span = torch.tensor([p.norm.e_max - p.norm.e_min for p in problems], device=device)[
         :, None, None
     ]
+    # Lorentzian (paper) or SMLO (extra, not in the paper) depending on resonance_prior
+    l_target = resonance_prior(e_lor, e0, e_lo, e_span, config)
     gen = torch.Generator(device=device).manual_seed(config.seed)
 
     optimiser = torch.optim.Adam(model.parameters(), lr=config.learning_rate)

@@ -45,29 +45,6 @@ The paper builds a two-stage model of the photoneutron cross section σ(γ,n)(E)
 This repository **re-implements both stages as faithfully as the paper allows**, with pinned
 and reproducible inputs, and **measures how close it comes to the paper**, figure by figure.
 
-### 1.2 History (this explains why the code and the documents look the way they do)
-
-1. **The original reproduction**, in `../nuclear-physics-paper-reproduction-20261020`. A first
-   attempt, written as a set of scripts.
-   - Its data came from `x4i3`, then `exfortables_py`, and it lost most of the paper's data
-     (e.g. 45 instead of ~425 Ni-60 points).
-   - Its PINN used a RIPL-based Lorentzian and a sigmoid output, and had no monotonicity term.
-   - Its GBDT used leaky experimental GDR parameters as features.
-   - Many questions were left open; they are listed in `../0434_sharanya_mail_original.pdf`.
-2. **Answering the doubts.** We reconstructed the paper's data selection and inferred its loss
-   settings from its figures: `../0434_doubts_resolved.pdf`, with scripts in
-   `../figures/scripts/`.
-3. **This rewrite.** It is structured like the lanthanides project (`../lanthanides_project`),
-   reuses parts of it, and implements every inference. Running it showed further facts, which
-   are recorded in `DECISIONS.md` and fed back into the documents:
-   - the resonance centre E<sub>0</sub> is the largest data point;
-   - XGBoost subsamples rows only;
-   - the fitted mass range starts at A = 6, not 30.
-4. **Outputs for people.**
-   - A letter of questions to the authors (`../0434_sharanya_mail.pdf`).
-   - The internal Q&A (`../0434_doubts_resolved.pdf`).
-   - A critical review of the paper (`../0434_paper_critique.pdf`).
-
 ### 1.3 What the pipeline produces (current numbers, `paper` profile)
 
 | Quantity | Value | Paper |
@@ -141,7 +118,6 @@ that would otherwise look arbitrary.
 | Table 2 feature sources | AME2020, NUBASE2020, FRDM2012, BSkG3 (+ densities) | *choice*: the paper gives names only |
 | CI | 100 retrainings, 0.5–99.5 % quantiles, showcase isotopes held out | Fig. 12's legend says "99 % CI" |
 
-The open questions that remain are the subject of the letter to the authors (§10).
 
 ---
 
@@ -188,8 +164,7 @@ data" in the original doubts.
 ### 4.3 Where the Table 2 features come from
 
 The paper lists names only. Each feature must exist for *any* nucleus, including unmeasured
-exotic ones, and must not be fitted to photonuclear data (otherwise it is target leakage;
-see `../lanthanides_project/llm_discussion/data-leakage.md`).
+exotic ones, and must not be fitted to photonuclear data (otherwise it is target leakage)
 
 | Features | Source (file) |
 |---|---|
@@ -199,9 +174,6 @@ see `../lanthanides_project/llm_discussion/data-leakage.md`).
 | Deform, Shell | FRDM2012 (RIPL-4 `masses/mass-frdm12.dat`): β₂ and E<sub>mic</sub> |
 | n_rms_radius, p_rms_radius | BSkG3 densities (RIPL-4 `masses/Density-bskg3/zZZZ.dat`), integrated |
 | `*_daughter` | the same quantities for (Z, A−1) |
-
-The old GBDT used RIPL **experimental** GDR parameters (E1, CS1, W1). These are fitted to the
-very data being predicted, which is leakage, and they are not in Table 2.
 
 ### 4.4 The PINN, precisely
 

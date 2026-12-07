@@ -1,11 +1,5 @@
 """Read (gamma,n) cross sections from the IAEA ``exfor_json`` representation of EXFOR.
 
-Adapted from the lanthanides project (``nn_nuclear_xs.sources.exfor_json``). The column
-handling (pointers, COMMON blocks, units, uncertainties, energy headings) is unchanged.
-What differs is the *reaction classification*:
-
-* the lanthanides project needs total cross sections only, and it also reads neutron
-  yields; it rejects partial cross sections at read time;
 * this project must reproduce what the paper used, which (from its figures) includes the
   partial ``PAR`` tables and isomer-specific residuals, but no neutron yields. So partial
   data are *classified* here (``Quantity.GN_PAR`` / ``Quantity.GN_ISOMER``) and the decision
@@ -14,8 +8,7 @@ What differs is the *reaction classification*:
 
 Why ``exfor_json`` rather than ``x4i3`` (the paper's tool) or ``exfortables_py`` (the
 original reproduction): ``exfortables_py`` has no summed ``((G,N)+(G,N+P))`` tables at all
-(they hold most of the Livermore/Saclay data, and all of V-51 and Si-30), and the x4i3
-extraction of the original reproduction dropped them with its text filter. ``exfor_json``
+(they hold most of the Livermore/Saclay data, and all of V-51 and Si-30). ``exfor_json``
 keeps every subentry with its full reaction algebra and is pinned to a git commit.
 
 EXFOR vocabulary used below (REACTION = (target(process)residual,SF5,SF6,SF7,SF8,SF9)):
@@ -135,7 +128,7 @@ def classify_reaction(reaction: Mapping[str, Any]) -> ReactionClass:
 
 
 # ---------------------------------------------------------------------------------------
-# column handling (unchanged from the lanthanides project)
+# column handling
 # ---------------------------------------------------------------------------------------
 
 

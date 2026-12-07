@@ -24,6 +24,7 @@ import torch
 from loguru import logger as log
 
 from vauterin_repro.config.app_config import AppConfig
+from vauterin_repro.config.models import ResonancePrior
 from vauterin_repro.datasets.exfor_selection import select_points, training_points
 from vauterin_repro.datasets.schemas import kept_points_schema, pinn_curves_schema
 from vauterin_repro.features.nuclear_features import build_nuclide_features
@@ -376,3 +377,21 @@ def with_overrides(cfg: AppConfig, **pinn_overrides: object) -> AppConfig:
     if not clean:
         return cfg
     return replace(cfg, model=replace(cfg.model, pinn=replace(cfg.model.pinn, **clean)))
+
+
+def with_prior_results(cfg: AppConfig) -> AppConfig:
+    """Send the results of a non-paper resonance prior to ``results/<profile>-<prior>/``.
+
+    NOT PART OF THE PAPER: the SMLO prior is an extra option. Its PINN, GBDT and
+    verification outputs get their own folder so they never overwrite the paper
+    reproduction; data/ (fetch, build) is shared. The default (Lorentzian) is unchanged.
+    """
+    prior = cfg.model.pinn.resonance_prior
+    if prior is ResonancePrior.LORENTZIAN:
+        return cfg
+    results = cfg.data.paths.results
+    paths = replace(cfg.data.paths, results=results.with_name(f"{results.name}-{prior.value}"))
+    log.info(
+        "Resonance prior '{}' (not in the paper): results go to {}", prior.value, paths.results
+    )
+    return replace(cfg, data=replace(cfg.data, paths=paths))

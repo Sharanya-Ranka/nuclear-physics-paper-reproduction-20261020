@@ -16,6 +16,21 @@ class LorentzPoints(StrEnum):
     GRID = "grid"  # on a uniform grid over the normalised data range [0, 1]
 
 
+class ResonancePrior(StrEnum):
+    """Shape of the resonance prior that the network is pulled towards.
+
+    NOTE: only LORENTZIAN is part of the paper. SMLO is an extra option added on top of
+    the reproduction (it is NOT in Besnard-Vauterin et al. 2025); see ``models/pinn.py``.
+    """
+
+    # paper: symmetric Cauchy G^2 / ((E - E0)^2 + G^2) in normalised energy
+    LORENTZIAN = "lorentzian"
+    # NOT in the paper (extra): Simplified Modified Lorentzian (RIPL-3 / Plujko et al.),
+    # sigma(E) = G_r E^2 G(E) / ((E^2 - E0^2)^2 + E^2 G(E)^2), G(E) = G_r E / E0 (T = 0),
+    # evaluated in MeV. Its width grows with energy, so the prior has a skewed high tail.
+    SMLO = "smlo"
+
+
 class SigmaNormalisation(StrEnum):
     """How the cross section is mapped to [0, 1]."""
 
@@ -50,6 +65,15 @@ class PinnConfig:
     lorentz_gamma_norm: float = 0.1  # inferred
     lorentz_points: LorentzPoints = LorentzPoints.DATA  # inferred (0.20 data vs 0.16 grid)
     lorentz_grid_size: int = 300  # used only with LorentzPoints.GRID
+    # --- shape of the resonance prior -------------------------------------------------
+    # NOT PART OF THE PAPER (extra, added on top of the reproduction). The paper uses the
+    # Lorentzian above; LORENTZIAN (default) reproduces it unchanged. ResonancePrior.SMLO
+    # (CLI: --prior smlo) swaps in a Simplified Modified Lorentzian with the same E0, peak
+    # value 1 and the same width at the peak (FWHM = 2 * lorentz_gamma_norm * data range in
+    # MeV); only the shape changes. Every other loss term, weight and setting is unchanged
+    # (lambda_lorentz then weights the SMLO term), and the results go to
+    # results/<profile>-smlo/ so they never overwrite the paper reproduction.
+    resonance_prior: ResonancePrior = ResonancePrior.LORENTZIAN  # paper (SMLO: extra)
     # E0 = "normalised peak energy". Inferred: the energy of the *largest data point*
     # (window 1). With it, V-51 reproduces all of Fig. 5: Lorentz loss 0.184 -> 0.0331
     # (paper ~0.18 -> ~0.034), data loss -> 0.0050 (paper ~0.0055). A 15-point running

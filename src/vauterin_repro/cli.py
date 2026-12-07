@@ -18,6 +18,7 @@ from loguru import logger as log
 
 from vauterin_repro.config.app_config import cfg as default_cfg
 from vauterin_repro.config.data import DataPaths, ExforSelection, SelectionProfile
+from vauterin_repro.config.models import ResonancePrior
 from vauterin_repro.utils.logger_setup import setup_logging
 
 COMMANDS = ("fetch", "build", "pinn", "gbdt", "verify", "all")
@@ -52,10 +53,20 @@ def _parser() -> argparse.ArgumentParser:
     pinn.add_argument(
         "--device", default=None, help="auto (default), cpu or cuda: where the PINNs are trained"
     )
+    # NOT PART OF THE PAPER: an extra option. 'lorentzian' (default) is the paper's prior;
+    # 'smlo' swaps in a Simplified Modified Lorentzian and writes to results/<profile>-smlo/
+    pinn.add_argument(
+        "--prior",
+        choices=[p.value for p in ResonancePrior],
+        default=None,
+        help="resonance prior of the PINN: lorentzian (paper, default) or smlo (extra, not in "
+        "the paper; outputs go to results/<profile>-smlo/)",
+    )
     gbdt = parser.add_argument_group("gbdt")
     gbdt.add_argument(
         "--gbdt-device", default=None, help="auto (default), cpu or cuda for XGBoost"
     )
+    # confidence intervals
     gbdt.add_argument("--ci-runs", type=int, default=None, help="override the 100 CI retrainings")
     gbdt.add_argument(
         "--ci-mode", choices=["joint", "per_isotope"], default=None, help="see DECISIONS.md"
@@ -89,9 +100,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     from vauterin_repro import pipeline
 
+    prior = ResonancePrior(args.prior) if args.prior else None
     cfg = pipeline.with_overrides(
-        cfg, epochs=args.epochs, n_workers=args.workers, device=args.device
+        cfg, epochs=args.epochs, n_workers=args.workers, device=args.device, resonance_prior=prior
     )
+    cfg = pipeline.with_prior_results(cfg)
     log.info("vrepro {} (profile '{}')", args.command, profile.value)
     only = [x for x in args.only.split(",") if x.strip()] if args.only else None
     try:

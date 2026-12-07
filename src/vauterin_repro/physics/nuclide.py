@@ -1,8 +1,4 @@
-"""Nuclide identity helpers and the target/residual relation of (gamma,n).
-
-Copied from the lanthanides project (``nn_nuclear_xs.physics.nuclide``); ``parse_label``
-was added for this project.
-"""
+"""Nuclide identity helpers and the target/residual relation of (gamma,n)."""
 
 import re
 from typing import NamedTuple
@@ -76,7 +72,7 @@ _LABEL_RE = re.compile(
 
 
 def parse_label(label: str) -> Nuclide:
-    """Parse a human label such as ``Ni-60``, ``Ni60`` or ``60Ni`` (added for this project)."""
+    """Parse a human label such as ``Ni-60``, ``Ni60`` or ``60Ni``."""
     match = _LABEL_RE.match(label.strip())
     if match is None:
         msg = f"Cannot parse nuclide label {label!r} (expected e.g. 'Ni-60')"
