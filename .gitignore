@@ -1,10 +1,15 @@
-__pycache__
-
-data
-data_processed
-plots
-plots*
-data_archive.*
+__pycache__/
+*.py[oc]
+.venv
+.venv-cuda
+.pytest_cache/
+.ruff_cache/
+*.egg-info
+logs/
+*.log
 .env
 
-exfortables_py
+# fetched or generated: see README "Data provenance" and "What each stage produces"
+/data/**
+!/data/sources.lock.json
+/results/
