@@ -58,7 +58,11 @@ class ExforNuclide(NamedTuple):
 
 
 def parse_exfor_nuclide(code: str) -> ExforNuclide | None:
-    """Parse an EXFOR nuclide code such as ``62-SM-148`` (``None`` if not a nuclide)."""
+    """Parse an EXFOR nuclide code such as ``62-SM-148`` (``None`` if not a nuclide).
+
+    One of the places this is useful is when parsing the exfor_json dictionary. It has
+    target nuclei in this format.
+    """
     match = _EXFOR_NUCLIDE_RE.match(code.strip())
     if match is None:
         return None

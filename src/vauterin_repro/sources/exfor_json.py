@@ -92,7 +92,24 @@ def _leaf_quantity(child: Mapping[str, Any]) -> tuple[Quantity | None, str]:
 
 
 def classify_reaction(reaction: Mapping[str, Any]) -> ReactionClass:
-    """Classify an exfor_json reaction record (one pointer of a subentry)."""
+    """Classify an exfor_json reaction record (one pointer of a subentry).
+
+    The structure of children dictionary is obtained from the exfor_json
+    entry itself. One example is:
+    "children": [{
+        "target": "42-MO-92",
+        "process": "G,N",
+        "sf49": "42-MO-91-M/G,,SIG/RAT",
+        "sf4": "42-MO-91-M/G",
+        "sf5": null,
+        "sf6": "SIG/RAT",
+        "sf7": null,
+        "sf8": null,
+        "sf9": null,
+        "operator": null,
+        "x4_code": "(42-MO-92(G,N)42-MO-91-M/G,,SIG/RAT)"
+    }],
+    """
     children = reaction.get("children") or []
     if not children:
         return ReactionClass(None, "no reaction")
@@ -101,12 +118,16 @@ def classify_reaction(reaction: Mapping[str, Any]) -> ReactionClass:
         return ReactionClass(None, "several targets (ratio to another nuclide)")
     target = parse_exfor_nuclide(targets.pop() or "")
     if target is None:
+        # regex matching fails
         return ReactionClass(None, "unparsable target")
     if target.a == 0:
+        # some natural mix of isotopes of the element is used as target rather
+        # than a pure isotope
         return ReactionClass(None, "natural (elemental) target", target.z, 0)
     common = {
         "z": target.z,
         "a": target.a,
+        # if the key is not available, this gives None
         "sf5": children[0].get("sf5"),
         "sf8": children[0].get("sf8"),
         "sf9": children[0].get("sf9"),
