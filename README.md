@@ -55,7 +55,8 @@ uv run vrepro compare      # numbers, figures and the document (needs LaTeX) -> 
 
 `compare` needs the results of all the others. `reproduce`, `correct` and `ablate` accept
 `--quick`, which tests the program with very short training; its numbers mean nothing and go to
-separate folders.
+separate folders. Run `build` first, then the three in this order: each uses the results of the one
+before.
 
 Three evaluated libraries must be downloaded by hand into `data/raw/libraries/`; the program
 says where from and under which name when one is missing. TENDL-2023 is fetched automatically.

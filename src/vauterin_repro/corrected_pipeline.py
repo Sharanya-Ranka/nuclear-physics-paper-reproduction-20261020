@@ -184,6 +184,11 @@ def fit_ensemble(
     )  # fmt: skip
 
 
+def paper_results(paths: DataPaths) -> Path:
+    """Results of the paper's method; a quick run uses those of the quick reproduction."""
+    return paths.results.with_name(paths.results.name.replace("corrected", "paper"))
+
+
 def paper_selection(labels: set[str]) -> pd.DataFrame:
     """The paper's choice of points for the same isotopes, with complete uncertainties."""
     path = DataPaths.for_profile(SelectionProfile.PAPER).processed / "exfor_points.parquet"
@@ -239,7 +244,7 @@ def gbdt_stage(
     )
     paper = nested.paper_predictions(
         tables, splits,
-        _read(DataPaths.for_profile(SelectionProfile.PAPER).results / "pinn/pinn_curves.parquet"),
+        _read(paper_results(paths) / "pinn/pinn_curves.parquet"),
         _read(paths.interim / "nuclide_features.parquet"), cfg.model.gbdt,
     )  # fmt: skip
     predictions = pd.concat([predictions, paper], ignore_index=True)

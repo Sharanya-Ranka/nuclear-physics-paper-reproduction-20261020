@@ -1,6 +1,8 @@
 import pandas as pd
 import pytest
 
+from vauterin_repro import corrected_pipeline
+from vauterin_repro.config.app_config import cfg
 from vauterin_repro.config.data import DataConfig, ExforSelection, Scope, SelectionProfile
 from vauterin_repro.datasets.exfor_selection import select_points, training_points
 from vauterin_repro.datasets.uncertainties import fill_missing, typical_relative_uncertainty
@@ -93,3 +95,9 @@ def test_source_class(own, general, expected):
         }
     }
     assert source_class(entry, "002") == expected
+
+
+def test_a_quick_run_never_reads_the_results_of_a_full_one():
+    for quick, name in ((False, "paper"), (True, "paper-quick")):
+        paths = corrected_pipeline.corrected_config(cfg, quick=quick).data.paths
+        assert corrected_pipeline.paper_results(paths) == paths.results.parent / name
