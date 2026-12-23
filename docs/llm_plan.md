@@ -9,16 +9,15 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Not committed yet
 
-Everything that `git status` shows (state of 2026-12-23, evening): libraries, ladder results in the document, sensitivity variants for the learning rate, `reproduce --quick`, data tests, CI, notes.
+`--share` / `--join` for `pinn` and `gbdt` (`training/shares.py`, 16 tests), workflow `full-run.yml`, README. Everything before that is merged into `main` (cdf1250, PR #3); CI was green.
 
 ### Start here next
 
-All runs are finished: `correct`, `gbdt`, `verify`, `libraries`, `ablate`, `sensitivity` (17 variants), `assumptions`, `compare`. The document is complete (25 pages, `results/comparison/main.pdf`).
-
-1. After the user has committed and pushed: check that CI is green (new: quick runs of `reproduce`, `correct`, `ablate`).
-2. Final `vrepro reproduce` from the clean commit (about 40 min on the GPU), then `pytest -m data`, `assumptions` and `compare`. The manifests must name the commit.
-3. Repeat the search for a corrigendum of the paper; go through `docs/references_wanted.md` with the user.
-4. With the user's go-ahead: release with the PDF, merge, delete this file and its `.gitignore` line.
+1. The final reproduction runs on GitHub (user's wish: spare the PC), **started by hand only, never by a push** (instruction of 2026-12-23: GitHub resources are to be used sparingly). `full-run.yml` must be merged into `main` first; then Actions, full-run, "Run workflow", branch `main`; expected 20-30 min. Its last step compares with the golden values. `ci.yml` has only the short checks, once per push.
+2. When it is green: download the artifact `reproduction`, compare it with `results/paper` (verdicts, curves). It is a CPU run, the stored one a GPU run, so small differences are normal. Do not overwrite `results/paper` before comparing; the artifact has no `libraries` folder.
+3. `vrepro assumptions` and `compare` with the final results.
+4. Repeat the search for a corrigendum of the paper; go through `docs/references_wanted.md` with the user.
+5. With the user's go-ahead: release with the PDF, merge, delete this file and its `.gitignore` line.
 
 **Results so far. The protocol was fixed before scoring: do not tune the model to improve them.** Median error in % of the peak, whole elements held out:
 

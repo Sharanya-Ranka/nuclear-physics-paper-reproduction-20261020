@@ -1,15 +1,14 @@
-# Checks on every push to a development branch and on pull requests:
+# Short checks, once per push to any branch, so both before and after a merge. A pull request
+# shows the checks of its last push. Long runs are in full-run.yml, which only starts by hand.
 #   lint      ruff (rules and format)
 #   unit      tests that need no data
-#   data      fetch the pinned inputs (cached), build the tables, run the data tests and a
-#             short run of every command
+#   data      fetch the pinned inputs (cached), build the tables, run the data tests
 #   document  compile the comparison document; the PDF is kept as an artifact
 name: ci
 
 on:
   push:
-    branches: ["danish/**"]
-  pull_request:
+    branches: ["**"]
 
 permissions:
   contents: read
@@ -52,10 +51,6 @@ jobs:
       - run: uv run vrepro fetch
       - run: uv run vrepro build
       - run: uv run pytest -m data
-      # the whole program with very short training: the numbers mean nothing
-      - run: uv run vrepro reproduce --quick
-      - run: uv run vrepro correct --quick
-      - run: uv run vrepro ablate --quick
 
   document:
     runs-on: ubuntu-latest

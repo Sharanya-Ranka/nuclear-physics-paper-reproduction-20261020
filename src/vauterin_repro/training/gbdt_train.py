@@ -23,6 +23,7 @@ from vauterin_repro.features.nuclear_features import FEATURE_COLUMNS
 from vauterin_repro.models import gbdt
 from vauterin_repro.physics.nuclide import parse_label
 from vauterin_repro.training.pinn_fit import prediction_grid
+from vauterin_repro.training.shares import Share
 from vauterin_repro.utils.inspect import log_frame
 
 SHAP_SAMPLE_ROWS = 5000
@@ -111,6 +112,36 @@ def _predict_showcase(
     return preds
 
 
+def join_runs(parts: list[dict[str, list[np.ndarray]]], runs: int) -> dict[str, list[np.ndarray]]:
+    """Predictions of all parts per isotope; each must have been predicted ``runs`` times."""
+    out: dict[str, list[np.ndarray]] = {}
+    for part in parts:
+        for label, predictions in part.items():
+            out.setdefault(label, []).extend(predictions)
+    wrong = {label: len(p) for label, p in out.items() if len(p) != runs}
+    if wrong or not out:
+        msg = f"expected {runs} retrainings per isotope, found {wrong or 'none'}"
+        raise RuntimeError(msg)
+    return out
+
+
+def run_share(
+    curves: pd.DataFrame,
+    features: pd.DataFrame,
+    config: GbdtConfig,
+    showcase: Showcase,
+    pinn_config: PinnConfig,
+    share: Share,
+) -> dict[str, list[np.ndarray]]:
+    """One part of the retrainings behind the confidence bands."""
+    table = gbdt.training_table(curves, features)
+    isotopes = sorted({(int(z), int(a)) for z, a in table[["z", "a"]].itertuples(index=False)})
+    grid = prediction_grid(pinn_config)
+    return _confidence_runs(
+        table, isotopes, features, _showcase_keys(showcase), grid, config, share
+    )
+
+
 def run_gbdt(
     curves: pd.DataFrame,
     features: pd.DataFrame,
@@ -118,8 +149,9 @@ def run_gbdt(
     config: GbdtConfig,
     showcase: Showcase,
     pinn_config: PinnConfig,
+    parts: list[dict[str, list[np.ndarray]]] | None = None,
 ) -> GbdtResult:
-    """Run the whole GBDT stage."""
+    """Run the whole GBDT stage; ``parts`` are retrainings that were computed elsewhere."""
     table = gbdt.training_table(curves, features)
     isotopes = sorted({(int(z), int(a)) for z, a in table[["z", "a"]].itertuples(index=False)})
     labels = table.groupby(["z", "a"])["label"].first().to_dict()
@@ -172,7 +204,10 @@ def run_gbdt(
     grid = prediction_grid(pinn_config)
     keys = _showcase_keys(showcase)
     main_preds = _predict_showcase(model, features, keys, grid)
-    ci = _confidence_runs(table, isotopes, features, keys, grid, config)
+    if parts is None:
+        ci = _confidence_runs(table, isotopes, features, keys, grid, config)
+    else:
+        ci = join_runs(parts, config.ci_runs)
     lo_q, hi_q = (1 - config.ci_level) / 2, 1 - (1 - config.ci_level) / 2
     rows = []
     for label, pred in main_preds.items():
@@ -233,37 +268,29 @@ def _confidence_runs(
     keys: list[tuple[str, int, int]],
     grid: np.ndarray,
     config: GbdtConfig,
+    share: Share | None = None,
 ) -> dict[str, list[np.ndarray]]:
     """Retrain ``ci_runs`` times on random splits, never on the isotope being predicted."""
     if config.ci_runs <= 0:
         log.info("Confidence bands disabled (ci_runs = 0)")
         return {}
-    groups = confidence_groups(keys, isotopes, config.ci_mode)
+    groups = [g for g in confidence_groups(keys, isotopes, config.ci_mode) if g[2]]
+    tasks = [(group, run) for group in groups for run in range(config.ci_runs)]
+    if share is not None:
+        tasks = share.of(tasks)
     out: dict[str, list[np.ndarray]] = {}
-    for name, held_out, group_keys in groups:
-        if not group_keys:
-            continue
-        start = time.perf_counter()
-        log.info(
-            "Confidence band '{}': {} retrainings, {} isotopes held out",
-            name,
-            config.ci_runs,
-            len(held_out),
-        )
-        for run in range(config.ci_runs):
-            seed = config.seed + 1 + run
-            split = gbdt.split_isotopes(isotopes, config, seed, exclude=held_out)
-            model, _ = gbdt.fit(table, split, config, seed)
-            for label, pred in _predict_showcase(model, features, group_keys, grid).items():
-                out.setdefault(label, []).append(pred)
-            log.trace(
-                "CI run {} done (best iteration {})", run, getattr(model, "best_iteration", None)
-            )
-            if (run + 1) % 10 == 0:
-                log.info(
-                    "  ... {}/{} runs ({:.0f} s)",
-                    run + 1,
-                    config.ci_runs,
-                    time.perf_counter() - start,
-                )
+    start = time.perf_counter()
+    log.info("Confidence bands: {} retrainings for {} groups", len(tasks), len(groups))
+    for done, ((name, held_out, group_keys), run) in enumerate(tasks, start=1):
+        seed = config.seed + 1 + run
+        split = gbdt.split_isotopes(isotopes, config, seed, exclude=held_out)
+        model, _ = gbdt.fit(table, split, config, seed)
+        for label, pred in _predict_showcase(model, features, group_keys, grid).items():
+            out.setdefault(label, []).append(pred)
+        log.trace("'{}' run {} (best iteration {})", name, run, getattr(model, "best_iteration", None))  # fmt: skip
+        if done % 10 == 0 or done == len(tasks):
+            log.info(
+                "  ... {}/{} retrainings ({:.0f} s), now '{}'",
+                done, len(tasks), time.perf_counter() - start, name,
+            )  # fmt: skip
     return out
