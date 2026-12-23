@@ -3,7 +3,7 @@
 \usepackage{lmodern,microtype}
 \usepackage[margin=2.4cm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,longtable,array,tabularx,graphicx,xcolor}
-\usepackage{siunitx}
+\usepackage{siunitx,needspace}
 \usepackage[most]{tcolorbox}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
@@ -29,3 +29,25 @@
 
 \newtcolorbox{keybox}[1]{colback=crepro!4,colframe=crepro!60!black,title={#1},
   fonttitle=\bfseries,boxrule=0.5pt,arc=2pt,breakable}
+
+% a measured or computed number, written by the program into generated/numbers.tex;
+% an unknown name stops the build
+\makeatletter
+\newcommand{\val}[1]{\@ifundefined{val@#1}{\errmessage{unknown number: #1}}{\csname val@#1\endcsname}}
+\newcommand{\setval}[2]{\expandafter\gdef\csname val@#1\endcsname{#2}}
+\makeatother
+
+% one problem of the published analysis: number, title, severity, status
+\newenvironment{issue}[4]{\par\medskip\needspace{6\baselineskip}\noindent
+  \parbox[t]{0.74\textwidth}{\raggedright\textbf{#1.\ #2}}\hfill
+  {\small\textsf{#3 \textbar\ #4}}\nopagebreak\begin{list}{}{\leftmargin=6.6em\labelwidth=6em
+  \labelsep=0.6em\topsep=2pt\itemsep=1pt\parsep=0pt\renewcommand{\makelabel}[1]{##1\hfil}}}
+  {\end{list}}
+\newcommand{\paperdoes}{\item[\textcolor{cpaper}{\textbf{Paper}}]}
+\newcommand{\whywrong}{\item[\textbf{Problem}]}
+\newcommand{\ourfix}{\item[\textcolor{ccorr}{\textbf{Corrected}}]}
+
+\tikzset{
+  stage/.style={draw,rounded corners=2pt,align=center,font=\small,text width=3.05cm,
+    minimum height=1.55cm,inner sep=3pt},
+  flow/.style={-{Latex[length=2mm]},semithick}}

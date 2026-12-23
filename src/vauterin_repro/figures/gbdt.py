@@ -6,9 +6,9 @@
 * ``plot_shap_summary``       SHAP beeswarm of the top features (Fig. 11);
 * ``plot_showcase``           predictions with confidence bands (Figs. 12-16).
 
-The paper's prediction figures also show TENDL-2023, ENDF/B-VIII.1 and JENDL-5 curves.
-Evaluated libraries are not part of this reproduction (see DECISIONS.md); the PINN curve
-is drawn instead where the isotope was fitted.
+As in the paper, curves of the evaluated libraries are shown for comparison where they are
+available (``vrepro libraries``). No model is trained on them. The PINN curve is drawn too
+where the isotope was fitted.
 """
 
 from pathlib import Path
@@ -19,6 +19,13 @@ import pandas as pd
 
 from vauterin_repro.utils.plotting import DATA_COLOR, FIT_COLOR, apply_style, save
 
+# colour and dash pattern together, so that the curves differ without colour too
+LIBRARY_STYLE = {
+    "TENDL-2023": {"color": "#008a17", "ls": "-."},
+    "ENDF/B-VIII.1": {"color": "#6a4ce2", "ls": ":"},
+    "JENDL-5": {"color": "#f2a600", "ls": (0, (5, 1))},
+    "IAEA-2019": {"color": "#00b894", "ls": (0, (3, 1, 1, 1))},
+}
 _SUBSET_COLORS = {"train": "tab:blue", "validation": "tab:orange", "test": "tab:green"}
 
 
@@ -102,8 +109,12 @@ def plot_showcase(
     path: Path,
     ncols: int = 2,
     title: str = "",
+    libraries: pd.DataFrame | None = None,
 ) -> Path:
-    """Figs. 12-16: GBDT prediction (red) with confidence band, EXFOR data, PINN curve."""
+    """Figs. 12-16: GBDT prediction (red) with confidence band, EXFOR data, PINN curve.
+
+    ``libraries`` has columns library, label, energy_mev and gamma_n_mb.
+    """
     apply_style()
     nrows = int(np.ceil(len(labels) / ncols))
     fig, axes = plt.subplots(nrows, ncols, figsize=(6.2 * ncols, 4.1 * nrows), squeeze=False)
@@ -120,6 +131,12 @@ def plot_showcase(
             ax.plot(
                 pinn["energy_mev"], pinn["sigma_mb"], color="k", lw=1, ls="--", label="PINN fit"
             )
+        if libraries is not None:
+            for library, curve in libraries[libraries["label"] == label].groupby("library"):
+                ax.plot(
+                    curve["energy_mev"], curve["gamma_n_mb"], lw=1.2, label=library,
+                    **LIBRARY_STYLE[library],
+                )  # fmt: skip
         if len(pred):
             if "ci_low" in pred:
                 ax.fill_between(

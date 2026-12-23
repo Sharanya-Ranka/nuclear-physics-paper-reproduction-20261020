@@ -11,7 +11,9 @@ explained rule by rule (``data/processed/reports/drop_reasons.csv``). The rules,
 3. the table must be given versus photon energy (``EN``), not a bremsstrahlung end point;
 4. the value must exist and be in a cross-section unit;
 5. 0 < E <= 30 MeV;
-6. a_min <= A <= a_max (6 and 250 by default; see ``Scope``).
+6. a_min <= A <= a_max (6 and 250 by default; see ``Scope``);
+7. corrected profile only: E > S_n, and (G,N)+(G,N+P) sums of nuclei with Z below
+   ``np_sum_z_cut`` only for E <= S_np, where the sum equals (G,N).
 
 Kept points with sigma <= 0 stay in the table (flag ``nonpositive``): the paper's figures
 show them, but its text says they were removed before fitting, which is done in
@@ -40,6 +42,13 @@ class SelectionResult:
     isotopes: pd.DataFrame  # one row per target isotope with kept data
 
 
+def selection_thresholds(features: pd.DataFrame) -> pd.DataFrame:
+    """z, a, Sn and Snp = S_n(Z, A) + S_p(Z, A - 1) from the nuclide feature table (MeV)."""
+    out = features[["z", "a", "Sn"]].copy()
+    out["Snp"] = features["Sn"] + features["Sp_daughter"]
+    return out
+
+
 def _drop_reasons(points: pd.DataFrame, config: DataConfig) -> pd.Series:
     """The first rule each point violates ("" if none). Vectorised, rules applied in order."""
     sel, scope = config.selection, config.scope
@@ -50,6 +59,7 @@ def _drop_reasons(points: pd.DataFrame, config: DataConfig) -> pd.Series:
         reason.loc[mask & (reason == "")] = text
 
     apply(points["dataset_id"].isin(sel.exclude_datasets), "excluded by hand (DECISIONS.md)")
+    apply(points["entry"].isin(sel.exclude_entries), "entry is an evaluation (by its own text)")
     q = points["quantity"]
     if not sel.include_partial_par:
         apply(q == Quantity.GN_PAR.value, "profile: partial cross section (SF5=PAR)")
@@ -73,13 +83,21 @@ def _drop_reasons(points: pd.DataFrame, config: DataConfig) -> pd.Series:
         ~points["a"].between(scope.a_min, scope.a_max),
         f"A outside [{scope.a_min}, {scope.a_max}]",
     )
+    if sel.require_above_threshold:
+        apply(points["s_n"].isna(), "no S_n known")
+        apply(points["energy_mev"] <= points["s_n"], "at or below S_n")
+    if sel.np_sum_z_cut is not None:
+        light_sum = (q == Quantity.GN_NP.value) & (points["z"] < sel.np_sum_z_cut)
+        below_s_np = points["energy_mev"] <= points["s_np"]  # False where S_np is unknown
+        apply(light_sum & ~below_s_np, "(G,N)+(G,N+P) sum above S_np of a light nucleus")
     return reason
 
 
 def select_points(raw: pd.DataFrame, s_n: pd.DataFrame, config: DataConfig) -> SelectionResult:
     """Apply the selection rules and summarise the result per isotope.
 
-    ``s_n`` has columns z, a, Sn (MeV) and is only used to annotate the isotopes.
+    ``s_n`` has columns z, a, Sn and optionally Snp (MeV); see ``selection_thresholds``. The
+    paper's profile uses them only to annotate the isotopes.
     """
     log.info(
         "Selecting EXFOR points with profile '{}' ({} raw points)",
@@ -87,7 +105,10 @@ def select_points(raw: pd.DataFrame, s_n: pd.DataFrame, config: DataConfig) -> S
         len(raw),
     )
     log_counts(raw["quantity"], "raw points per quantity", level="INFO")
-    all_points = raw.copy()
+    thresholds = s_n.rename(columns={"Sn": "s_n", "Snp": "s_np"})
+    if "s_np" not in thresholds:
+        thresholds["s_np"] = float("nan")
+    all_points = raw.merge(thresholds, on=["z", "a"], how="left")
     all_points["drop_reason"] = _drop_reasons(all_points, config)
     all_points["nonpositive"] = all_points["sigma_mb"] <= 0
     log_counts(
@@ -95,7 +116,6 @@ def select_points(raw: pd.DataFrame, s_n: pd.DataFrame, config: DataConfig) -> S
     )
 
     points = all_points[all_points["drop_reason"] == ""].copy()
-    points = points.merge(s_n.rename(columns={"Sn": "s_n"}), on=["z", "a"], how="left")
     points["label"] = [
         Nuclide(int(z), int(a)).label for z, a in zip(points["z"], points["a"], strict=True)
     ]

@@ -88,6 +88,7 @@ known-first-party = ["vauterin_repro"]
 combine-as-imports = true
 
 [tool.pytest.ini_options]
+pythonpath = ["tests/helpers"]
 addopts = ["-ra", "--import-mode=importlib"]
 testpaths = ["tests"]
 markers = ["data: needs the fetched data or stored results (skipped when absent)"]

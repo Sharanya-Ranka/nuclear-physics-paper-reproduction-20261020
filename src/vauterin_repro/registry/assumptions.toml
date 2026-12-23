@@ -364,6 +364,9 @@ values = {}
 [exempt]
 "ExforSelection.profile" = "name of the rule set"
 "ExforSelection.accepted_data_units" = "unit conversion"
+"ExforSelection.exclude_entries" = "corrected data only; empty here"
+"ExforSelection.np_sum_z_cut" = "corrected data only; off here"
+"ExforSelection.require_above_threshold" = "corrected data only; off here"
 "PinnConfig.log_every_epochs" = "logging"
 "PinnConfig.n_workers" = "parallelism"
 "PinnConfig.device" = "CPU or GPU"

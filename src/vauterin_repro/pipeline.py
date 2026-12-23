@@ -25,11 +25,20 @@ from loguru import logger as log
 
 from vauterin_repro.config.app_config import AppConfig
 from vauterin_repro.config.models import ResonancePrior
-from vauterin_repro.datasets.exfor_selection import select_points, training_points
+from vauterin_repro.datasets.exfor_selection import (
+    select_points,
+    selection_thresholds,
+    training_points,
+)
 from vauterin_repro.datasets.schemas import kept_points_schema, pinn_curves_schema
 from vauterin_repro.features.nuclear_features import build_nuclide_features
-from vauterin_repro.figures import data as data_figs, gbdt as gbdt_figs, pinn as pinn_figs
-from vauterin_repro.physics.nuclide import parse_label
+from vauterin_repro.figures import (
+    data as data_figs,
+    gbdt as gbdt_figs,
+    libraries as library_figs,
+    pinn as pinn_figs,
+)
+from vauterin_repro.physics.nuclide import Nuclide, parse_label
 from vauterin_repro.sources import amdc, ripl
 from vauterin_repro.sources.download import LockFile
 from vauterin_repro.sources.exfor_json import fetch_exfor_json, reaction_census, read_exfor_gamma_n
@@ -74,6 +83,19 @@ def _git_revision() -> str:
     return result.stdout.strip() if result.returncode == 0 else "unknown (not a git checkout)"
 
 
+def _working_tree_clean() -> bool:
+    """True if every tracked or new source file is committed."""
+    git = shutil.which("git")
+    if git is None:
+        return False
+    result = subprocess.run(
+        [git, "-c", f"safe.directory={Path.cwd()}", "status", "--porcelain", "--", "src",
+         "pyproject.toml", "uv.lock", "data/sources.lock.json"],
+        check=False, capture_output=True, text=True,
+    )  # fmt: skip
+    return result.returncode == 0 and not result.stdout.strip()
+
+
 def _manifest(cfg: AppConfig, stage: str, counts: dict) -> None:
     """Record what was run, with which configuration, code and inputs."""
     path = cfg.data.paths.results / f"manifest_{stage}.json"
@@ -82,6 +104,7 @@ def _manifest(cfg: AppConfig, stage: str, counts: dict) -> None:
         "stage": stage,
         "finished_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "code_git_revision": _git_revision(),
+        "code_committed": _working_tree_clean(),
         "torch": torch.__version__,
         "config": json.loads(json.dumps(asdict(cfg), default=str)),
         "source_checksums": LockFile(cfg.data.paths.lock_file).entries,
@@ -155,7 +178,7 @@ def build(cfg: AppConfig) -> None:
 
     # ---- selection --------------------------------------------------------------------
     log.info("Step 3/3: selection (profile '{}')", cfg.data.selection.profile)
-    result = select_points(raw, features[["z", "a", "Sn"]], cfg.data)
+    result = select_points(raw, selection_thresholds(features), cfg.data)
     kept = kept_points_schema(cfg.data).validate(result.points)
     _write(result.all_points, paths.processed / "exfor_points_with_reasons.parquet")
     _write(kept, paths.processed / "exfor_points.parquet")
@@ -333,6 +356,8 @@ def gbdt(cfg: AppConfig) -> None:
     )
     gbdt_figs.plot_shap_summary(result.shap, result.shap_features, figs / "fig11_shap_summary.png")
     sc = cfg.model.showcase
+    library_file = paths.interim / "library_curves.parquet"
+    overlay = library_curves(library_file) if library_file.is_file() else None
     for name, labels, ncols in (
         ("fig12_with_data", sc.gbdt_with_data, 2),
         ("fig13_yttrium", sc.gbdt_yttrium, 3),
@@ -341,8 +366,9 @@ def gbdt(cfg: AppConfig) -> None:
         ("fig16_exotic", sc.gbdt_exotic, 2),
     ):
         gbdt_figs.plot_showcase(
-            result.showcase, points, curves, labels, figs / f"{name}.png", ncols
-        )
+            result.showcase, points, curves, labels, figs / f"{name}.png", ncols,
+            libraries=overlay,
+        )  # fmt: skip
     val = result.metrics[
         (result.metrics["subset"] == "validation")
         & (result.metrics["reference"].str.startswith("PINN"))
@@ -371,6 +397,31 @@ def verify(cfg: AppConfig) -> None:
     build_report(cfg)
 
 
+def library_curves(path: Path) -> pd.DataFrame:
+    """Ground-state library curves with isotope labels."""
+    curves = _read(path)
+    curves = curves[(curves["isomer"] == 0) & curves["gamma_n_mb"].notna()]
+    names = {
+        (z, a): Nuclide(int(z), int(a)).label
+        for z, a in curves[["z", "a"]].drop_duplicates().itertuples(index=False)
+    }
+    keys = zip(curves["z"], curves["a"], strict=True)
+    return curves.assign(label=[names[k] for k in keys])
+
+
+def reproduce(cfg: AppConfig, file_log_level: str = "DEBUG") -> None:
+    """Everything needed to reproduce the paper, in order."""
+    if not _working_tree_clean():
+        log.warning("The code has uncommitted changes: the manifests will say so")
+    fetch(cfg)
+    build(cfg)
+    libraries(cfg)
+    pinn(cfg, file_log_level=file_log_level)
+    gbdt(cfg)
+    verify(cfg)
+    assumptions(cfg)
+
+
 def libraries(cfg: AppConfig) -> None:
     """Fetch the evaluated libraries where possible and reduce them to curves on a grid."""
     from vauterin_repro.sources import libraries as lib
@@ -386,6 +437,7 @@ def libraries(cfg: AppConfig) -> None:
         lock.save()
     _write(curves, paths.interim / "library_curves.parquet")
     _write(coverage, paths.interim / "library_coverage.csv")
+    library_figs.library_report(curves, coverage, paths.results / "libraries")
 
 
 def assumptions(cfg: AppConfig) -> str:

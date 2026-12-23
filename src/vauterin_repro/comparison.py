@@ -1,0 +1,233 @@
+r"""Everything the comparison document takes from result files: numbers, tables, figures, PDF.
+
+No result is typed into the text. ``numbers.tex`` defines one name per value
+(``\val{name}``), and a name that does not exist stops the LaTeX build.
+"""
+
+import json
+import subprocess
+from pathlib import Path
+
+import pandas as pd
+from loguru import logger as log
+
+from vauterin_repro.config.app_config import AppConfig
+from vauterin_repro.document import HEADER, write_static
+from vauterin_repro.evaluation import protocol
+from vauterin_repro.figures import compare as figures
+from vauterin_repro.pipeline import _read, library_curves
+from vauterin_repro.registry.assumptions import tex_escape
+from vauterin_repro.training import ladder, nested
+from vauterin_repro.verification.paper_reference import digitized
+
+VERDICTS = ("close", "moderate", "different")
+RIVALS = ("paper", "direct trees", "nearest isotope", "physics baseline")
+MODEL_KEYS = {"corrected": "corr", "paper": "paper", "direct trees": "direct",
+              "nearest isotope": "nearest", "physics baseline": "phys"}  # fmt: skip
+SHOWN = {
+    "measured": ("Sc-45", "Mn-55", "Cu-65", "Pb-208"),
+    "yttrium": ("Y-87", "Y-88", "Y-89", "Y-90", "Y-91", "Y-92"),
+    "actinides": ("U-235", "U-238", "Pa-231", "Am-243", "Cm-247", "Pu-240"),
+    "exotic": ("Rb-94", "I-137"),
+}
+PAPER_FIGURE = {"measured": "fig12", "yttrium": "fig13", "exotic": "fig16"}
+
+
+def _percent(x: float) -> str:
+    return f"{100 * x:.1f}"
+
+
+def _signed(x: float) -> str:
+    return f"${100 * x:+.1f}$"
+
+
+def score_numbers(scores: pd.DataFrame, comparisons: pd.DataFrame) -> dict[str, str]:
+    """Median errors and paired differences, in percent of the peak."""
+    out = {}
+    use = scores[scores["metric"] == protocol.PRIMARY_METRIC]
+    for row in use.itertuples():
+        key = f"{MODEL_KEYS[row.model]}-{row.scheme}-{row.set}"
+        out[key] = _percent(row.median)
+        out[f"{key}-range"] = f"{_percent(row.low)} to {_percent(row.high)}"
+        out[f"n-{row.scheme}-{row.set}"] = str(row.n_isotopes)
+    for row in comparisons[comparisons["metric"] == protocol.PRIMARY_METRIC].itertuples():
+        key = f"vs-{MODEL_KEYS[row.reference]}-{row.scheme}-{row.set}"
+        out[key] = _signed(row.difference)
+        out[f"{key}-range"] = f"{_signed(row.low)} to {_signed(row.high)}"
+        out[f"{key}-shown"] = row.better
+    return out
+
+
+def first_stage_numbers(scores: pd.DataFrame) -> dict[str, str]:
+    """Errors on left-out data for the two networks and the baseline."""
+    out = {}
+    several = scores["n_datasets"] > 1
+    for name, part in (("all", scores), ("sets", scores[several]), ("blocks", scores[~several])):
+        table = part.pivot(index="label", columns="model", values="relative_rmse")
+        frame = part.assign(split="x", scheme="x")
+        out[f"fit-n-{name}"] = str(len(table))
+        for model in ("corrected", "paper", "physics baseline"):
+            out[f"fit-{MODEL_KEYS[model]}-{name}"] = _percent(table[model].median())
+        out[f"fit-better-{name}"] = str(int((table["corrected"] < table["paper"]).sum()))
+        for rival in ("paper", "physics baseline"):
+            row = protocol.compare(frame, "corrected", rival).iloc[0]
+            key = f"fit-vs-{MODEL_KEYS[rival]}-{name}"
+            out[key] = _signed(row["difference"])
+            out[f"{key}-range"] = f"{_signed(row['low'])} to {_signed(row['high'])}"
+    return out
+
+
+def coverage_numbers(table: pd.DataFrame) -> dict[str, str]:
+    """Measured share of points inside the bands."""
+    use = table.assign(scheme=table["split"].str.replace(r"-\d+$", "", regex=True))
+    mean = use.groupby(["scheme", "level"])["isotope_mean"].mean()
+    return {f"cover-{level}-{scheme}": f"{100 * v:.0f}" for (scheme, level), v in mean.items()}
+
+
+def step_numbers(steps: pd.DataFrame, scores: pd.DataFrame) -> dict[str, str]:
+    """Ladder: error of each variant and its difference to the reference."""
+    out = {}
+    s = scores[(scores["metric"] == protocol.PRIMARY_METRIC) & (scores["set"] == "corrected")]
+    for row in s.itertuples():
+        out[f"step {row.model}"] = _percent(row.median)
+    d = steps[(steps["metric"] == protocol.PRIMARY_METRIC) & (steps["set"] == "corrected")]
+    for row in d.itertuples():
+        out[f"change {row.model}"] = _signed(row.difference)
+        out[f"change {row.model} range"] = f"{_signed(row.low)} to {_signed(row.high)}"
+    return out
+
+
+def reproduction_numbers(
+    summary: pd.DataFrame, runs: pd.DataFrame, paper_validation_mb: float
+) -> dict[str, str]:
+    """Count of verdicts, and the spread over random splits."""
+    counts = summary["verdict"].value_counts()
+    out = {f"n-{v}": str(int(counts.get(v, 0))) for v in VERDICTS}
+    out["n-checks"] = str(int(sum(counts.get(v, 0) for v in VERDICTS)))
+    base = runs[runs["variant"] == "baseline"]["validation_rmse_mb"]
+    out |= {
+        "split-n": str(len(base)),
+        "split-median": f"{base.median():.1f}",
+        "split-low": f"{base.quantile(0.05):.1f}",
+        "split-high": f"{base.quantile(0.95):.1f}",
+        "split-as-good": str(int((base <= paper_validation_mb).sum())),
+        "paper-validation": f"{paper_validation_mb:.1f}",
+    }
+    return out
+
+
+def numbers_tex(numbers: dict[str, str]) -> str:
+    r"""Definitions for ``\val``."""
+    lines = [f"\\setval{{{k}}}{{{v}}}" for k, v in sorted(numbers.items())]
+    return HEADER + "\n".join(lines) + "\n"
+
+
+def verdict_table(summary: pd.DataFrame) -> str:
+    """All checks of the reproduction as a long table."""
+    names = {"close": "close", "moderate": "moderate", "different": r"\textbf{different}"}
+    lines = [
+        HEADER + r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.29\textwidth}"
+        r">{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}l@{}}",
+        r"\toprule Check & Paper & Reproduction & Agreement \\ \midrule \endhead",
+        r"\bottomrule \endfoot",
+    ]
+    for row in summary[summary["verdict"].isin(VERDICTS)].itertuples():
+        check = str(row.check).replace("²", "$^2$")
+        check = check if "$" in check else tex_escape(check)
+        check = check.replace(r"fig0", "Fig. ").replace(r"fig1", "Fig. 1").replace(r"\_", " ")
+        cells = (tex_escape(str(v)) for v in (row.paper, row.reproduction))
+        lines.append(f"{check} & {' & '.join(cells)} & {names[row.verdict]} \\\\")
+    return "\n".join([*lines, r"\end{longtable}", ""])
+
+
+def corrected_curves(predictions: pd.DataFrame) -> pd.DataFrame:
+    """Curves of the shown isotopes, each held out, with their 95 % bands."""
+    p = predictions[
+        (predictions["set"] == nested.GRID_SET)
+        & (predictions["split"] == "showcase")
+        & (predictions["model"] == "corrected")
+    ]
+    half = p["scale_95"] * p["sd_mb"]
+    return p[["label", "energy_mev"]].assign(
+        sigma_mb=p["prediction_mb"],
+        low=(p["prediction_mb"] - half).clip(lower=0.0),
+        high=p["prediction_mb"] + half,
+    )
+
+
+def _paper_curve(reference: Path, label: str) -> pd.DataFrame:
+    for figure in ("fig12", "fig13", "fig14", "fig15", "fig16"):
+        curve = digitized(reference, f"{figure}_{label}", "prediction")
+        if curve is not None:
+            return pd.DataFrame({"label": label, "energy_mev": curve["x"], "sigma_mb": curve["y"]})
+    return pd.DataFrame({"label": [], "energy_mev": [], "sigma_mb": []})
+
+
+def _draw(cfg: AppConfig, results: Path, tables: dict[str, pd.DataFrame], out: Path) -> None:
+    figures.model_scores(tables["scores"], out / "model_scores.pdf")
+    figures.ladder_steps(tables["ladder"], [v.name for v in ladder.ADDED], out / "ladder.pdf")
+    figures.first_stage(tables["fit"], out / "first_stage.pdf")
+    figures.coverage(tables["coverage"], out / "coverage.pdf")
+    ours = _read(results / "paper/gbdt/gbdt_showcase_predictions.csv")
+    curves = {
+        "paper": pd.concat(
+            [_paper_curve(Path("reference"), s) for g in SHOWN.values() for s in g]
+        ),
+        "reproduction": ours.assign(sigma_mb=ours["ci_median"]),
+        "corrected": corrected_curves(_read(results / "corrected/gbdt/predictions.parquet")),
+    }
+    points = _read(Path("data/processed/corrected/exfor_points.parquet"))
+    libraries = library_curves(cfg.data.paths.interim / "library_curves.parquet")
+    near = _read(results / "corrected/gbdt/applicability.csv")
+    flagged = set(near.loc[near["flagged"], "label"])
+    for name, labels in SHOWN.items():
+        figures.shown_isotopes(
+            labels, points, curves, libraries, flagged, out / f"shown_{name}.pdf"
+        )
+
+
+def compile_pdf(folder: Path, out: Path) -> Path:
+    """Run latexmk; a LaTeX error or an undefined reference is an error here too."""
+    out.mkdir(parents=True, exist_ok=True)
+    command = ["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error",
+               f"-outdir={out.resolve()}", "main.tex"]  # fmt: skip
+    done = subprocess.run(command, cwd=folder, capture_output=True, text=True, check=False)
+    text = (out / "main.log").read_text(encoding="utf-8", errors="replace")
+    bad = [s for s in text.splitlines() if s.startswith("!") or "undefined" in s]
+    if done.returncode or bad:
+        msg = "the document does not compile: " + "; ".join(bad[:5])
+        raise RuntimeError(msg)
+    return out / "main.pdf"
+
+
+def run(cfg: AppConfig) -> Path:
+    """Numbers, tables and figures from the stored results, then the PDF."""
+    results = Path("results")
+    folder = Path("docs/comparison")
+    tables = {
+        "scores": _read(results / "corrected/gbdt/scores.csv"),
+        "coverage": _read(results / "corrected/gbdt/coverage.csv"),
+        "fit": _read(results / "corrected/pinn/left_out_scores.csv"),
+        "ladder": _read(results / "ablation/scores.csv"),
+    }
+    summary = _read(results / "paper/verification/summary.csv")
+    paper_error = float(
+        summary.set_index("check").loc["Fig. 9 final validation RMSE (mb)", "paper"]
+    )
+    numbers = (
+        score_numbers(tables["scores"], _read(results / "corrected/gbdt/comparisons.csv"))
+        | first_stage_numbers(tables["fit"])
+        | coverage_numbers(tables["coverage"])
+        | step_numbers(_read(results / "ablation/steps.csv"), tables["ladder"])
+        | reproduction_numbers(summary, _read(results / "sensitivity/runs.csv"), paper_error)
+    )
+    generated = folder / "generated"
+    generated.mkdir(parents=True, exist_ok=True)
+    (generated / "numbers.tex").write_text(numbers_tex(numbers), encoding="utf-8")
+    (generated / "verdicts.tex").write_text(verdict_table(summary), encoding="utf-8")
+    effects = json.loads((results / "sensitivity/effects.json").read_text(encoding="utf-8"))
+    write_static(folder, effects)
+    _draw(cfg, results, tables, results / "comparison" / "figures")
+    pdf = compile_pdf(folder, results / "comparison")
+    log.success("Comparison document: {}", pdf)
+    return pdf

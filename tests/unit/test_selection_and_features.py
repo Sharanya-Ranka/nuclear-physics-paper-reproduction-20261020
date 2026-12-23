@@ -19,6 +19,7 @@ def points() -> pd.DataFrame:
         "sf8": "",
         "sf9": "",
         "dataset_id": "X-001-0",
+        "entry": "X",
         "energy_mev": 15.0,
         "sigma_mb": 50.0,
     }

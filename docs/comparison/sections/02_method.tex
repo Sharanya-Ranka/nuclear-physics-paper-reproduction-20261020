@@ -1,0 +1,59 @@
+\section{What the paper does}
+
+Photons of 8 to 25~MeV make a nucleus vibrate as a whole: its protons move against its
+neutrons (the giant dipole resonance). The excited nucleus usually emits a neutron. The
+probability of this reaction, the cross section $\sigma(\gamma,\mathrm n)$, has been measured
+for well over a hundred isotopes, by several laboratories that do not always agree. Besnard-Vauterin
+et al.~\cite{vauterin2025} want a smooth curve for every measured isotope, and a prediction for
+isotopes that nobody has measured. They do this in two stages (\cref{fig:pipelines}, top):
+
+\begin{enumerate}
+  \item \textbf{A curve per isotope.} A small neural network is fitted to the measured points of
+        one isotope. Three extra terms in its loss act as physics: a resonance-shaped prior, a
+        penalty on any rise above the peak, and a penalty on values below the neutron
+        threshold $\Sn$. A network trained under such rules is called a physics-informed neural
+        network (PINN)\claim{pinn}~\cite{raissi2019}.
+  \item \textbf{A model for all isotopes.} The curves of all isotopes become the training data of
+        boosted decision trees (XGBoost\claim{xgboost}~\cite{chen2016}), with 34 nuclear
+        properties and the photon energy as inputs.
+\end{enumerate}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+  \begin{scope}[every node/.append style={draw=cpaper,fill=cpaper!6}]
+  \node[stage] (a) {\textbf{EXFOR}\\ totals, partials, sums, evaluations; no negative values};
+  \node[stage,right=of a] (b) {\textbf{PINN}\\ squared error + peak prior, no rise, threshold};
+  \node[stage,right=of b] (c) {\textbf{Targets}\\ $\sigma$ from 0 to 30~MeV, all isotopes};
+  \node[stage,right=of c] (d) {\textbf{XGBoost}\\ 34 features, one split, 99\,\% spread band};
+  \end{scope}
+  \draw[flow,cpaper] (a)--(b); \draw[flow,cpaper] (b)--(c); \draw[flow,cpaper] (c)--(d);
+  \begin{scope}[every node/.append style={draw=ccorr,fill=ccorr!8},yshift=-2.6cm]
+  \node[stage] (e) {\textbf{EXFOR}\\ measured totals only, negative values and errors kept};
+  \node[stage,right=of e] (f) {\textbf{PINN}\\ physics baseline $\times\,e^{a+f(E)}$, robust errors, scale per data set};
+  \node[stage,right=of f] (g) {\textbf{Targets}\\ $\ln(\sigma/\sigma_{\mathrm{phys}})$ where measured};
+  \node[stage,right=of g] (h) {\textbf{XGBoost}\\ 9 features, nested folds, calibrated bands};
+  \end{scope}
+  \draw[flow,ccorr] (e)--(f); \draw[flow,ccorr] (f)--(g); \draw[flow,ccorr] (g)--(h);
+\end{tikzpicture}
+\caption{The two stages in the paper and in our reproduction (top, grey) and in the corrected
+version (bottom, orange).}
+\label{fig:pipelines}
+\end{figure}
+
+\subsection{Assumptions behind the reproduction}
+
+The paper leaves many choices open. We resolved each of them from its figures and numbers where
+that was possible, and otherwise by the simplest option. \Cref{app:assumptions} lists every one,
+with its basis and its effect on the result when it is changed alone. Four matter most for
+reading the paper:
+
+\begin{itemize}
+  \item \textbf{Width of the prior.} The text says 0.1~MeV. Its Fig.~5 is reproduced only with
+        0.1 in \emph{normalised} energy, which is 1.3 to 2.3~MeV for the isotopes shown.
+  \item \textbf{Which data.} The clouds of points in the figures contain partial cross sections
+        and evaluated tables. Without them the figures cannot be reproduced.
+  \item \textbf{Light nuclei.} The text excludes $A<30$; the figures include them.
+  \item \textbf{Column subsampling.} The text gives one number for rows and columns. The learning
+        curve is reproduced only if it applies to rows.
+\end{itemize}

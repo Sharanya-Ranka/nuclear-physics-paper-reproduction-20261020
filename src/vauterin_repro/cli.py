@@ -9,6 +9,8 @@ Commands (each reads only what earlier commands wrote):
     all      fetch, build, pinn, gbdt, verify
     assumptions  list every assumption behind the reproduction (also as .md and .tex)
     libraries    evaluated libraries: fetch, reduce to curves (comparison only)
+    reproduce    everything for the paper: fetch ... verify, libraries, assumptions
+    correct      corrected data and models -> results/corrected/
     sensitivity  seed and split spread, and the effect of changing each assumption alone
 """
 
@@ -20,7 +22,7 @@ from dataclasses import replace
 from loguru import logger as log
 
 from vauterin_repro.config.app_config import cfg as default_cfg
-from vauterin_repro.config.data import DataPaths, ExforSelection, SelectionProfile
+from vauterin_repro.config.data import DataPaths, ExforSelection, Scope, SelectionProfile
 from vauterin_repro.config.models import ResonancePrior
 from vauterin_repro.utils.logger_setup import setup_logging
 
@@ -34,6 +36,8 @@ COMMANDS = (
     "assumptions",
     "sensitivity",
     "libraries",
+    "correct",
+    "reproduce",
 )
 
 
@@ -90,6 +94,15 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--splits", type=int, default=None, help="sensitivity: random splits per variant"
     )
+    parser.add_argument(
+        "--stage", choices=["all", "pinn", "gbdt"], default="all", help="correct: run one stage"
+    )
+    parser.add_argument(
+        "--quick",
+        action="store_true",
+        help="correct: a few isotopes and short training, to test the program; the numbers "
+        "mean nothing and go to results/corrected-quick/",
+    )
     return parser
 
 
@@ -102,6 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         data=replace(
             default_cfg.data,
             selection=ExforSelection.for_profile(profile),
+            scope=Scope.for_profile(profile),
             paths=DataPaths.for_profile(profile),
         ),
     )
@@ -129,6 +143,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "libraries":
             pipeline.libraries(cfg)
+        if args.command == "reproduce":
+            pipeline.reproduce(cfg, file_level)
+        if args.command == "correct":
+            from vauterin_repro import corrected_pipeline
+
+            corrected_pipeline.run(cfg, stage=args.stage, quick=args.quick)
         if args.command == "sensitivity":
             from vauterin_repro.experiments import sensitivity
 

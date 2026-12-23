@@ -53,11 +53,6 @@ citation = "V. V. Varlamov et al., Phys. At. Nucl. 75, 1339 (2012)"
 kind = "journal"
 doi = "10.1134/S1063778812110191"
 
-[source.weisskopf1937]
-citation = "V. Weisskopf, Phys. Rev. 52, 295 (1937)"
-kind = "journal"
-doi = "10.1103/PhysRev.52.295"
-
 [source.brown2018]
 citation = "D. A. Brown et al., Nucl. Data Sheets 148, 1 (2018)"
 kind = "journal"
@@ -237,10 +232,21 @@ checked = "separation energies reproduced to better than 3 keV (sister repositor
 
 [[claim]]
 id = "evaporation"
-statement = "Neutrons emitted by a highly excited compound nucleus have an evaporation spectrum, E exp(-E/T)."
+statement = "The decay of the giant resonance in medium and heavy nuclei is dominated by statistical processes: a compound nucleus evaporates one or more neutrons, and the share of (g,2n) follows from the energy the first neutron leaves behind."
 kind = "physics"
-sources = ["weisskopf1937"]
-status = "unverified"
+sources = ["berman1975"]
+status = "verified"
+location = "Sec. V.E, Eq. for sigma(g,2n)/sigma(g,total) and Fig. 52"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "nonstatistical-decay"
+statement = "For medium and heavy nuclei typically 10 % to 15 % (at most about 25 %) of the giant-resonance decays are nonstatistical and give fast photoneutrons; above A = 70 this share depends little on mass."
+kind = "physics"
+sources = ["berman1975"]
+status = "verified"
+location = "Sec. V.E, discussion of Figs. 54 and 55"
+checked = "read, 2026-12-23"
 
 [[claim]]
 id = "sorting-criteria"

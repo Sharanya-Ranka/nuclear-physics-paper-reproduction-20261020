@@ -20,6 +20,7 @@ EXFOR vocabulary used below (REACTION = (target(process)residual,SF5,SF6,SF7,SF8
 
 import json
 import math
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -258,6 +259,29 @@ def _energy(data: _Columns, common: _Columns, pointer: str, row: int) -> float |
     return None
 
 
+def source_class(entry: Mapping[str, Any], subentry: str) -> str:
+    """Photon source of a subentry: LCS, ARAD, BREMS, OTHER or "" (EXFOR INC-SOURCE).
+
+    LCS: laser-Compton photons; ARAD: positron annihilation in flight; BREMS: unfolded or
+    tagged bremsstrahlung. The subentry's own code wins over the one of subentry 001. If a
+    code list names several sources, the first of LCS, ARAD, BREMS that occurs is taken.
+    """
+    conditions = entry.get("experimental_conditions") or {}
+    for key in (subentry, "001"):
+        codes = " ".join(
+            item.get("x4_code") or ""
+            for block in (conditions.get(key) or {}).values()
+            for item in block.get("inc-source") or []
+        )
+        if codes:
+            words = set(re.findall(r"[A-Z]+", codes))
+            for word, name in (("LCS", "LCS"), ("ARAD", "ARAD"), ("BRST", "BREMS")):
+                if word in words:
+                    return name
+            return "OTHER"
+    return ""
+
+
 def _entry_metadata(entry: Mapping[str, Any]) -> dict[str, Any]:
     bib = entry.get("bib_record") or {}
     years = [
@@ -314,6 +338,7 @@ def iter_entry_points(entry: Mapping[str, Any], config: DataConfig) -> Iterator[
                 "sf9": rclass.sf9 or "",
                 "data_unit": unit,
                 "energy_heading": energy_heading(data, common, pointer),
+                "source_class": source_class(entry, subentry),
                 **meta,
             }
             n_rows = max((len(c) for c in data.cells), default=0)

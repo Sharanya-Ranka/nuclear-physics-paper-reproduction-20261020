@@ -18,19 +18,21 @@ def test_closed_form_equals_numerical_integration(energy):
 
     single = quad(spectrum, energy - S2N, energy - SN)[0]
     total = quad(spectrum, 0, energy - SN)[0]
-    assert br.one_neutron_probability(energy, SN, S2N, A) == pytest.approx(single / total)
+    assert br.one_neutron_probability(energy, SN, S2N, A, nonstatistical=0) == pytest.approx(
+        single / total
+    )
 
 
 def test_limits():
     e = np.array([0.0, SN, SN + 1e-6, 10.0, S2N, 100.0])
     p = br.one_neutron_probability(e, SN, S2N, A)
     assert p[:2] == pytest.approx([0, 0]) and p[2:5] == pytest.approx([1, 1, 1])
-    assert p[-1] < 0.01
+    assert p[-1] == pytest.approx(br.NONSTATISTICAL_FRACTION, abs=0.01)
 
 
 def test_decreases_above_s2n():
     p = br.one_neutron_probability(np.linspace(S2N, 30, 200), SN, S2N, A)
-    assert (np.diff(p) < 0).all() and (p > 0).all()
+    assert (np.diff(p) < 0).all() and (p > br.NONSTATISTICAL_FRACTION).all()
 
 
 def test_series_joins_the_closed_form():

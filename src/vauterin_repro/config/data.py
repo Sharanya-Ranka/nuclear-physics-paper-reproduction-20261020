@@ -73,11 +73,13 @@ class SelectionProfile(StrEnum):
 
     ``PAPER`` is what reproduces the data clouds of the paper's figures (point for point
     for Ni-60, Pb-208 and U-233). ``CLEAN`` is the physically consistent alternative
-    (total cross sections only, no evaluations).
+    (total cross sections only, no evaluations). ``CORRECTED`` adds the rules of the
+    corrected model: see ``ExforSelection.for_profile`` and ``Scope.for_profile``.
     """
 
     PAPER = "paper"
     CLEAN = "clean"
+    CORRECTED = "corrected"
 
 
 @dataclass(frozen=True)
@@ -111,6 +113,13 @@ class ExforSelection:
     # is not in the paper's Fig. 3, and keeping it would stretch Pb-208's energy
     # normalisation from 6.7-30 MeV to 0.26-30 MeV (changing Gamma in MeV by 30%).
     exclude_datasets: tuple[str, ...] = ("G0003-003-0",)
+    # whole entries excluded although not coded EVAL (none for the paper's profile)
+    exclude_entries: tuple[str, ...] = ()
+    # (g,n)+(g,np) sums of nuclei with Z below this value are kept only up to the (g,np)
+    # threshold S_np; for heavier nuclei the Coulomb barrier suppresses (g,np). None: no cut
+    np_sum_z_cut: int | None = None
+    # drop points at or below S_n (beam resolution, not cross section) and nuclei without S_n
+    require_above_threshold: bool = False
     # data units understood, with their factor to millibarn
     accepted_data_units: dict[str, float] = field(
         default_factory=lambda: {"MB": 1.0, "B": 1.0e3, "MILLI-B": 1.0, "MICRO-B": 1.0e-3}
@@ -125,6 +134,18 @@ class ExforSelection:
                 include_partial_par=False,
                 include_isomer_partial=False,
                 include_evaluated=False,
+            )
+        if profile is SelectionProfile.CORRECTED:
+            return cls(
+                profile=profile,
+                include_partial_par=False,
+                include_isomer_partial=False,
+                include_evaluated=False,
+                # M0768 (Varlamov 2009, Sn isotopes) is coded DERIV, but its EXFOR comment
+                # says "the evaluated data for (g,n) and (g,2n) ... were obtained"
+                exclude_entries=("M0768",),
+                np_sum_z_cut=40,
+                require_above_threshold=True,
             )
         return cls(profile=profile)
 
@@ -147,6 +168,18 @@ class Scope:
     # paper's figures still *show* negative points, so they are kept in the data table
     # (flagged) and removed only from the PINN training set.
     drop_nonpositive_for_training: bool = True
+
+    @classmethod
+    def for_profile(cls, profile: SelectionProfile) -> "Scope":
+        """Scope of a named profile.
+
+        The corrected profile takes A >= 30 from the paper's text (light nuclei have no
+        single collective resonance) and keeps values <= 0: a measured value scatters
+        around a small true value, and removing the negative half biases the mean upwards.
+        """
+        if profile is SelectionProfile.CORRECTED:
+            return cls(a_min=30, drop_nonpositive_for_training=False)
+        return cls()
 
 
 # --------------------------------------------------------------------------------------

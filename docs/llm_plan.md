@@ -2,46 +2,63 @@
 
 ## Progress log
 
-**Read this first in a new session.** Updated with every commit. Last update: 2026-12-23.
-Status words: *done* (tests pass, committed), *partly*, *running*, *open*, *blocked*.
+**Read this first in a new session.** Updated after every step. Last update: 2026-12-23.
+Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
+
+**Git: the user makes all commits and pushes** (instruction of 2026-12-23; it replaces the Git rule further down). The assistant only edits files and lists them here.
+
+### Not committed yet
+
+Everything that `git status` shows. In short: corrected data profile and filled uncertainties; copied calibration tests; nonstatistical neutron part of the baseline; corrected PINN (`config/corrected.py`, `models/corrected_pinn.py`, `training/corrected_fit.py`, `training/left_out.py`, `corrected_pipeline.py`); evaluation protocol; new claims; `data/libraries.lock.json`; this file.
+
+**Please commit soon:** `src/vauterin_repro/evaluation/protocol.py` (SHA-256 477182b4573b..., written 2026-12-23 15:40 IST, before any score of the corrected GBDT existed). A commit makes that order visible to others.
 
 ### Start here next
 
-1. Sensitivity run: check `results/sensitivity/effects.json`. If it is missing, the run did not finish; restart with `.venv-cuda/bin/vrepro sensitivity` (GPU, about 1 h). Then run `vrepro assumptions`, which shows the effects.
-2. TENDL download: check `data/interim/library_curves.parquet`. If it is missing, run `.venv/bin/vrepro libraries` again (it skips files that are complete). Then commit `data/libraries.lock.json` and check the curves: zero below S_n, no negative values.
-3. Rerun the GBDT with one isotope held out at a time (`.venv-cuda/bin/vrepro gbdt`, about 40 min, only when no other GPU job runs), then `vrepro verify`. Expected: the poor yttrium predictions improve. Then update the golden file once.
-4. Go on with 1.6 (figures), 1.7 and 1.8, then 2.1.
+Queue started 2026-12-23, one job after the other: sensitivity (**done 16:00**), `vrepro correct`, `vrepro gbdt`, `vrepro verify`, `vrepro assumptions` (all with `.venv-cuda/bin/vrepro`). While it runs, do not change existing files in `src/` (worker processes import them); new files are fine.
+
+1. Check what finished: `results/corrected/manifest_pinn.json`, `results/corrected/manifest_gbdt.json`, the date of `results/paper/manifest_gbdt.json`. Rerun what is missing, in that order.
+2. Add the commands `ablate` (`ablation.run`) and `compare` (`comparison.run`) to `cli.py`; run `ablate` on the GPU (needs `results/corrected`), then `compare`.
+3. Update the golden file once (`python -m vauterin_repro.verification.golden`) and DECISIONS.md section 4 (hold-out mode).
+4. Read the corrected scores and report them as they are. Write document sections 01 (summary), 03 (reproduction), 06 (first stage), 07 (second stage, ladder), 08 (shown isotopes), and add `\input{generated/numbers}` to `main.tex`. Numbers only through `\val{...}`.
+5. Convergence test (1.5), README, explanation.md.
+
+Finding from the sensitivity run: the paper's validation error (13.8 mb) is reached in 2 of 50 random splits; ours is 22.4 mb (median), 14.3-45.9 mb (5-95 %).
 
 ### Status by step
 
 | Step | Status | Commit | Tests / what remains |
 |---|---|---|---|
-| 0.1 plan, .gitignore, wanted list | done | 5c2a5e5 | ignore rules checked |
-| 0.2 paths | done | a981cbb | `test_repository_paths.py` |
-| 0.3 CI | partly, **blocked** | a981cbb | Workflow written, never run: nothing is pushed yet (see below) |
-| 0.4 claims registry | done | a981cbb | `test_claims.py`; 4 claims still unverified: evaporation, sorting-criteria, robust-t, applicability |
-| 0.5 golden values | done | a981cbb | `test_golden.py` (marker `data`); one planned update after the final rerun |
-| 0.6 document skeleton | done | a981cbb | compiles; author line left blank for the user |
-| 1.1 assumption registry | done | 91dfa13 | `test_assumptions.py`; effects column needs the sensitivity results |
-| 1.2 held-out scoring | partly | 91dfa13 | Code and tests done; stored results are still from the old joint hold-out. DECISIONS.md section 4 still says "joint" |
-| 1.3 Fig. 7 bias | done | 91dfa13 | Median RMSE 15.8 (paper) vs 10.9 mb (ours), read the same way: moderate |
-| 1.4 / 1.5 spread and effects | running | 91dfa13 | 15 variants. Remains: use the spread in the verdicts; bounded convergence test (V-51, about 100 vs 1,300 epochs) |
-| 1.6 evaluated libraries | partly | "Add an ENDF-6 reader..." | Reader and `vrepro libraries` done; TENDL downloading. Remains: 3 archives from the user, Table 1, Figs. 1-2, overlays in Figs. 12-16, second parser as cross-check |
-| 1.7 `vrepro reproduce`, final run | open | | also `--quick`, clean-tree check, git revision in manifests |
+| 0.1 plan, .gitignore, wanted list | done | e814c35 | ignore rules checked |
+| 0.2 paths | done | 3d348d3 | `test_repository_paths.py` |
+| 0.3 CI | partly, **blocked** | 3d348d3 | Workflow written, never run: nothing is pushed yet (see below) |
+| 0.4 claims registry | done | 3d348d3 | `test_claims.py`; 4 claims still unverified: evaporation, sorting-criteria, robust-t, applicability |
+| 0.5 golden values | done | 3d348d3 | `test_golden.py` (marker `data`); one planned update after the final rerun |
+| 0.6 document skeleton | done | 3d348d3 | compiles; author line left blank for the user |
+| 1.1 assumption registry | done | d6b1b12 | `test_assumptions.py`; effects column needs the sensitivity results |
+| 1.2 held-out scoring | partly | d6b1b12 | Code and tests done; stored results are still from the old joint hold-out. DECISIONS.md section 4 still says "joint" |
+| 1.3 Fig. 7 bias | done | d6b1b12 | Median RMSE 15.8 (paper) vs 10.9 mb (ours), read the same way: moderate |
+| 1.4 / 1.5 spread and effects | partly | d6b1b12 | 15 variants done (`results/sensitivity`). Remains: use the spread in the verdicts; bounded convergence test (V-51, about 100 vs 1,300 epochs) |
+| 1.6 evaluated libraries | partly | uncommitted | Reader, `vrepro libraries`, TENDL-2023 (159 nuclides), overlays in Figs. 12-16, Table 1 and Figs. 1-2 written and tested. Remains: 3 archives from the user (then rerun `vrepro libraries`), second parser as cross-check |
+| 1.7 `vrepro reproduce`, final run | partly | uncommitted | Command exists; manifests record the revision and whether the code was committed. Remains: final run from a commit made by the user, `--quick` version for CI |
 | 1.8 document sections 2-3 | open | | |
 | Gate 1 | open | | |
-| 2.1 corrected data | open | | S_np is already in `physics/baseline.py: baseline_inputs` |
-| 2.2 physics baseline | partly | "Add GDR systematics..." | `physics/{gdr,branching,baseline}.py`, tests against RIPL-4 and numerical integration. Remains: check against IAEA-2019 curves, register the settings and claims |
-| 2.3 corrected PINN | open | | |
-| 2.4 PINN comparison | open | | |
-| 3.1-3.5 | partly | "Add GDR systematics..." | `evaluation/{metrics,calibration}.py` copied; their tests and `splits.py` are not copied yet |
-| 4 | open | | |
+| 2.1 corrected data | partly | uncommitted | `--profile corrected`, photon source classes, filled uncertainties, unit tests. Measured in memory: 14,005 points; 114 isotopes on 54 elements have more than 20 points, 36 of them with one data set only. The Z cut (none/30/40/50) changes the points (15,933/14,476/14,005/13,239) but not the isotopes. 8.4 % of uncertainties are missing. The first estimate of 17,653 points / 117 isotopes still contained entry M0768, an evaluation coded DERIV, now excluded. Remains: `vrepro build --profile corrected` (rewrites `data/interim`, so only after the sensitivity run ends), counts as a `data` test, S_np test, register the choices |
+| 2.2 physics baseline | partly | "Add GDR systematics..." | `physics/{gdr,branching,baseline}.py`, tests against RIPL-4 and numerical integration. A nonstatistical part of 12.5 % (Berman and Fultz 1975) was added, because pure evaporation is 10 to 1,000 times too low above S_2n + 4 MeV. Median peak ratio to TENDL-2023: 0.87 to 0.99 for A = 70 to 215; too high for actinides (3.1) and some light nuclei, as expected without fission and proton emission. Remains: IAEA-2019 check when supplied |
+| 2.3 corrected PINN | partly | uncommitted | Model, batched training and 16 synthetic tests done; the network reaches the optimum found by a direct minimiser. Remains: the real run |
+| 2.4 PINN comparison | partly | uncommitted | `vrepro correct` scores both PINNs and the baseline on the same left-out data; `--quick` works. Remains: the real run |
+| 3.1 protocol | done | uncommitted | `evaluation/protocol.py`, 10 tests |
+| 3.2 corrected GBDT | partly | uncommitted | `models/corrected_gbdt.py`, `training/nested.py`, `evaluation/applicability.py`; tests for leakage (a deliberate leak is caught), no skill on random targets, coverage, worker independence. Remains: the real run |
+| 3.3 baselines | partly | uncommitted | physics, nearest isotope, direct trees, paper pipeline on the same folds. Remains: the real run |
+| 3.4 ladder | partly | uncommitted | `training/ladder.py`, `ablation.py`, 8 tests; quick run works end to end. Remains: command, real run |
+| 3.5 figures | partly | uncommitted | `figures/compare.py`, drawn from quick results. Remains: real results |
+| 4 document | partly | uncommitted | `document.py` (registers), `comparison.py` (numbers, tables, figures, PDF), 9 tests; sections 02, 04, 05, 09, 10 written. Remains: see step 4 above |
 
-Last full test run: 141 passed, 2 `data` tests deselected; ruff clean.
+Last full test run (2026-12-23): 214 passed (unit), 7 passed (integration, real data); ruff clean.
 
 ### Waiting for the user
 
-- **Push:** the SSH key needs its passphrase (`ssh-add`), then `git push -u origin danish/post-repro`. All commits are local until then.
+- **Commit and push:** six local commits (e814c35 to 0fd4317) and the files above are not on GitHub. The CI workflow runs only after a push. The SSH key needs its passphrase (`ssh-add`).
 - **Downloads** (servers refuse automated access), to be saved unchanged in `data/raw/libraries/`:
   - `iaea-pd2019.tar.gz` (164 MB) from https://www-nds.iaea.org/photonuclear/
   - `endfb-viii.1-gammas.zip` (about 152 MB) from https://www.nndc.bnl.gov/endf-library/B-VIII.1/ (its address did not resolve on 2026-12-23) or https://www-nds.iaea.org/public/download-endf/ENDF-B-VIII.1/
@@ -50,6 +67,7 @@ Last full test run: 141 passed, 2 `data` tests deselected; ruff clean.
 - **Decision:** author line of the comparison document.
 
 ### Good to know
+
 
 - `.venv` has the CPU build of PyTorch, `.venv-cuda` the GPU build. Only one GPU job at a time.
 - Earlier results are unchanged in `results/paper`. The assumed cause of the poor yttrium predictions (Y-89 also held out) is not yet confirmed.
