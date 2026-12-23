@@ -155,10 +155,12 @@ def shown_isotopes(
             own = points[points["label"] == label]
             ax.plot(own["energy_mev"], own["sigma_mb"], ".", color="#B5B5B5", ms=3.5,
                     label="EXFOR, totals only", zorder=1)  # fmt: skip
-            for name, group in libraries[libraries["label"] == label].groupby("library"):
-                g = group.sort_values("energy_mev")
-                ax.plot(g["energy_mev"], g["gamma_n_mb"], ":", color="#1F8A4C", lw=1.4, label=name)
-                top = max(top, g["gamma_n_mb"].max())
+            known = libraries[libraries["label"] == label].dropna(subset=["gamma_n_mb"])
+            if len(known):
+                span = known.groupby("energy_mev")["gamma_n_mb"].agg(["min", "max"])
+                ax.fill_between(span.index, span["min"], span["max"], color="#1F8A4C", alpha=0.3,
+                                lw=1.2, label="Evaluated libraries, range")  # fmt: skip
+                top = max(top, span["max"].max())
             for key, (colour, dash, name) in styles.items():
                 c = curves[key]
                 c = c[c["label"] == label].sort_values("energy_mev")
@@ -184,5 +186,6 @@ def shown_isotopes(
             handles, names = ax.get_legend_handles_labels()
             named.update(dict(zip(names, handles, strict=True)))
         fig.tight_layout(rect=(0, 0, 1, 1 - 0.32 / (2.15 * rows + 0.3)))
-        fig.legend(named.values(), named.keys(), loc="upper center", ncol=len(named))
+        fig.legend(named.values(), named.keys(), loc="upper center", ncol=min(len(named), 5),
+                   columnspacing=1.0, handlelength=1.6)  # fmt: skip
         return save(fig, path)

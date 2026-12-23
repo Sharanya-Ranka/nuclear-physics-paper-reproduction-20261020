@@ -36,11 +36,30 @@ uv sync                 # locked environment (Python 3.12, CPU-only PyTorch)
 uv run vrepro fetch     # pinned downloads into data/raw (~350 MB, a few minutes)
 uv run vrepro build     # EXFOR selection + nuclear features          (~10 s)
 uv run vrepro pinn      # one PINN per isotope, 148 isotopes  (~20 min on 16 CPU threads; ~4 min on a GPU)
-uv run vrepro gbdt      # XGBoost, SHAP, predictions + 100-run CI  (~30-60 min on CPU; ~8 min on a GPU)
+uv run vrepro gbdt      # XGBoost, SHAP, predictions + 100-run CI  (~40 min on a GPU, much longer on a CPU)
 uv run vrepro verify    # comparison with the paper -> results/paper/verification/report.md
 # or everything at once:
 uv run vrepro all
 ```
+
+### Beyond the paper: a corrected version and the comparison
+
+```bash
+uv run vrepro reproduce    # fetch, build, pinn, gbdt, libraries, verify    -> results/paper/
+uv run vrepro assumptions  # every assumption, its basis and its effect
+uv run vrepro sensitivity  # one assumption changed at a time, many splits  -> results/sensitivity/
+uv run vrepro correct      # the same two stages with the problems fixed    -> results/corrected/
+uv run vrepro ablate       # paper to corrected version, one step at a time -> results/ablation/
+uv run vrepro compare      # numbers, figures and the document (needs LaTeX) -> results/comparison/main.pdf
+```
+
+`compare` needs the results of all the others. `reproduce`, `correct` and `ablate` accept
+`--quick`, which tests the program with very short training; its numbers mean nothing and go to
+separate folders.
+
+Three evaluated libraries must be downloaded by hand into `data/raw/libraries/`; the program
+says where from and under which name when one is missing. TENDL-2023 is fetched automatically.
+They are used for comparison only, never for training.
 
 ### GPU (optional)
 
@@ -93,7 +112,7 @@ Useful options (`uv run vrepro --help`):
 | `pinn --device cpu` / `cuda` | where the PINNs are trained (default `auto`: GPU if available) |
 | `gbdt --ci-runs 10` | fewer retrainings for the confidence bands |
 | `gbdt --gbdt-device cpu` / `cuda` | where XGBoost trains (default `auto`) |
-| `gbdt --ci-mode per_isotope` | the paper's literal CI procedure (slower) |
+| `gbdt --ci-mode joint` | hold out all shown isotopes at once: faster, but not the paper's procedure |
 | `--log-level DEBUG` / `--file-log-level TRACE` | more output (see "Logging") |
 
 Checks: `uv run pytest` (unit tests, no network or data needed) and
@@ -151,7 +170,8 @@ nuclear-physics-paper-reproduction-20261020/
 ├── reference/                   committed material taken from the paper
 │   ├── paper_figures/           the paper's figures, extracted from the PDF
 │   └── digitized/               digitised curves/markers (CSV) + check_*.png overlays
-├── data/                        (git-ignored except sources.lock.json)
+├── docs/comparison/             LaTeX source of the comparison document
+├── data/                        (git-ignored except the *.lock.json files)
 │   ├── sources.lock.json        SHA-256 of every downloaded file
 │   ├── raw/                     exfor_json/, amdc/, ripl4/: fetched, never modified
 │   ├── interim/                 parsed tables shared by both profiles

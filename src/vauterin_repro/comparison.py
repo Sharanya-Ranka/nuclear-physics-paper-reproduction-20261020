@@ -14,7 +14,7 @@ from loguru import logger as log
 from vauterin_repro.config.app_config import AppConfig
 from vauterin_repro.document import HEADER, write_static
 from vauterin_repro.evaluation import protocol
-from vauterin_repro.figures import compare as figures
+from vauterin_repro.figures import compare as figures, libraries as library_figs
 from vauterin_repro.pipeline import _read, library_curves
 from vauterin_repro.registry.assumptions import tex_escape
 from vauterin_repro.training import ladder, nested
@@ -38,7 +38,8 @@ def _percent(x: float) -> str:
 
 
 def _signed(x: float) -> str:
-    return f"${100 * x:+.1f}$"
+    text = f"{100 * x:+.1f}"
+    return "$0.0$" if float(text) == 0 else f"${text}$"
 
 
 def score_numbers(scores: pd.DataFrame, comparisons: pd.DataFrame) -> dict[str, str]:
@@ -94,6 +95,9 @@ def step_numbers(steps: pd.DataFrame, scores: pd.DataFrame) -> dict[str, str]:
     for row in d.itertuples():
         out[f"change {row.model}"] = _signed(row.difference)
         out[f"change {row.model} range"] = f"{_signed(row.low)} to {_signed(row.high)}"
+    for row in steps[(steps["metric"] == "ln_rms") & (steps["set"] == "corrected")].itertuples():
+        out[f"ln-change {row.model}"] = f"${row.difference:+.3f}$"
+        out[f"ln-change {row.model} range"] = f"${row.low:+.3f}$ to ${row.high:+.3f}$"
     return out
 
 
@@ -105,6 +109,8 @@ def reproduction_numbers(
     out = {f"n-{v}": str(int(counts.get(v, 0))) for v in VERDICTS}
     out["n-checks"] = str(int(sum(counts.get(v, 0) for v in VERDICTS)))
     base = runs[runs["variant"] == "baseline"]["validation_rmse_mb"]
+    fits = runs.groupby("variant")["pinn_median_rmse_mb"].first()
+    out |= {f"fit-error {name}": f"{value:.1f}" for name, value in fits.items()}
     out |= {
         "split-n": str(len(base)),
         "split-median": f"{base.median():.1f}",
@@ -114,6 +120,72 @@ def reproduction_numbers(
         "paper-validation": f"{paper_validation_mb:.1f}",
     }
     return out
+
+
+def library_numbers(table: pd.DataFrame, large_mb: float = 40.0) -> dict[str, str]:
+    """How much of the difference between libraries is left for the same reaction."""
+    out = {}
+    names = {"endf-jendl": "ENDF/B-VIII.1 / JENDL-5", "endf-tendl": "ENDF/B-VIII.1 / TENDL-2023",
+             "jendl-tendl": "JENDL-5 / TENDL-2023"}  # fmt: skip
+    for key, pair in names.items():
+        both = table[table["pair"] == pair].dropna()
+        for kind, column in (("mt5", "mt5_rmse_mb"), ("gn", "gamma_n_rmse_mb")):
+            out[f"lib-{key}-{kind}"] = f"{both[column].median():.1f}"
+            out[f"lib-{key}-{kind}-large"] = str(int((both[column] > large_mb).sum()))
+        out[f"lib-{key}-n"] = str(len(both))
+        out[f"lib-{key}-same"] = f"{100 * (both['gamma_n_rmse_mb'] < 0.1).mean():.0f}"
+    return out
+
+
+def detail_numbers(
+    scores: pd.DataFrame,
+    comparisons: pd.DataFrame,
+    by_mass: pd.DataFrame,
+    importance: pd.DataFrame,
+) -> dict[str, str]:
+    """Second metric, mass regions and feature importance, whole elements held out."""
+    out = {}
+    use = scores[(scores["metric"] == "ln_rms") & (scores["set"] == "corrected")]
+    for row in use[use["scheme"] == "element"].itertuples():
+        out[f"ln-{MODEL_KEYS[row.model]}"] = f"{row.median:.2f}"
+    use = comparisons[(comparisons["metric"] == "ln_rms") & (comparisons["set"] == "corrected")]
+    for row in use[use["scheme"] == "element"].itertuples():
+        key = f"ln-vs-{MODEL_KEYS[row.reference]}"
+        out[key] = f"${row.difference:+.3f}$"
+        out[f"{key}-range"] = f"${row.low:+.3f}$ to ${row.high:+.3f}$"
+        out[f"{key}-shown"] = row.better
+    use = by_mass[(by_mass["set"] == "corrected") & (by_mass["scheme"] == "element")]
+    for row in use.itertuples():
+        out[f"mass-{MODEL_KEYS[row.model]}-{row.mass_region}"] = _percent(row.median)
+        out[f"mass-n-{row.mass_region}"] = str(row.n_isotopes)
+    use = importance[importance["split"] == "element"]
+    for group, rise in use.groupby("group")["rise"].median().items():
+        out[f"importance {group}"] = _percent(rise)
+    return out
+
+
+def shown_numbers(peaks: pd.DataFrame) -> dict[str, str]:
+    """Peak heights (mb) of the shown isotopes: paper, reproduction held out and not."""
+    out = {}
+    for row in peaks.itertuples():
+        out[f"peak-{row.label}-paper"] = f"{row.paper_peak:.0f}"
+        out[f"peak-{row.label}-{row.curve}"] = f"{row.ours_peak:.0f}"
+        out[f"off-{row.label}-{row.curve}"] = _percent(row.rel_rmse)
+    return out
+
+
+def mass_table(numbers: dict[str, str]) -> str:
+    """Median error per mass region, one column per model."""
+    regions = sorted((k.removeprefix("mass-n-") for k in numbers if k.startswith("mass-n-")),
+                     key=lambda r: int(r.split("-")[0]))  # fmt: skip
+    keys = list(MODEL_KEYS.values())
+    lines = [HEADER + r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule",
+             r"$A$ & Isotopes & Corrected & Paper & Direct & Nearest & Baseline \\ \midrule"]  # fmt: skip
+    for region in regions:
+        cells = [numbers.get(f"mass-{k}-{region}", "") for k in keys]
+        name = region.replace("-", "--")
+        lines.append(f"{name} & {numbers[f'mass-n-{region}']} & {' & '.join(cells)} \\\\")
+    return "\n".join([*lines, r"\bottomrule", r"\end{tabular}", ""])
 
 
 def numbers_tex(numbers: dict[str, str]) -> str:
@@ -126,8 +198,10 @@ def verdict_table(summary: pd.DataFrame) -> str:
     """All checks of the reproduction as a long table."""
     names = {"close": "close", "moderate": "moderate", "different": r"\textbf{different}"}
     lines = [
-        HEADER + r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.29\textwidth}"
-        r">{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}l@{}}",
+        HEADER + r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}"
+        r">{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}l@{}}",
+        r"\caption{All checks of the reproduction.}\label{tab:verdicts}\\",
+        r"\toprule Check & Paper & Reproduction & Agreement \\ \midrule \endfirsthead",
         r"\toprule Check & Paper & Reproduction & Agreement \\ \midrule \endhead",
         r"\bottomrule \endfoot",
     ]
@@ -164,6 +238,9 @@ def _paper_curve(reference: Path, label: str) -> pd.DataFrame:
 
 
 def _draw(cfg: AppConfig, results: Path, tables: dict[str, pd.DataFrame], out: Path) -> None:
+    library_figs.difference_figure(
+        _read(results / "paper/libraries/fig01_rmse.csv"), out / "libraries.pdf"
+    )
     figures.model_scores(tables["scores"], out / "model_scores.pdf")
     figures.ladder_steps(tables["ladder"], [v.name for v in ladder.ADDED], out / "ladder.pdf")
     figures.first_stage(tables["fit"], out / "first_stage.pdf")
@@ -214,17 +291,27 @@ def run(cfg: AppConfig) -> Path:
     paper_error = float(
         summary.set_index("check").loc["Fig. 9 final validation RMSE (mb)", "paper"]
     )
+    pairs = _read(results / "corrected/gbdt/comparisons.csv")
     numbers = (
-        score_numbers(tables["scores"], _read(results / "corrected/gbdt/comparisons.csv"))
+        score_numbers(tables["scores"], pairs)
+        | detail_numbers(
+            tables["scores"],
+            pairs,
+            _read(results / "corrected/gbdt/scores_by_mass_region.csv"),
+            _read(results / "corrected/gbdt/permutation_importance.csv"),
+        )
+        | shown_numbers(_read(results / "paper/verification/prediction_scores.csv"))
         | first_stage_numbers(tables["fit"])
         | coverage_numbers(tables["coverage"])
         | step_numbers(_read(results / "ablation/steps.csv"), tables["ladder"])
+        | library_numbers(_read(results / "paper/libraries/fig01_rmse.csv"))
         | reproduction_numbers(summary, _read(results / "sensitivity/runs.csv"), paper_error)
     )
     generated = folder / "generated"
     generated.mkdir(parents=True, exist_ok=True)
     (generated / "numbers.tex").write_text(numbers_tex(numbers), encoding="utf-8")
     (generated / "verdicts.tex").write_text(verdict_table(summary), encoding="utf-8")
+    (generated / "mass_regions.tex").write_text(mass_table(numbers), encoding="utf-8")
     effects = json.loads((results / "sensitivity/effects.json").read_text(encoding="utf-8"))
     write_static(folder, effects)
     _draw(cfg, results, tables, results / "comparison" / "figures")

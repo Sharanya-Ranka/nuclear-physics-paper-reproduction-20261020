@@ -36,3 +36,10 @@ def test_report_with_all_and_with_one_library(tmp_path):
     assert (row["n"], row["mt50"], row["paper_n"]) == (4, 25.0, 2684)
     lf.library_report(curves("TENDL-2023", 0.0), coverage, tmp_path / "one")
     assert not list((tmp_path / "one").glob("*.png"))
+
+
+def test_a_reaction_filed_elsewhere_is_no_difference():
+    """Same (gamma,n), but one library keeps it out of MT=5."""
+    out = lf.differences(pd.concat([curves("JENDL-5", 100.0), curves("ENDF/B-VIII.1", 1.0)]))
+    assert out["mt5_rmse_mb"].tolist() == pytest.approx([99.0])
+    assert out["gamma_n_rmse_mb"].tolist() == pytest.approx([0.0])

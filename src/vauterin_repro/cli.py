@@ -104,7 +104,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--quick",
         action="store_true",
-        help="correct, ablate: a few isotopes and short training, to test the program; the "
+        help="reproduce, correct, ablate: very short training, to test the program; the "
         "numbers mean nothing and go to separate folders (...-quick)",
     )
     return parser
@@ -148,7 +148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "libraries":
             pipeline.libraries(cfg)
         if args.command == "reproduce":
-            pipeline.reproduce(cfg, file_level)
+            pipeline.reproduce(cfg, file_level, quick=args.quick)
         if args.command == "correct":
             from vauterin_repro import corrected_pipeline
 

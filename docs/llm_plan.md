@@ -9,18 +9,16 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Not committed yet
 
-Everything that `git status` shows. In short: corrected data profile and filled uncertainties; copied calibration tests; nonstatistical neutron part of the baseline; corrected PINN (`config/corrected.py`, `models/corrected_pinn.py`, `training/corrected_fit.py`, `training/left_out.py`, `corrected_pipeline.py`); evaluation protocol; new claims; `data/libraries.lock.json`; this file.
-
-**Please commit soon:** `src/vauterin_repro/evaluation/protocol.py` (SHA-256 477182b4573b..., written 2026-12-23 15:40 IST, before any score of the corrected GBDT existed). A commit makes that order visible to others.
+Everything that `git status` shows (state of 2026-12-23, evening): libraries, ladder results in the document, sensitivity variants for the learning rate, `reproduce --quick`, data tests, CI, notes.
 
 ### Start here next
 
-`vrepro correct` finished 2026-12-23 (first real scores, 114 isotopes, `results/corrected`). Running after it, in this order: `vrepro gbdt` (one hold-out per shown isotope), `vrepro verify`, `vrepro assumptions`, `vrepro ablate` (all with `.venv-cuda/bin/vrepro`).
+All runs are finished: `correct`, `gbdt`, `verify`, `libraries`, `ablate`, `sensitivity` (17 variants), `assumptions`, `compare`. The document is complete (25 pages, `results/comparison/main.pdf`).
 
-1. Check what finished: dates of `results/paper/manifest_gbdt.json` and `results/paper/verification/summary.csv`; `results/ablation/steps.csv`. Rerun what is missing, in that order.
-2. Update the golden file once (`python -m vauterin_repro.verification.golden`) and DECISIONS.md section 4 (hold-out mode).
-3. Write document sections 01 (summary), 03 (reproduction), 06 (first stage), 07 (second stage, ladder), 08 (shown isotopes), and add `\input{generated/numbers}` to `main.tex`. Numbers only through `\val{...}`. Then `vrepro compare`.
-4. Convergence test (1.5), README, explanation.md.
+1. After the user has committed and pushed: check that CI is green (new: quick runs of `reproduce`, `correct`, `ablate`).
+2. Final `vrepro reproduce` from the clean commit (about 40 min on the GPU), then `pytest -m data`, `assumptions` and `compare`. The manifests must name the commit.
+3. Repeat the search for a corrigendum of the paper; go through `docs/references_wanted.md` with the user.
+4. With the user's go-ahead: release with the PDF, merge, delete this file and its `.gitignore` line.
 
 **Results so far. The protocol was fixed before scoring: do not tune the model to improve them.** Median error in % of the peak, whole elements held out:
 
@@ -30,6 +28,10 @@ Everything that `git status` shows. In short: corrected data profile and filled 
 - First stage on left-out data sets (78 isotopes): corrected 10.6, paper 15.8, unfitted baseline 10.4 (no difference to corrected shown).
 - Bands: 68 % covers 72 %, 95 % covers 99 % (too wide).
 - Actinides: 24 % error, no better than the paper (22 %); fission is not modelled.
+- Ladder (3,070 s, `results/ablation`), error in % of the peak: paper 13.3, + data 14.0, + physics 11.2, + likelihood 12.4, + targets 13.0, + features 9.7, + tuning 9.6, corrected 9.5. Only + physics and + features are shown to help; + data, + likelihood and + targets are shown to be worse. Taking back any one correction alone: no change shown.
+- Yttrium: holding out Y-89 alone does not repair the predictions (peak 104 mb, paper 201), so the joint hold-out was not the cause. Trained on Y-89 our curve follows the paper's to 1.8 %.
+- Learning rate: the paper's Fig. 5 fits a rate of 5e-5 to 1e-4, not the stated 1e-3 (V-51, three seeds each). Over all isotopes it changes little: median fit error 8.9 to 9.2 and 9.8 mb.
+- Libraries: most of the disagreement in the paper's Fig. 1 comes from comparing MT=5, which the libraries fill differently. ENDF/B against JENDL: 9 of 215 isotopes above 40 mb in MT=5, none in (g,n).
 - Sensitivity: the paper's validation error (13.8 mb) is reached in 2 of 50 random splits; ours is 22.4 mb (median), 14.3-45.9 mb (5-95 %).
 
 ### Status by step
@@ -38,35 +40,35 @@ Everything that `git status` shows. In short: corrected data profile and filled 
 |---|---|---|---|
 | 0.1 plan, .gitignore, wanted list | done | e814c35 | ignore rules checked |
 | 0.2 paths | done | 3d348d3 | `test_repository_paths.py` |
-| 0.3 CI | partly, **blocked** | 3d348d3 | Workflow written, never run: nothing is pushed yet (see below) |
-| 0.4 claims registry | done | 3d348d3 | `test_claims.py`; 4 claims still unverified: evaporation, sorting-criteria, robust-t, applicability |
-| 0.5 golden values | done | 3d348d3 | `test_golden.py` (marker `data`); one planned update after the final rerun |
-| 0.6 document skeleton | done | 3d348d3 | compiles; author line left blank for the user |
-| 1.1 assumption registry | done | d6b1b12 | `test_assumptions.py`; effects column needs the sensitivity results |
-| 1.2 held-out scoring | partly | d6b1b12 | Code and tests done; stored results are still from the old joint hold-out. DECISIONS.md section 4 still says "joint" |
+| 0.3 CI | done | 8604f76 | Lint, unit, data and document jobs. Quick runs of the commands added, not yet run on GitHub |
+| 0.4 claims registry | done | 8604f76 | `test_claims.py`; all cited claims verified |
+| 0.5 golden values | done | 3d348d3 | Unchanged after the final rerun, no update needed |
+| 0.6 document skeleton | done | 8604f76 | authors added |
+| 1.1 assumption registry | done | uncommitted | effects filled in |
+| 1.2 held-out scoring | done | uncommitted | Each shown isotope held out alone; DECISIONS.md updated |
 | 1.3 Fig. 7 bias | done | d6b1b12 | Median RMSE 15.8 (paper) vs 10.9 mb (ours), read the same way: moderate |
-| 1.4 / 1.5 spread and effects | partly | d6b1b12 | 15 variants done (`results/sensitivity`). Remains: use the spread in the verdicts; bounded convergence test (V-51, about 100 vs 1,300 epochs) |
-| 1.6 evaluated libraries | partly | uncommitted | Reader, `vrepro libraries`, TENDL-2023 (159 nuclides), overlays in Figs. 12-16, Table 1 and Figs. 1-2 written and tested. Remains: 3 archives from the user (then rerun `vrepro libraries`), second parser as cross-check |
-| 1.7 `vrepro reproduce`, final run | partly | uncommitted | Command exists; manifests record the revision and whether the code was committed. Remains: final run from a commit made by the user, `--quick` version for CI |
-| 1.8 document sections 2-3 | open | | |
-| Gate 1 | open | | |
-| 2.1 corrected data | partly | uncommitted | `--profile corrected`, photon source classes, filled uncertainties, unit tests. Measured in memory: 14,005 points; 114 isotopes on 54 elements have more than 20 points, 36 of them with one data set only. The Z cut (none/30/40/50) changes the points (15,933/14,476/14,005/13,239) but not the isotopes. 8.4 % of uncertainties are missing. The first estimate of 17,653 points / 117 isotopes still contained entry M0768, an evaluation coded DERIV, now excluded. Remains: `vrepro build --profile corrected` (rewrites `data/interim`, so only after the sensitivity run ends), counts as a `data` test, S_np test, register the choices |
-| 2.2 physics baseline | partly | "Add GDR systematics..." | `physics/{gdr,branching,baseline}.py`, tests against RIPL-4 and numerical integration. A nonstatistical part of 12.5 % (Berman and Fultz 1975) was added, because pure evaporation is 10 to 1,000 times too low above S_2n + 4 MeV. Median peak ratio to TENDL-2023: 0.87 to 0.99 for A = 70 to 215; too high for actinides (3.1) and some light nuclei, as expected without fission and proton emission. Remains: IAEA-2019 check when supplied |
-| 2.3 corrected PINN | partly | uncommitted | Model, batched training and 16 synthetic tests done; the network reaches the optimum found by a direct minimiser. Remains: the real run |
+| 1.4 / 1.5 spread and effects | done | uncommitted | 17 variants; convergence question answered by the learning rate; the spread is stated in the document, not in the verdict labels |
+| 1.6 evaluated libraries | done | uncommitted | All four libraries, Table 1, Figs. 1-2, overlays. Whole-library files are split by material; MT50-91 summed. Checked with an independent parser (`endf` package) on 12 ENDF/B isotopes: identical |
+| 1.7 `vrepro reproduce`, final run | partly | uncommitted | `--quick` works. Remains: final run from a clean commit |
+| 1.8 document sections 2-3 | done | uncommitted |  |
+| Gate 1 | partly |  | final run missing |
+| 2.1 corrected data | done | uncommitted | 14,005 points, 114 isotopes, 54 elements; counts and S_np are `data` tests |
+| 2.2 physics baseline | partly | 0d62b9c | Compared with the libraries only in the figures of the shown isotopes; too high for actinides |
+| 2.3 corrected PINN | done | 0d62b9c | real run done |
 | 2.4 PINN comparison | done | 0d62b9c | Real run done, see the results above |
 | 3.1 protocol | done | uncommitted | `evaluation/protocol.py`, 10 tests |
 | 3.2 corrected GBDT | done | 0d62b9c | Tests for leakage (a deliberate leak is caught), random targets, coverage, workers; real run done |
 | 3.3 baselines | done | 0d62b9c | Real run done, see the results above |
-| 3.4 ladder | partly | uncommitted | `training/ladder.py`, `ablation.py`, 8 tests; quick run works end to end. Remains: command, real run |
-| 3.5 figures | partly | uncommitted | `figures/compare.py`, drawn from quick results. Remains: real results |
-| 4 document | partly | uncommitted | `document.py` (registers), `comparison.py` (numbers, tables, figures, PDF), 9 tests; sections 02, 04, 05, 09, 10 written. Remains: see step 4 above |
+| 3.4 ladder | done | uncommitted | real run done, see the results above |
+| 3.5 figures | done | uncommitted | isotopes of Figs. 12-16; the other figures of the paper have no corrected twin |
+| 4 document | done | uncommitted | all sections written, every page inspected |
 
-Last full test run (2026-12-23): 229 passed (unit); ruff clean.
+Last full test run (2026-12-23, evening): 251 passed (unit, integration and data tests); ruff clean.
 
 ### Waiting for the user
 
 - **Commit and push:** see `git status`. CI passed on 6727923 (the push run hung while installing LaTeX; time limits added to `ci.yml`).
-- **Pending: ENDF/B-VIII.1 photonuclear library.** The NNDC site (https://www.nndc.bnl.gov/endf-releases/?version=B-VIII.1, file "Photonuclear Sublibrary", about 142 MB) could not be reached on 2026-12-23, neither by the user nor from here; try again later and save it as `data/raw/libraries/endfb-viii.1-gammas.zip`. Fallback: single zips from https://nds.iaea.org/public/download-endf/ENDF-B-VIII.1/g-index.htm in `data/raw/libraries/endfb-viii.1-gammas/` (at least Sc-45, Mn-55, Cu-65, Y-89, Pb-208, U-235, U-238). Then `vrepro libraries` and `vrepro compare`. Nothing else waits for it. IAEA-2019 and JENDL-5 arrived 2026-12-23.
+- **Libraries:** all present since 2026-12-23 17:04 (ENDF/B-VIII.1 supplied by the user from a backup; checked: 222 materials, NSUB=0, ENDF-6). Table 1 counts match exactly. TENDL-2023 only for the 159 compared nuclides.
 - **Papers:** all supplied and read (`docs/references_wanted.md`).
 - **Authors of the document:** Danish Mohammad, Sharanya Ranka, Faraaz Shaikh; no affiliations.
 

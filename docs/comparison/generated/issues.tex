@@ -127,10 +127,10 @@ Sources:~\cite{lakshminarayanan2017,lei2018,field2007}.
 Sources:~\cite{meyer2021}.
 \end{issue}
 \subsection{Evaluated libraries}
-\begin{issue}{23}{The lumped cross section MT=5 is presented as \gn{}}{moderate}{solved}
-\paperdoes Fig. 2 shows the maximum of MT=5 and calls it the \gn{} cross section.
-\whywrong By the definition in the same paper, MT=5 contains all reactions.
-\ourfix We compare \gn{}: MT=4 where it is given, otherwise MT=5 times the yield of the residual nucleus.
+\begin{issue}{23}{The lumped cross section MT=5 is presented as \gn{} and compared between libraries}{moderate}{solved}
+\paperdoes Fig. 2 shows the maximum of MT=5 and calls it the \gn{} cross section. Fig. 1 compares MT=5 between libraries and concludes that they disagree widely.
+\whywrong By the definition in the same paper, MT=5 contains all reactions. In practice each library decides what it puts there: TENDL-2023, and ENDF/B-VIII.1 for a few nuclides, list \gn{} separately. Much of the disagreement in Fig. 1 is this difference in filing.
+\ourfix We compare \gn{}: MT=4 or the sum of MT=50 to 91 where given, otherwise MT=5 times the yield of the residual nucleus. The large differences between ENDF/B-VIII.1 and JENDL-5 then almost disappear (\cref{fig:libraries}).
 \end{issue}
 \subsection{Text}
 \begin{issue}{24}{Inconsistent statements}{minor}{statement only}

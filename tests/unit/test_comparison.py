@@ -28,9 +28,10 @@ def test_reproduction_numbers_count_verdicts_and_lucky_splits():
     summary = frame([("a", "close"), ("b", "close"), ("c", "different"), ("d", "info")],
                     "check verdict")  # fmt: skip
     runs = frame([("baseline", 10.0), ("baseline", 20.0), ("baseline", 30.0), ("other", 1.0)],
-                 "variant validation_rmse_mb")  # fmt: skip
+                 "variant validation_rmse_mb").assign(pinn_median_rmse_mb=8.94)  # fmt: skip
     n = c.reproduction_numbers(summary, runs, 13.8)
     assert (n["n-close"], n["n-moderate"], n["n-different"], n["n-checks"]) == ("2", "0", "1", "3")
+    assert n["fit-error other"] == "8.9"
     assert (n["split-n"], n["split-median"], n["split-as-good"]) == ("3", "20.0", "1")
 
 
@@ -63,3 +64,42 @@ def test_document_with_an_unknown_number_does_not_compile(tmp_path):
     (folder / "main.tex").write_text(head + r"\val{nothing}\end{document}")
     with pytest.raises(RuntimeError, match="does not compile"):
         c.compile_pdf(folder, tmp_path / "out")
+
+
+def test_mass_table_is_ordered_by_mass():
+    by_mass = frame([("corrected", "element", 3, 0.2, "corrected", "120-169"),
+                     ("corrected", "element", 5, 0.1, "corrected", "30-69"),
+                     ("corrected", "isotope", 5, 0.9, "corrected", "30-69")],
+                    "model scheme n_isotopes median set mass_region")  # fmt: skip
+    scores = frame([("corrected", "element", 0.37, "corrected", "ln_rms")], "model scheme median set metric")  # fmt: skip
+    pairs = frame([("paper", "element", 0.01, -0.02, 0.04, "not shown", "corrected", "ln_rms")],
+                  "reference scheme difference low high better set metric")  # fmt: skip
+    importance = frame([("element", "energy", 0.05), ("isotope", "energy", 0.5)], "split group rise")  # fmt: skip
+    n = c.detail_numbers(scores, pairs, by_mass, importance)
+    assert (n["ln-corr"], n["ln-vs-paper"], n["importance energy"]) == ("0.37", "$+0.010$", "5.0")
+    rows = [s for s in c.mass_table(n).splitlines() if "--" in s]
+    assert rows[0].startswith("30--69 & 5 & 10.0")
+    assert rows[1].startswith("120--169 & 3 & 20.0")
+
+
+def test_shown_numbers_keep_held_out_and_trained_apart():
+    peaks = frame([("Y-89", "held-out", 0.2, 201.3, 104.1), ("Y-89", "main", 0.02, 201.3, 194.2)],
+                  "label curve rel_rmse paper_peak ours_peak")  # fmt: skip
+    n = c.shown_numbers(peaks)
+    assert (n["peak-Y-89-paper"], n["peak-Y-89-held-out"], n["peak-Y-89-main"]) == (
+        "201", "104", "194")  # fmt: skip
+
+
+def test_step_numbers_keep_the_two_metrics_apart():
+    columns = "model reference difference low high set metric"
+    steps = frame([("- data", "x", 0.011, -0.001, 0.02, "corrected", "relative_rmse"),
+                   ("- data", "x", 0.043, 0.016, 0.068, "corrected", "ln_rms"),
+                   ("- data", "x", 9.0, 9.0, 9.0, "paper", "ln_rms")], columns)  # fmt: skip
+    scores = frame([("- data", 0.12, "corrected", "relative_rmse")], "model median set metric")
+    n = c.step_numbers(steps, scores)
+    assert (n["step - data"], n["change - data"]) == ("12.0", "$+1.1$")
+    assert n["ln-change - data range"] == "$+0.016$ to $+0.068$"
+
+
+def test_a_difference_that_rounds_to_zero_has_no_sign():
+    assert [c._signed(x) for x in (-0.0002, 0.0003, -0.017)] == ["$0.0$", "$0.0$", "$-1.7$"]

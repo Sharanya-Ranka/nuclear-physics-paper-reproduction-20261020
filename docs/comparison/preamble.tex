@@ -51,3 +51,9 @@
   stage/.style={draw,rounded corners=2pt,align=center,font=\small,text width=3.05cm,
     minimum height=1.55cm,inner sep=3pt},
   flow/.style={-{Latex[length=2mm]},semithick}}
+
+% figure from results/comparison/figures; a box where it has not been built
+\newcommand{\docfigure}[2]{\IfFileExists{../../results/comparison/figures/#1.pdf}%
+  {\includegraphics[width=#2]{#1.pdf}}%
+  {\fbox{\parbox[c][3cm][c]{0.8\textwidth}{\centering Figure not built. Run
+    \texttt{vrepro compare}.}}}}

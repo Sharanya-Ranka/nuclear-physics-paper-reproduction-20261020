@@ -116,7 +116,7 @@ that would otherwise look arbitrary.
 | One data set excluded | G0003-003-0 (Pb-208 point at 262 keV) | not in the paper's Fig. 3; it would distort Pb-208's normalisation |
 | XGBoost subsampling | rows 0.18236, **no column subsampling** | only this matches Fig. 9's training RMSE (4.3 mb); colsample 0.18 gives 19 mb |
 | Table 2 feature sources | AME2020, NUBASE2020, FRDM2012, BSkG3 (+ densities) | *choice*: the paper gives names only |
-| CI | 100 retrainings, 0.5–99.5 % quantiles, showcase isotopes held out | Fig. 12's legend says "99 % CI" |
+| CI | 100 retrainings, 0.5–99.5 % quantiles, each showcase isotope held out alone | Fig. 12's legend says "99 % CI" |
 
 
 ---
@@ -474,8 +474,8 @@ steps 7–14. Seeing the actual rows helps a lot.
   4. SHAP on 5,000 training rows;
   5. the showcase predictions;
   6. `_confidence_runs`.
-- **`_confidence_runs`:** `joint` (default) holds out all showcase isotopes that have data in
-  each of 100 retrainings; `per_isotope` is the literal, slower version. Quantiles give the
+- **`_confidence_runs`:** `per_isotope` (default) holds out each showcase isotope alone,
+  with 100 retrainings each; `joint` holds out all of them at once and is faster. Quantiles give the
   99 % band.
 
 ### 7.13 `figures/`
@@ -876,18 +876,18 @@ the effective sample size, and what does that imply for one 80/10/10 split?
 <details><summary>Answer</summary>
 The 301 rows of an isotope are one smooth curve, so a row split would put almost the same
 rows in train and validation (leakage). The independent units are the 148 isotopes, so
-validation and test have only 15 each. A single split is very noisy (17.5 vs 47.4 mb), so
+validation and test have only 15 each. A single split is very noisy (14 to 46 mb), so
 results should be averaged over grouped folds and seeds.
 </details>
 
-**Q16.** How are the "99 % CI" bands computed in the default `joint` mode, and what does
-`per_isotope` change? What is a 99 % band from 100 runs actually limited by?
+**Q16.** How are the "99 % CI" bands computed in the default `per_isotope` mode, and what
+does `joint` change? What is a 99 % band from 100 runs actually limited by?
 
 <details><summary>Answer</summary>
-100 retrainings (seeds 43–142), each on a new random 80/10/10 split with all showcase isotopes
-that have PINN curves forced into the test set; the 0.5 % and 99.5 % quantiles of the 100
-predictions at each energy. <code>per_isotope</code> holds out one showcase isotope at a time (the
-paper's literal procedure, about 7× slower). With 100 runs the extreme quantiles are set by
+100 retrainings (seeds 43–142), each on a new random split that never contains the predicted
+isotope; the 0.5 % and 99.5 % quantiles of the 100 predictions at each energy. <code>joint</code>
+leaves out all shown isotopes with data at once, so one set of 100 runs serves every figure.
+With 100 runs the extreme quantiles are set by
 the one or two most extreme runs, so the band edges are noisy, and the band reflects only the
 variability of the training set, not data or model uncertainty.
 </details>

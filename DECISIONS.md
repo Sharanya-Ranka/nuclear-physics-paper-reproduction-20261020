@@ -169,6 +169,13 @@ Why each inferred or chosen item:
   The paper's fitted peaks also sit at the largest point's energy: Ni-60 17.8 vs 18.0 MeV,
   Pb-208 13.57 vs 13.64, Si-30 18.5 vs 18.7, U-233 11.2 vs 11.4. Switching to the largest
   point raised the verification from 20 to 24 "close" comparisons.
+- **Learning rate (open).** With the stated 10⁻³, the data loss of V-51 falls below 0.012 after
+  about 100 epochs; in the paper's Fig. 5 it takes about 1,150. Xavier initialisation does not
+  change this (110–135 epochs). Smaller rates do: 580–850 epochs with 10⁻⁴ and 1,100–1,580 with
+  5·10⁻⁵ (three seeds each). They also end at the paper's data loss (0.0057, against 0.0050 with
+  10⁻³). The paper may have used a smaller rate than it states. Over all isotopes it matters
+  little: the median fit error goes from 8.9 to 9.2 and 9.8 mb, and the GBDT validation error from
+  21.1 to 21.8 mb (`vrepro sensitivity --only lr_1e-4,lr_5e-5`). We keep the stated value.
 - **Fig. 6 "without constraints".** The text says "one without any [constraint]". The fit
   uses only the data term (`constrained=False`). The figure legend suggests only the decay
   and threshold terms were removed, so this stays an open question for the authors.
@@ -185,7 +192,7 @@ Why each inferred or chosen item:
 | Hyper-parameters | 1200 trees, depth 8, lr 0.008, "row and column subsampling 0.18236", RMSE objective, early stopping on validation | 500 trees, depth 6, lr 0.05, subsample 0.8 | as the paper; early-stopping patience 100 rounds (*choice*); **subsample = 0.18236 but colsample_bytree = 1.0** (*inferred*, see below) |
 | Evaluation | RMSE and R² on validation/test (vs PINN values) | train/test | the same, **plus** RMSE/R² against the raw EXFOR points of each subset |
 | SHAP | SHAP summary plot | – | exact TreeSHAP via XGBoost's `pred_contribs` (no `shap` dependency) on 5000 training rows |
-| Confidence band | 100 retrainings, fixed test isotope, random train/validation sets, new seed each time; legend "99% CI" | – | 100 retrainings, 99 % quantile band (*paper*). `ci_mode = "joint"` (default) holds out *all* showcase isotopes in each run, so one ensemble serves every figure; `--ci-mode per_isotope` is the literal, ~7× slower procedure |
+| Confidence band | 100 retrainings, fixed test isotope, random train/validation sets, new seed each time; legend "99% CI" | – | 100 retrainings, 99 % quantile band (*paper*). `ci_mode = "per_isotope"` (default) holds out each showcase isotope alone, as the paper describes; those without data share one ensemble. `--ci-mode joint` holds out all of them at once and is faster. The two give similar curves: holding out Y-89 alone does not repair the yttrium predictions (peak 104 mb against 201 mb in the paper), so the joint hold-out was not their cause |
 | Device | – | CPU | GPU when available (`GbdtConfig.device = "auto"`). GPU and CPU `hist` trees differ slightly (validation RMSE 23.7 vs 23.0 mb on the same split); `--gbdt-device cpu` gives the CPU result |
 | Negative predictions | not mentioned (the paper's curves are > 0, but Y-87 is non-zero below S_n) | – | clamped to 0; no threshold mask (the paper's GBDT curves are not masked) |
 
@@ -201,12 +208,16 @@ training RMSE barely depends on the split, so it is a good diagnostic:
 | rows 0.18, `colsample_bylevel` or `_bynode` 0.18 | 9.3–10.3 |
 | rows 0.18, no column subsampling (**default**) | 2.8–3.0 |
 
-The *validation* RMSE varies from 17.5 to 47.4 mb between two random splits of the same
-data, so it cannot discriminate. This is a question for the authors.
+The *validation* RMSE cannot discriminate: over 50 random splits of the same data it is 14.3 to
+45.9 mb (5 to 95 %), median 22.4 mb. The paper's 13.8 mb is reached in 2 of the 50
+(`vrepro sensitivity`). This is a question for the authors.
 
-**Evaluated libraries** (TENDL-2023, ENDF/B-VIII.1, JENDL-5 in Figs. 12–16) are not
-downloaded. They play no part in the method and are used only for comparison in those
-figures. Our figures show the PINN curve instead, where one exists.
+**Evaluated libraries** (ENDF/B-VIII.1, JENDL-5, IAEA-2019, TENDL-2023) play no part in the
+method. `vrepro libraries` reads them for Table 1, Figs. 1–2 and the curves in Figs. 12–16.
+- The legends of Figs. 12–16 say ENDF/B-VII.1, the text says VIII.1. We follow the text.
+- σ(γ,n) is MT=4 where a library has it, else the sum of MT=50 to 91, else MT=5 times the yield
+  of the residual nucleus in MF=6.
+- TENDL-2023 is fetched only for the nuclides that are compared, not as a whole library.
 
 ---
 

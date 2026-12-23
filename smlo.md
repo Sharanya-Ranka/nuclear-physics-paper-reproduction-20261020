@@ -1,5 +1,9 @@
 # SMLO resonance prior: an extra beyond the paper
 
+> **Superseded.** The corrected version (`vrepro correct`) uses the SMLO shape differently: its
+> parameters come from global systematics, and it multiplies the network instead of acting as a
+> prior. See `physics/baseline.py`. The option below still works.
+
 > **Not part of Besnard-Vauterin et al. (2025).** The paper uses a symmetric Lorentzian
 > (Cauchy) prior in the PINN loss. This file documents an **extra** option that swaps in a
 > Simplified Modified Lorentzian (SMLO). The default run is unchanged and still reproduces the paper.

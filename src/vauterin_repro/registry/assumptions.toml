@@ -121,7 +121,8 @@ title = "Network and optimiser"
 paper = "Five hidden layers of 64 neurons, Tanh; Adam, learning rate 0.001, 4000 full-batch epochs."
 choice = "As stated, with a linear output layer."
 basis = "stated"
-evidence = "The output activation is not given."
+evidence = "The output activation is not given. The learning rate may be a misprint: with 0.001 the data loss of V-51 settles after about 100 epochs, in Fig. 5 after about 1,150. No initialisation we tried changes that, but a rate of 0.00005 to 0.0001 does (580 to 1,580 epochs) and also ends at the loss of the paper."
+sensitivity = "lr_1e-4"
 questions = ["S7", "S8"]
 values = { "PinnConfig.hidden_layers" = 5, "PinnConfig.hidden_width" = 64, "PinnConfig.learning_rate" = 0.001, "PinnConfig.epochs" = 4000 }
 
@@ -334,7 +335,7 @@ title = "The central curve is held out"
 paper = "Whether the curve is one model or the median of the retrainings is not said."
 choice = "The median of the retrainings that never saw the isotope. The single main model is shown next to it."
 basis = "choice"
-evidence = "Mixed: for Pb-208 the held-out median (464 mb) matches the paper (458), the main model does not (528). For Y-89 it is the reverse."
+evidence = "Mixed: for Pb-208 the held-out median (447 mb) matches the paper (458), the main model does not (528). For Y-89 it is the reverse."
 questions = ["Q8"]
 values = {}
 

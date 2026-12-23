@@ -1,9 +1,9 @@
 """The paper's comparison of evaluated libraries: Table 1, Fig. 1 and Fig. 2.
 
-Fig. 1 and Fig. 2 use MT=5 "(gamma, anything)" as the paper does. Its text calls Fig. 2 a
-map of "(gamma,n)" cross sections, but MT=5 is the lumped cross section of all reactions.
-TENDL-2023 is fetched only for the compared nuclides, and its MT=5 is zero below 30 MeV
-because it lists the reactions one by one. It therefore appears in neither figure here.
+Fig. 1 and Fig. 2 use MT=5 "(gamma, anything)" as the paper does. What a library puts there
+is its own choice: TENDL-2023 lists most reactions one by one and leaves only the rest in
+MT=5, and ENDF/B-VIII.1 does so for a few nuclides. Fig. 1 therefore gets a second panel that
+compares the same reaction, (gamma,n), for the same nuclides.
 """
 
 from itertools import combinations
@@ -36,13 +36,13 @@ def table1(coverage: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["library", *names, *(f"paper_{n}" for n in names)])
 
 
-def pairwise_rmse(curves: pd.DataFrame) -> pd.DataFrame:
-    """RMSE (mb) between the MT=5 curves of two libraries per nuclide, 5 to 30 MeV."""
+def pairwise_rmse(curves: pd.DataFrame, value: str = "mt5_mb") -> pd.DataFrame:
+    """RMSE (mb) between the curves of two libraries per nuclide, 5 to 30 MeV."""
     use = curves[curves["energy_mev"].between(*RANGE_MEV) & (curves["isomer"] == 0)]
-    use = use[use["mt5_mb"].notna()]
-    has_strength = use.groupby("library")["mt5_mb"].transform("max") > 0
+    use = use[use[value].notna()]
+    has_strength = use.groupby("library")[value].transform("max") > 0
     wide = use[has_strength].pivot_table(
-        index=["z", "a", "energy_mev"], columns="library", values="mt5_mb"
+        index=["z", "a", "energy_mev"], columns="library", values=value
     )
     parts = []
     for one, two in combinations(wide.columns, 2):
@@ -53,23 +53,48 @@ def pairwise_rmse(curves: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True)[columns] if parts else pd.DataFrame(columns=columns)
 
 
+def differences(curves: pd.DataFrame) -> pd.DataFrame:
+    """RMSE of MT=5 and of (gamma,n) side by side, per nuclide and pair of libraries."""
+    keys = ["z", "a", "pair"]
+    lumped = pairwise_rmse(curves).rename(columns={"rmse_mb": "mt5_rmse_mb"})
+    same = pairwise_rmse(curves, "gamma_n_mb").rename(columns={"rmse_mb": "gamma_n_rmse_mb"})
+    return lumped.merge(same, on=keys, how="outer")
+
+
+# the pairs of the paper's Fig. 1
+PAIRS = {
+    "ENDF/B-VIII.1 / TENDL-2023": ("#8A8A8A", "^", "ENDF/B / TENDL"),
+    "JENDL-5 / TENDL-2023": ("#257DE0", ".", "JENDL / TENDL"),
+    "ENDF/B-VIII.1 / JENDL-5": ("#C43C1E", "x", "ENDF/B / JENDL"),
+}
+
+
+def difference_figure(table: pd.DataFrame, path: Path) -> Path:
+    """Fig. 1 as in the paper (MT=5), and the same for (gamma,n)."""
+    apply_style()
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
+    panels = {"mt5_rmse_mb": "MT=5, as in the paper", "gamma_n_rmse_mb": "Same reaction: (γ,n)"}
+    for ax, (column, title) in zip(axes, panels.items(), strict=True):
+        for pair, (colour, marker, name) in PAIRS.items():
+            part = table[table["pair"] == pair]
+            if len(part):
+                ax.scatter(part["a"], part[column], s=24, marker=marker, color=colour, label=name)
+        ax.set(title=title, xlabel="Nucleon number A")
+    axes[0].set_ylabel("RMSE between libraries, 5-30 MeV (mb)")
+    axes[0].legend(loc="upper left")
+    fig.tight_layout()
+    return save(fig, path)
+
+
 def library_report(curves: pd.DataFrame, coverage: pd.DataFrame, out: Path) -> None:
     """Write Table 1 and, where the libraries allow it, Figs. 1 and 2."""
     out.mkdir(parents=True, exist_ok=True)
     table1(coverage).to_csv(out / "table1.csv", index=False)
-    rmse = pairwise_rmse(curves)
-    rmse.to_csv(out / "fig01_rmse.csv", index=False)
+    table = differences(curves)
+    table.to_csv(out / "fig01_rmse.csv", index=False)
+    if table["pair"].isin(PAIRS).any():
+        difference_figure(table, out / "fig01_library_rmse.png")
     apply_style()
-    if len(rmse):
-        pairs = list(rmse.groupby("pair"))
-        fig, axes = plt.subplots(
-            1, len(pairs), figsize=(5 * len(pairs), 4), squeeze=False, sharey=True
-        )
-        for ax, (pair, group) in zip(axes[0], pairs, strict=True):
-            ax.scatter(group["a"], group["rmse_mb"], s=12, color="#257de0")
-            ax.set(title=pair, xlabel="Nucleon number A")
-        axes[0][0].set_ylabel("RMSE of MT=5, 5-30 MeV (mb)")
-        save(fig, out / "fig01_library_rmse.png")
     maps = [x for x in ("ENDF/B-VIII.1", "JENDL-5") if x in set(curves["library"])]
     if maps:
         fig, axes = plt.subplots(1, len(maps), figsize=(6.5 * len(maps), 5), squeeze=False)

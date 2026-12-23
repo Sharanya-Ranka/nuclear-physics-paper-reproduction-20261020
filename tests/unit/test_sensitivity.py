@@ -47,6 +47,18 @@ def test_an_isotope_is_held_out_only_from_its_own_ensemble():
     assert held == {"Y-89": {(39, 89)}, "Pb-208": {(82, 208)}, "Y-88": set(), "Rb-94": set()}
 
 
+def test_running_one_variant_keeps_the_stored_others():
+    stored = pd.DataFrame({"variant": ["baseline", "e0_median", "lr_1e-4"]})
+    named = {v.name: v for v in s.VARIANTS}
+    todo, kept = s.still_to_run([named["baseline"], named["lr_1e-4"]], stored)
+    assert [v.name for v in todo] == ["lr_1e-4"]
+    assert kept["variant"].tolist() == ["baseline", "e0_median"]
+    # this one trains on the curves of the baseline, which are not stored
+    todo, kept = s.still_to_run([named["baseline"], named["a_min_30"]], stored)
+    assert [v.name for v in todo] == ["baseline", "a_min_30"]
+    assert kept["variant"].tolist() == ["e0_median", "lr_1e-4"]
+
+
 def test_joint_mode_holds_out_every_measured_isotope():
     ((_, held, keys),) = confidence_groups(KEYS, ISOTOPES, "joint")
     assert held == {(39, 89), (82, 208)} and keys == KEYS

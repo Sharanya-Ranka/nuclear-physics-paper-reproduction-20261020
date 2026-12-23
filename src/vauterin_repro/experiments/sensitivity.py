@@ -81,6 +81,8 @@ VARIANTS: tuple[Variant, ...] = (
     Variant("gamma_mev", "Lorentzian width 0.1 MeV", _pinn(lorentz_gamma_mev=0.1)),
     Variant("e0_median", "centre from a 15-point running median", _pinn(peak_smoothing_points=15)),
     Variant("lorentz_grid", "Lorentzian on a grid", _pinn(lorentz_points=LorentzPoints.GRID)),
+    Variant("lr_1e-4", "learning rate 0.0001", _pinn(learning_rate=1e-4)),
+    Variant("lr_5e-5", "learning rate 0.00005", _pinn(learning_rate=5e-5)),
     Variant(
         "sigma_min_max",
         "literal min-max normalisation",
@@ -232,16 +234,30 @@ def effect_sentences(effects: pd.DataFrame) -> dict[str, str]:
     return out
 
 
+def still_to_run(
+    chosen: list[Variant], stored: pd.DataFrame
+) -> tuple[list[Variant], pd.DataFrame]:
+    """Variants to run and the stored rows to keep, when only some variants are asked for.
+
+    The stored baseline is used again unless a variant needs the baseline's PINN curves.
+    """
+    if BASELINE in set(stored["variant"]) and all(v.refit for v in chosen):
+        chosen = [v for v in chosen if v.name != BASELINE]
+    return chosen, stored[~stored["variant"].isin([v.name for v in chosen])]
+
+
 def run(cfg: AppConfig, only: list[str] | None = None, splits: int | None = None) -> pd.DataFrame:
     """Run the variants (or ``only`` some of them) and write the tables."""
     out = cfg.data.paths.results.parent / "sensitivity"
     out.mkdir(parents=True, exist_ok=True)
     raw = pd.read_parquet(cfg.data.paths.interim / "exfor_gamma_n_points.parquet")
     features = pd.read_parquet(cfg.data.paths.interim / "nuclide_features.parquet")
+    chosen = [v for v in VARIANTS if not only or v.name in {BASELINE, *only}]
     base, frames = None, []
-    for variant in VARIANTS:
-        if only and variant.name not in {BASELINE, *only}:
-            continue
+    if only and (out / "runs.csv").exists():
+        chosen, kept = still_to_run(chosen, pd.read_csv(out / "runs.csv"))
+        frames.append(kept)
+    for variant in chosen:
         v = replace(variant, splits=splits) if splits else variant
         start = time.perf_counter()
         frame, pinn = run_variant(v, cfg, raw, features, base)

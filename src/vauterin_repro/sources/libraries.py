@@ -160,7 +160,25 @@ def _endf_text(content: bytes) -> Iterator[str]:
             for info in inner.infolist():
                 yield from _endf_text(inner.read(info))
     elif b"1451" in content[:2000]:
-        yield content.decode("latin-1")
+        for part in split_materials(content):
+            yield part.decode("latin-1")
+
+
+def split_materials(content: bytes) -> Iterator[bytes]:
+    """Cut a file with a whole library into its materials (a file with one is left as it is).
+
+    A material ends with a line whose material, file and section numbers are all zero.
+    """
+    mark, first, at = b"   0 0  0", 0, 0
+    while (at := content.find(mark, at)) >= 0:
+        start = content.rfind(b"\n", 0, at) + 1
+        end = content.find(b"\n", at) + 1 or len(content)
+        if at - start == 66:
+            yield content[first:end]
+            first = end
+        at = end if at - start == 66 else at + 1
+    if b"1451" in content[first:]:
+        yield content[first:]
 
 
 def reduce_text(text: str) -> tuple[list[pd.DataFrame], list[dict]]:

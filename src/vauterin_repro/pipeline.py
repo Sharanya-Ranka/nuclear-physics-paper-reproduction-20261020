@@ -409,13 +409,34 @@ def library_curves(path: Path) -> pd.DataFrame:
     return curves.assign(label=[names[k] for k in keys])
 
 
-def reproduce(cfg: AppConfig, file_log_level: str = "DEBUG") -> None:
-    """Everything needed to reproduce the paper, in order."""
+def quick_config(cfg: AppConfig) -> AppConfig:
+    """Very short training on all isotopes, with its own folders: only tests the program."""
+    p = cfg.data.paths
+    paths = replace(
+        p,
+        interim=p.interim.with_name("interim-quick"),
+        processed=p.processed.with_name(f"{p.processed.name}-quick"),
+        results=p.results.with_name(f"{p.results.name}-quick"),
+    )
+    pinn = replace(cfg.model.pinn, epochs=20, device="cpu")
+    trees = replace(cfg.model.gbdt, n_estimators=20, ci_runs=2, device="cpu")
+    return replace(
+        cfg,
+        data=replace(cfg.data, paths=paths),
+        model=replace(cfg.model, pinn=pinn, gbdt=trees),
+    )
+
+
+def reproduce(cfg: AppConfig, file_log_level: str = "DEBUG", *, quick: bool = False) -> None:
+    """Everything needed to reproduce the paper, in order; ``quick`` leaves out the libraries."""
+    if quick:
+        cfg = quick_config(cfg)
     if not _working_tree_clean():
         log.warning("The code has uncommitted changes: the manifests will say so")
     fetch(cfg)
     build(cfg)
-    libraries(cfg)
+    if not quick:
+        libraries(cfg)
     pinn(cfg, file_log_level=file_log_level)
     gbdt(cfg)
     verify(cfg)

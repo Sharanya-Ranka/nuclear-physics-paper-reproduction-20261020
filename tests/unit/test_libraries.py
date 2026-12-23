@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from tests.unit.test_endf6 import material_text
-from vauterin_repro.sources import libraries as lib
+from vauterin_repro.sources import endf6, libraries as lib
 from vauterin_repro.sources.download import ChecksumMismatchError, LockFile
 
 
@@ -97,3 +97,26 @@ def test_single_files_in_a_folder_replace_the_archive(tmp_path):
     (folder / "g_two.endf").write_text("changed")
     with pytest.raises(ChecksumMismatchError):
         lib.available_archives(tmp_path, lock)
+
+
+def test_a_whole_library_in_one_file_is_cut_into_materials():
+    end = " " * 66 + "   0 0  0    0\n"
+    one = material_text() + end
+    two = one.replace(" 8.22080+4", " 8.22060+4").replace("   1 1451", "   2 1451")
+    whole = (
+        "title".ljust(66) + "   1 0  0    0\n" + one + two + " " * 66 + "  -1 0  0    0\n"
+    ).encode()
+    parts = list(lib.split_materials(whole))
+    assert len(parts) == 2
+    assert b"".join(parts) == whole[: whole.rindex(b" " * 66 + b"  -1")]
+    assert list(lib.split_materials(material_text().encode())) == [material_text().encode()]
+
+
+def test_transitions_to_single_states_add_up():
+    text = material_text(with_mt4=True)
+    levels = text.replace(" 3  4", " 350")
+    e = np.array([10.0, 20.0])
+    direct, _ = next(iter(endf6.read_materials(text))).gamma_n(e)
+    summed, origin = next(iter(endf6.read_materials(levels))).gamma_n(e)
+    assert origin == "MT50-91"
+    np.testing.assert_allclose(summed, direct)

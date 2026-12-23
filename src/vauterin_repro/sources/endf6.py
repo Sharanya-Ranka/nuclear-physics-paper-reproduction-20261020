@@ -180,11 +180,19 @@ class Material:
         return found
 
     def gamma_n(self, energy_mev: np.ndarray) -> tuple[np.ndarray | None, str]:
-        """sigma(gamma,n) in mb and its origin (``MT4``, ``MT5 x yield`` or ``""``)."""
+        """sigma(gamma,n) in mb and its origin (``MT4``, ``MT50-91``, ``MT5 x yield`` or ``""``).
+
+        MT50 to MT91 are the transitions to single states and to the continuum of the
+        residual nucleus; their sum is MT4.
+        """
         e = np.asarray(energy_mev, float) * 1e6
         direct = self.cross_section(4)
         if direct is not None:
             return direct(e) * 1e3, "MT4"
+        levels = [self.cross_section(mt) for mt in range(50, 92)]
+        levels = [s for s in levels if s is not None]
+        if levels:
+            return sum(s(e) for s in levels) * 1e3, "MT50-91"
         lumped = self.cross_section(5)
         parts = self.yields(1000 * self.z + self.a - 1)
         if lumped is None or not parts:
