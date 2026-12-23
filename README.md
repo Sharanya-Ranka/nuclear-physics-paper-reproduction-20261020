@@ -1,4 +1,4 @@
-# Reproduction of Besnard-Vauterin et al. (2025): PINN + GBDT for (γ,n) cross sections
+# Reproduction and correction of Besnard-Vauterin et al. (2025): PINN + GBDT for (γ,n) cross sections
 
 C. Besnard-Vauterin, Q. Besnard, V. Blideanu, K. Al Khouri, M. Bony,
 *Experimental data-driven modeling and prediction of (γ,n) cross-sections with
@@ -14,66 +14,161 @@ The paper works in two stages:
    (masses, separation energies, deformation, radii, ...). It is trained on the fitted
    curves, and then predicts nuclei that were never measured.
 
-This repository re-implements both stages as closely to the paper as we can determine. It
-uses pinned, reproducible inputs, and it includes a **verification step** that compares
-every reproduced figure with the paper's.
+This repository contains three things:
 
-- What was decided where the paper is silent, and how this differs from the original
-  reproduction (this repository before commit `8ceea1d`): **[DECISIONS.md](DECISIONS.md)**.
-- Why the data selection looks the way it does: `docs/0434_doubts_resolved.pdf` (local note, not in git).
-- **New to the repository? Start with [explanation.md](explanation.md)**: a full reader's guide
-  (paper → code map, reading order, file-by-file walkthrough, self-check questions).
+| Part | What it is | Command | Results |
+|---|---|---|---|
+| **Reproduction** | the paper as written, including the parts we consider mistaken | `vrepro reproduce` | `results/paper/` |
+| **Corrected version** | the same goal and the same two stages, with the problems fixed | `vrepro correct` | `results/corrected/` |
+| **Comparison document** | paper, reproduction and corrected version side by side, with explanations | `vrepro compare` | `results/comparison/main.pdf` |
+
+The paper's code is not public. Where the paper is silent, we had to choose; every choice is
+recorded (`vrepro assumptions`).
+
+**Contents:** [Results](#results) · [Quick start](#quick-start) · [Commands](#commands) ·
+[The corrected version](#the-corrected-version) · [How to read the code](#how-to-read-the-code) ·
+[Outputs](#what-each-stage-produces) · [Verification](#verification-how-closeness-to-the-paper-is-measured) ·
+[Tests and GitHub workflows](#tests-and-github-workflows) · [Data](#data-provenance) ·
+[Logging](#logging) · [FAQ](#faq)
+
+---
+
+## Results
+
+**The paper can mostly be reproduced.** Of 40 checks against its figures and numbers, 25 are close,
+10 differ moderately and 5 are different. The largest unexplained difference is the yttrium
+isotopes: with Y-89 held out our peak is 104 mb, the paper's is 201 mb.
+
+**Its reported accuracy depends on the random split.** The paper reports a validation error of
+13.8 mb for one split. Over 50 splits we get a median of 22.4 mb (14.3 to 45.9 mb for 5 to 95 % of
+them); 2 of the 50 are as good as the paper's.
+
+**The corrected version predicts unmeasured elements better, but not because of the network.**
+Every element is held out in turn (54 elements, 114 isotopes). The error is measured on EXFOR points,
+in % of the isotope's peak; the table gives the median over isotopes with its 95 % interval:
+
+| Model | Error (% of the peak) |
+|---|---|
+| Corrected version (both stages) | 9.5 (8.6 to 10.7) |
+| Trees trained directly on the measured points, no first stage | 8.8 (8.3 to 10.6) |
+| Physics baseline alone, nothing learnt from (γ,n) data | 10.8 (9.9 to 11.9) |
+| The paper's second stage | 13.3 (11.7 to 14.8) |
+| Curve of the nearest measured isotope | 14.9 (13.2 to 15.9) |
+
+- The gain over the paper is 1.7 points (1.2 to 2.8). Between the corrected version and the direct
+  trees no difference is shown.
+- Added one at a time, only two corrections are shown to help: the physics baseline and the new
+  features.
+- **Known limits:** actinides, light nuclei and very neutron-rich nuclei stay unreliable. For
+  A ≥ 220 the corrected version is no better than the paper's (23.9 % against 21.5 %). Its 95 %
+  bands cover 99 % of the points, so they are too wide.
+
+**Running it again gives the same conclusions.** A complete second run on GitHub's computers gave
+the same verdict in 39 of the 40 checks. Single curves can move more; see the [FAQ](#faq).
+
+The rules for scoring were fixed before the first score was computed, and the models were not tuned
+afterwards to improve these numbers.
+
+### Where to read more
+
+- **Comparison document** (26 pages): source in `docs/comparison/`, PDF from `vrepro compare`. The PDF
+  is not in git.
+- **[DECISIONS.md](DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
+  from the original reproduction (this repository before commit `8ceea1d`).
+- **[explanation.md](explanation.md)**: a reader's guide to the reproduction (paper → code map,
+  file-by-file walkthrough, self-check questions). It does not cover the corrected version.
 
 ---
 
 ## Quick start
 
-Requirements: [`uv`](https://docs.astral.sh/uv/) and `git`, plus about 400 MB of disk. An
-NVIDIA GPU is optional; it makes the PINN stage much faster (see "GPU" below).
+Requirements: [`uv`](https://docs.astral.sh/uv/) and `git`, plus about 400 MB of disk for the data of
+the reproduction. An NVIDIA GPU is optional but makes the long steps much faster. The comparison
+document also needs LaTeX with `latexmk`.
 
 ```bash
-uv sync                 # locked environment (Python 3.12, CPU-only PyTorch)
-uv run vrepro fetch     # pinned downloads into data/raw (~350 MB, a few minutes)
-uv run vrepro build     # EXFOR selection + nuclear features          (~10 s)
-uv run vrepro pinn      # one PINN per isotope, 148 isotopes  (~20 min on 16 CPU threads; ~4 min on a GPU)
-uv run vrepro gbdt      # XGBoost, SHAP, predictions + 100-run CI  (~40 min on a GPU, much longer on a CPU)
-uv run vrepro verify    # comparison with the paper -> results/paper/verification/report.md
-# or everything at once:
-uv run vrepro all
+uv sync                     # locked environment (Python 3.12, CPU-only PyTorch)
+uv run vrepro fetch         # pinned downloads into data/raw (~350 MB, a few minutes)
+uv run vrepro build         # EXFOR selection + nuclear features (~10 s)
+uv run vrepro pinn          # one PINN per isotope, 148 isotopes
+uv run vrepro gbdt          # XGBoost, SHAP, predictions, 800 retrainings for the bands
+uv run vrepro verify        # comparison with the paper -> results/paper/verification/report.md
 ```
+
+`uv run vrepro all` does these five steps in one go. A quick test of the whole program, with very
+short training and meaningless numbers, takes a few minutes on a CPU:
+
+```bash
+uv run vrepro reproduce --quick && uv run vrepro correct --quick && uv run vrepro ablate --quick
+```
+
+Keep this order: each uses the results of the one before. They write to separate `...-quick` folders.
+
+---
+
+## Commands
+
+`uv run main.py <command>` is the same as `uv run vrepro <command>`. Times were measured on a laptop
+with an RTX 4060 GPU, partly with other programs running.
+
+| Command | What it does | Time with a GPU |
+|---|---|---|
+| `fetch`, `build` | pinned inputs; data selection and nuclear features | minutes; ~10 s |
+| `pinn` | first stage of the paper | 4 min (CPU: 19 min) |
+| `gbdt` | second stage of the paper | 38 min (CPU: many hours) |
+| `verify` | figures and numbers against the paper | seconds |
+| `all` | the five steps above | |
+| `libraries` | evaluated libraries, reduced to (γ,n) curves; for comparison only | |
+| `reproduce` | `all`, `libraries` and `assumptions` | |
+| `assumptions` | prints every assumption, its basis and its effect | seconds |
+| `sensitivity` | changes one assumption at a time, over many random splits | ~50 min |
+| `correct` | both stages of the corrected version, and the scores of all models | 40 min |
+| `ablate` | from the paper to the corrected version, one step at a time | 50 min |
+| `compare` | numbers, figures and PDF of the comparison document | 10 s |
+
+`ablate` needs the results of `correct`. `compare` needs the results of `reproduce`, `sensitivity`,
+`correct` and `ablate`. A failing command exits with status 1, and the traceback is in
+`logs/vauterin_repro.log`.
+
+Useful options (`uv run vrepro --help` lists all):
+
+| Option | Effect |
+|---|---|
+| `--quick` | `reproduce`, `correct`, `ablate`: very short training, to test the program |
+| `--share 3/20`, `--join` | `pinn`, `gbdt`: divide the work over several computers (see below) |
+| `--profile clean` | reproduction without partial or evaluated tables; outputs go to `*/clean/` |
+| `--a-min 30` | follow the paper's *text* (30 ≤ A) instead of its figures (A ≥ 6) |
+| `pinn --only Ni-60,Pb-208` | fit only these isotopes, for a quick look (written to `results/<profile>/pinn-subset/`) |
+| `pinn --epochs 500 --workers 4` | fewer epochs or processes (a warning reminds you this differs from the paper) |
+| `pinn --device cpu` / `cuda` | where the PINNs are trained (default `auto`: GPU if available) |
+| `pinn --prior smlo` | another resonance shape in the paper's network; an extra, not in the paper |
+| `gbdt --ci-runs 10` | fewer retrainings for the confidence bands |
+| `gbdt --gbdt-device cpu` / `cuda` | where XGBoost trains (default `auto`) |
+| `gbdt --ci-mode joint` | hold out all shown isotopes at once: faster, but not the paper's procedure |
+| `sensitivity --splits 10` | fewer random splits per variant |
+| `correct --stage pinn` / `gbdt` | run one stage of the corrected version |
+| `--log-level DEBUG` / `--file-log-level TRACE` | more output (see "Logging") |
+
+### Evaluated libraries
+
+`libraries`, and therefore `reproduce`, compares with ENDF/B-VIII.1, JENDL-5, IAEA-2019 and
+TENDL-2023. They are never used for training. TENDL-2023 is fetched automatically (~260 MB). The other
+three have to be downloaded by hand into `data/raw/libraries/` (~1.9 GB); if one is missing, the
+program says where to get it and which file name it expects.
 
 ### On GitHub, without a GPU
 
-The workflow `full-run` (Actions, "Run workflow") does the whole reproduction except the evaluated
-libraries on up to 20 computers at once and stores the result as the artifact `reproduction`.
-The same division works anywhere:
+The workflow `full-run` does the whole reproduction except the evaluated libraries on up to 20
+computers at once; it took 23 minutes. It never starts by itself: open Actions → full-run → "Run
+workflow". The result is the artifact `reproduction`. The same division works anywhere:
 
 ```bash
 uv run vrepro gbdt --share 3/20   # one part of the 800 retrainings; `pinn` works the same way
 uv run vrepro gbdt --join         # once all parts are in results/paper/parts/gbdt/
 ```
 
-Every fit has its own seed, so the number of parts does not change the result.
-
-### Beyond the paper: a corrected version and the comparison
-
-```bash
-uv run vrepro reproduce    # fetch, build, pinn, gbdt, libraries, verify    -> results/paper/
-uv run vrepro assumptions  # every assumption, its basis and its effect
-uv run vrepro sensitivity  # one assumption changed at a time, many splits  -> results/sensitivity/
-uv run vrepro correct      # the same two stages with the problems fixed    -> results/corrected/
-uv run vrepro ablate       # paper to corrected version, one step at a time -> results/ablation/
-uv run vrepro compare      # numbers, figures and the document (needs LaTeX) -> results/comparison/main.pdf
-```
-
-`compare` needs the results of all the others. `reproduce`, `correct` and `ablate` accept
-`--quick`, which tests the program with very short training; its numbers mean nothing and go to
-separate folders. Run `build` first, then the three in this order: each uses the results of the one
-before.
-
-Three evaluated libraries must be downloaded by hand into `data/raw/libraries/`; the program
-says where from and under which name when one is missing. TENDL-2023 is fetched automatically.
-They are used for comparison only, never for training.
+Every fit has its own seed, so the number of parts does not change the result. `--join` stops if a
+part is missing or was computed with other settings.
 
 ### GPU (optional)
 
@@ -95,42 +190,33 @@ UV_PROJECT_ENVIRONMENT=.venv-cuda uv run --no-sync vrepro pinn
 
 With a GPU, `--device auto` (the default) trains **all isotopes together as one batched
 network** (`training/pinn_batched.py`): each isotope keeps its own weights and losses, so the
-result is the same as separate fits. One isotope at a time would gain nothing, because each
-network is far too small to keep a GPU busy. `--device cpu` forces the per-process CPU path.
-XGBoost also uses the GPU when it finds one (`--gbdt-device auto`, the default): one model
-takes ~4 s instead of ~6 min, which matters for the 100 confidence-band retrainings. The
-pip wheel of XGBoost already contains CUDA support, so this works in either environment.
+method is the same as with separate fits. XGBoost also uses the GPU when it finds one: one model
+takes ~4 s instead of minutes, which matters for the 800 retrainings. The pip wheel of XGBoost
+already contains CUDA support, so this works in either environment.
 
-Measured on an RTX 4060 Laptop GPU vs a Ryzen 7 7840HS (16 threads), all 148 isotopes:
+GPU and CPU runs agree on the whole: the median fit error is 8.9 mb on the GPU and 9.1 mb on GitHub's
+CPUs. The largest change of a curve is typically 1.5 % of its peak, but more than 10 % for 11 of the
+148 isotopes. The FAQ explains why.
 
-| Step | CPU | GPU |
+---
+
+## The corrected version
+
+It keeps the two stages and changes what the critique found to be wrong. The comparison document lists
+all 24 issues with the reason and the fix. The main changes:
+
+| Part | Paper | Corrected version |
 |---|---|---|
-| 148 PINNs × 4000 epochs | 19.4 min | 3.8 min |
-| one XGBoost model (1200 trees) | ~6 min (with other load) | 4 s |
+| Data | totals, partial cross sections, sums and evaluations mixed; negative values dropped | measured total cross sections only; negative values and uncertainties kept |
+| Physics | Lorentzian penalty with a width tied to the data range | baseline from global resonance systematics and neutron evaporation, without any (γ,n) data |
+| First stage | unweighted squared error | robust errors with uncertainties, a scale factor per data set, 20 fits per isotope |
+| Second stage | learns σ from 34 features on 0–30 MeV | learns ln(σ/σ_phys) from 9 features, only where the isotope was measured |
+| Uncertainty | spread of 100 retrainings, called a 99 % band | bands calibrated on held-out isotopes, with measured coverage |
+| Test | one random split, scored against fitted curves | whole elements held out, scored against measured points, compared with simple rivals |
 
-The GPU fits match the CPU fits closely: the median curve difference is 0.8 % of the peak,
-the largest 5 %, and the median R² is 0.951 on both. The small differences come from the
-random threshold points and the order of floating-point operations.
-
-`uv run main.py <command>` is the same as `uv run vrepro <command>`. A failing command
-exits with status 1, and the traceback is in `logs/vauterin_repro.log`.
-
-Useful options (`uv run vrepro --help`):
-
-| Option | Effect |
-|---|---|
-| `--profile clean` | physically clean data (no partial or evaluated tables); outputs go to `*/clean/` |
-| `--a-min 30` | follow the paper's *text* (30 ≤ A) instead of its figures (A ≥ 6) |
-| `pinn --only Ni-60,Pb-208` | fit only these isotopes, for a quick look (written to `results/<profile>/pinn-subset/`) |
-| `pinn --epochs 500 --workers 4` | fewer epochs or processes (a warning reminds you this differs from the paper) |
-| `pinn --device cpu` / `cuda` | where the PINNs are trained (default `auto`: GPU if available) |
-| `gbdt --ci-runs 10` | fewer retrainings for the confidence bands |
-| `gbdt --gbdt-device cpu` / `cuda` | where XGBoost trains (default `auto`) |
-| `gbdt --ci-mode joint` | hold out all shown isotopes at once: faster, but not the paper's procedure |
-| `--log-level DEBUG` / `--file-log-level TRACE` | more output (see "Logging") |
-
-Checks: `uv run pytest` (unit tests, no network or data needed) and
-`uv run ruff check src tests`.
+All settings are in `config/corrected.py`, the scoring rules in `evaluation/protocol.py`. Physics and
+method statements used in the document are listed with their peer-reviewed sources in
+`registry/claims.toml`.
 
 ---
 
@@ -146,6 +232,7 @@ Start with the two orchestration files, then follow one stage at a time.
    it is from the paper, inferred, or our choice.
    - `data.py`: sources (pins), EXFOR selection rules, scope, paths.
    - `models.py`: the PINN and GBDT settings, and the paper's showcase isotopes.
+   - `corrected.py`: the settings of the corrected version.
    - `logs.py`: log levels and what each level is used for.
 4. Then the stages, in order:
 
@@ -169,6 +256,19 @@ Start with the two orchestration files, then follow one stage at a time.
 | | `verification/digitize.py` | how the paper's curves were digitised (run once; results committed) |
 | | `verification/paper_reference.py` | numbers quoted in the paper's text |
 | | `verification/report.py` | the comparison and the report |
+| | `verification/golden.py` | guard against unintended changes of the stored results |
+| libraries | `sources/endf6.py`, `sources/libraries.py`, `figures/libraries.py` | reader for the ENDF-6 format; the four evaluated libraries; Table 1 and Figs. 1–2 |
+| correct | `datasets/uncertainties.py` | missing uncertainties and the grouping of data sets |
+| | `physics/gdr.py`, `physics/branching.py`, `physics/baseline.py` | resonance systematics, share of one-neutron emission, the baseline σ_phys |
+| | `models/corrected_pinn.py`, `training/corrected_fit.py`, `training/left_out.py` | first stage, its ensemble, and its test on left-out data |
+| | `models/corrected_gbdt.py`, `training/nested.py` | second stage; held-out predictions of all models |
+| | `evaluation/` | scoring protocol, metrics, calibration of the bands, distance to the training data |
+| | `corrected_pipeline.py` | runs all of this |
+| ablate | `training/ladder.py`, `ablation.py` | the steps from the paper to the corrected version |
+| sensitivity | `experiments/sensitivity.py`, `experiments/repeats.py` | effect of each assumption; what changes when the reproduction is run again |
+| assumptions | `registry/` | assumptions, literature claims and the 24 issues, as TOML files with checks |
+| compare | `comparison.py`, `document.py`, `figures/compare.py` | numbers, tables and figures of the document |
+| parallel runs | `training/shares.py` | `--share` and `--join` |
 | utils | `utils/logger_setup.py`, `utils/inspect.py`, `utils/plotting.py` | logging, data samples in the log, figure style |
 
 ### Repository layout
@@ -176,32 +276,41 @@ Start with the two orchestration files, then follow one stage at a time.
 ```
 nuclear-physics-paper-reproduction-20261020/
 ├── README.md, DECISIONS.md      this file; every choice and change, with reasons
-├── explanation.md               reader's guide with self-check questions
-├── pyproject.toml, uv.lock      environment (exclude-newer pinned, CPU-only torch)
+├── explanation.md               reader's guide to the reproduction, with self-check questions
+├── smlo.md                      note on the extra option `--prior smlo`
+├── pyproject.toml, uv.lock      environment (exclude-newer pinned, CPU-only torch by default)
 ├── main.py                      = `vrepro`
 ├── src/vauterin_repro/          the package (see the table above)
-├── tests/unit/                  unit tests (no network, no data)
-├── reference/                   committed material taken from the paper
+├── tests/
+│   ├── unit/                    no network, no data
+│   ├── integration/             checks of the built tables and stored results (marker `data`)
+│   └── golden/paper.json        stored values of the reproduction
+├── reference/                   committed reference material
 │   ├── paper_figures/           the paper's figures, extracted from the PDF
-│   └── digitized/               digitised curves/markers (CSV) + check_*.png overlays
+│   ├── digitized/               digitised curves/markers (CSV) + check_*.png overlays
+│   └── repeats.json             how much the reproduction moves when it is run again
+├── figures/                     figures of earlier notes, with their scripts
 ├── docs/comparison/             LaTeX source of the comparison document
+├── .github/workflows/           ci, document, full-run
 ├── data/                        (git-ignored except the *.lock.json files)
-│   ├── sources.lock.json        SHA-256 of every downloaded file
-│   ├── raw/                     exfor_json/, amdc/, ripl4/: fetched, never modified
-│   ├── interim/                 parsed tables shared by both profiles
+│   ├── sources.lock.json, libraries.lock.json    SHA-256 of the downloaded files
+│   ├── raw/                     exfor_json/, amdc/, ripl4/, tendl2023/, libraries/: never modified
+│   ├── interim/                 parsed tables shared by all profiles
 │   └── processed/<profile>/     selected EXFOR points, isotope list, reports/
-├── results/<profile>/           (git-ignored) everything the models produce
-│   ├── figures/data/            structure of the data
-│   ├── pinn/                    curves, metrics, losses, weights, figures/
-│   ├── gbdt/                    model, metrics, SHAP, predictions, figures/
-│   ├── verification/            report.md, summary.csv, figures/
-│   └── manifest_<stage>.json    configuration + code revision + inputs of each run
+├── results/                     (git-ignored) everything the models produce
+│   ├── paper/                   figures/data/, pinn/, gbdt/, libraries/, verification/
+│   ├── corrected/               pinn/, gbdt/
+│   ├── ablation/, sensitivity/  scores of the variants
+│   ├── comparison/              figures/, main.pdf
+│   └── <run>/manifest_<stage>.json    configuration, code revision and inputs of a run
 └── logs/                        vauterin_repro.log (rotating)
 ```
 
 ---
 
 ## What each stage produces
+
+`<profile>` is `paper` unless `--profile` says otherwise.
 
 ### `build`: data and features
 - `data/interim/exfor_gamma_n_points.parquet`: every (γ,n)-type EXFOR point (38k points),
@@ -238,7 +347,8 @@ nuclear-physics-paper-reproduction-20261020/
   curves *and* against the raw EXFOR points.
 - `gbdt_learning_curves.csv`, `gbdt_validation_predictions.parquet`,
   `gbdt_shap_ranking.csv`, `gbdt_isotope_split.csv`.
-- `gbdt_showcase_predictions.csv`: the paper's showcase isotopes, with the 99 % band.
+- `gbdt_showcase_predictions.csv`: the paper's showcase isotopes, with the 99 % band. The main model
+  has seen some of them, so the verdicts use the median of 100 models that have not.
 - `figures/fig08`–`fig16`: the paper's Figs. 8–16.
 
 ### `verify`: comparison with the paper
@@ -246,7 +356,8 @@ nuclear-physics-paper-reproduction-20261020/
 - `comparison_table.md` / `.csv`: **the at-a-glance table**. For every check it gives the
   paper figure, our figure and the overlay image to open, the paper's value, ours, the
   difference and a verdict. `comparison_values.tex` and `comparison_files.tex` are the same
-  table in LaTeX; `docs/0434_doubts_resolved.tex` includes them as its appendix.
+  table in LaTeX.
+- `prediction_scores.csv`: every shown isotope, scored for the main model and for the held-out one.
 
 `report.md` contains:
 - a summary table: one row per comparison, with a verdict of *close*, *moderate* or
@@ -254,6 +365,20 @@ nuclear-physics-paper-reproduction-20261020/
 - overlays of our curves on the digitised paper curves (Figs. 3, 4, 5, 6, 7, 9, 12–16);
 - side-by-side images (Figs. 8, 10, 11);
 - the text's claims about GDR peak positions, checked one by one.
+
+### `correct`: the corrected version (`results/corrected/`)
+- `pinn/left_out_scores.csv`: both first stages and the baseline, scored on data left out of the fit.
+- `gbdt/predictions.parquet`: held-out predictions of all models.
+- `gbdt/scores.csv`, `comparisons.csv`: errors with intervals, and paired differences between models.
+- `gbdt/coverage.csv`: how many points the bands contain.
+- `gbdt/scores_by_mass_region.csv`, `permutation_importance.csv`.
+- `gbdt/applicability.csv`: how far a nucleus is from the training data, with a warning flag.
+
+### `ablate`, `sensitivity`, `compare`
+- `results/ablation/scores.csv`, `steps.csv`: error after each correction and the change it brings.
+- `results/sensitivity/runs.csv`, `effects.csv`: every split of every variant, and the summary.
+- `results/comparison/main.pdf`: the document. Its numbers are written by the program into
+  `docs/comparison/generated/`; an unknown number stops the build.
 
 ---
 
@@ -296,6 +421,28 @@ What a perfect score would need, and why it cannot be expected:
 
 ---
 
+## Tests and GitHub workflows
+
+```bash
+uv run pytest                                  # everything; tests without their data are skipped
+uv run pytest -m data                          # only the checks of the built tables and results
+uv run ruff check src tests main.py            # rules
+uv run ruff format --check src tests main.py   # format
+```
+
+| Workflow | Starts | Does |
+|---|---|---|
+| `ci` | on every push | lint, unit tests, and `fetch`, `build` and the data tests (1 to 2 min) |
+| `document` | on a push that changes the document | builds the PDF; boxes stand in for the figures, whose data are not in git |
+| `full-run` | by hand only | the whole reproduction on up to 20 computers, and the quick runs (~25 min) |
+
+**Stored values.** `tests/golden/paper.json` guards the reproduction against unintended changes. Data
+counts must agree exactly. A curve value may differ by 10 %, or by 3 % of the curve's peak if that is
+more; this covers the spread we measured between seeds and between CPU and GPU. After an intended
+change, rewrite the file with `uv run python -m vauterin_repro.verification.golden`.
+
+---
+
 ## Data provenance
 
 | Source | Pin | Used for | Size |
@@ -303,6 +450,7 @@ What a perfect score would need, and why it cannot be expected:
 | EXFOR, [IAEA-NDS/exfor_json](https://github.com/IAEA-NDS/exfor_json) | commit `36b3877` (2026-09-08), areas G, K, L, M (sparse checkout) | all (γ,n) data | 52 MB |
 | AME2020 `mass_1.mas20.txt`, NUBASE2020 `nubase_4.mas20.txt` ([AMDC at IAEA](https://www-nds.iaea.org/amdc/)) | SHA-256 in `data/sources.lock.json` | masses, separation energies, spin, parity, half-life | 1 MB |
 | [RIPL-4](https://github.com/IAEA-NDS/RIPL-4) `masses/mass-frdm12.dat`, `mass-bskg3.dat`, `Density-bskg3/z008…z100.dat` | commit `9fab0be` (2026-11-13), SHA-256 per file | deformation, shell energy, radii | ~240 MB |
+| ENDF/B-VIII.1, JENDL-5, IAEA-2019 (by hand), TENDL-2023 (automatic) | SHA-256 in `data/libraries.lock.json` | comparison only | ~2.2 GB |
 
 `vrepro fetch` checks every file against the lock and stops on any change. The Python
 environment is locked by `uv.lock`, with `exclude-newer` set in `pyproject.toml`.
@@ -314,6 +462,7 @@ References:
 - FRDM2012: Möller et al., ADNDT 109–110, 1 (2016).
 - BSkG3: Grams et al., EPJA 59, 270 (2023).
 - RIPL: Capote et al., NDS 110, 3107 (2009).
+- Physics and methods of the corrected version: see the bibliography of the comparison document.
 
 ---
 
@@ -348,10 +497,21 @@ processes write to the same file.
   "GPU" above).
 - On the CPU the speed comes from parallel processes, one isotope each.
 
-**Why do my numbers differ slightly from the last run?**
-- With the same settings and the same number of workers, runs are deterministic: per-isotope
-  seeds, a fixed split seed and pinned inputs.
-- Different CPUs or PyTorch builds can change the floating-point details.
+**Why do my numbers differ from the last run?**
+- Seeds, splits and inputs are fixed, but a CPU, a GPU and different PyTorch builds round differently,
+  and the training amplifies this. Scores and verdicts hardly change; single curves can.
+- *Contradicting data:* for Am-241 the paper's selection mixes the total cross section (~200 mb) with
+  an isomer's share (< 0.1 mb) at the same energies. The curve jumps between them and moved by 54 to
+  77 % of its peak in five further fits. For Y-89 it was at most 2 %.
+- *Few data at the edge:* the tail of U-238 is hardly fixed by any point (6 to 13 %).
+- *Fixed last step:* training stops after 4,000 epochs, even if the loss is just rising for a moment.
+  This happened to Te-130 in our main run and to Xe-129 on GitHub.
+
+**Which version should I use for physics?** Neither blindly. For a measured isotope, use the first
+stage of the corrected version. For an unmeasured one, look at the band and at the warning flag in
+`applicability.csv`, and do not trust actinides or nuclei far from stability.
+
+**Do the evaluated libraries influence the results?** No. They only appear in figures and tables.
 
 **Where do I change X?** In `config/`. Every setting there has a comment, and DECISIONS.md
 explains why it has its value.

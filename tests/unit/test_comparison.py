@@ -1,9 +1,11 @@
+import json
 import re
 
 import pandas as pd
 import pytest
 
 from vauterin_repro import comparison as c
+from vauterin_repro.experiments import repeats
 
 
 def frame(rows, columns):
@@ -33,6 +35,26 @@ def test_reproduction_numbers_count_verdicts_and_lucky_splits():
     assert (n["n-close"], n["n-moderate"], n["n-different"], n["n-checks"]) == ("2", "0", "1", "3")
     assert n["fit-error other"] == "8.9"
     assert (n["split-n"], n["split-median"], n["split-as-good"]) == ("3", "20.0", "1")
+
+
+def test_repeat_numbers_come_from_the_stored_summary():
+    stored = json.loads(repeats.SUMMARY.read_text(encoding="utf-8"))
+    n = c.repeat_numbers(stored)
+    assert n["again-checks-same"] == str(stored["checks_same"])
+    low, high = stored["refit_change"]["Am-241"]
+    assert n["again-Am-241"] == f"{100 * low:.0f} to {100 * high:.0f}"
+
+
+def test_curve_change_is_a_share_of_the_stored_peak():
+    a = frame([("A", 1.0, 10.0), ("A", 2.0, 40.0), ("B", 1.0, 5.0)], "label energy_mev sigma_mb")
+    b = a.assign(sigma_mb=[14.0, 38.0, 5.0])
+    assert repeats.largest_change(a, b).to_dict() == {"A": 0.1, "B": 0.0}
+
+
+def test_a_loss_spike_at_the_last_epoch_is_seen():
+    rows = [("calm", e, 1.0) for e in range(50)] + [("spike", e, 1.0) for e in range(49)]
+    ratio = repeats.final_loss_ratio(frame([*rows, ("spike", 49, 6.0)], "label epoch data"))
+    assert ratio.to_dict() == {"calm": 1.0, "spike": 6.0}
 
 
 def test_numbers_file_defines_every_name_once():

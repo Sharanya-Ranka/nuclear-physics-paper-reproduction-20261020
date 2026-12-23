@@ -14,6 +14,7 @@ from loguru import logger as log
 from vauterin_repro.config.app_config import AppConfig
 from vauterin_repro.document import HEADER, write_static
 from vauterin_repro.evaluation import protocol
+from vauterin_repro.experiments import repeats
 from vauterin_repro.figures import compare as figures, libraries as library_figs
 from vauterin_repro.pipeline import _read, library_curves
 from vauterin_repro.registry.assumptions import tex_escape
@@ -119,6 +120,28 @@ def reproduction_numbers(
         "split-as-good": str(int((base <= paper_validation_mb).sum())),
         "paper-validation": f"{paper_validation_mb:.1f}",
     }
+    return out
+
+
+def repeat_numbers(repeats: dict) -> dict[str, str]:
+    """How far the reproduction moves when it is run again."""
+    fits, tests = repeats["median_fit_error_mb"], repeats["test_error_mb"]
+    ends = repeats["final_loss_above_twice_typical"]
+    out = {
+        "again-checks-same": str(repeats["checks_same"]),
+        "again-fit-stored": f"{fits[0]:.1f}",
+        "again-fit-github": f"{fits[1]:.1f}",
+        "again-test-stored": f"{tests[0]:.1f}",
+        "again-test-github": f"{tests[1]:.1f}",
+        "again-curves": str(repeats["curves"]),
+        "again-curve-median": _percent(repeats["curve_change_median"]),
+        "again-curve-large": str(len(repeats["curve_change_above_10_percent"])),
+        "again-refits": str(repeats["refits"]),
+        "again-loss-Te-130": f"{ends['stored']['Te-130']:.1f}",
+        "again-loss-Xe-129": f"{ends['github']['Xe-129']:.1f}",
+    }
+    for label, (low, high) in repeats["refit_change"].items():
+        out[f"again-{label}"] = f"{100 * low:.0f} to {100 * high:.0f}"
     return out
 
 
@@ -253,6 +276,11 @@ def _draw(cfg: AppConfig, results: Path, tables: dict[str, pd.DataFrame], out: P
         "reproduction": ours.assign(sigma_mb=ours["ci_median"]),
         "corrected": corrected_curves(_read(results / "corrected/gbdt/predictions.parquet")),
     }
+    if any(repeats.REPEATS.glob("*.parquet")):
+        fits = [pd.read_parquet(p) for p in sorted(repeats.REPEATS.glob("*.parquet"))]
+        fits.append(_read(results / "paper/pinn/pinn_curves.parquet"))
+        measured = _read(Path("data/processed/paper/exfor_points.parquet"))
+        figures.repeated_fits(("Y-89", "Am-241"), measured, fits, out / "repeats.pdf")
     points = _read(Path("data/processed/corrected/exfor_points.parquet"))
     libraries = library_curves(cfg.data.paths.interim / "library_curves.parquet")
     near = _read(results / "corrected/gbdt/applicability.csv")
@@ -305,6 +333,7 @@ def run(cfg: AppConfig) -> Path:
         | coverage_numbers(tables["coverage"])
         | step_numbers(_read(results / "ablation/steps.csv"), tables["ladder"])
         | library_numbers(_read(results / "paper/libraries/fig01_rmse.csv"))
+        | repeat_numbers(json.loads(repeats.SUMMARY.read_text(encoding="utf-8")))
         | reproduction_numbers(summary, _read(results / "sensitivity/runs.csv"), paper_error)
     )
     generated = folder / "generated"

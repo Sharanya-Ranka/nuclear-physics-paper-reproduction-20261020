@@ -107,6 +107,33 @@ def first_stage(scores: pd.DataFrame, path: Path) -> Path:
         return save(fig, path)
 
 
+def repeated_fits(
+    labels: Sequence[str], points: pd.DataFrame, fits: Sequence[pd.DataFrame], path: Path
+) -> Path:
+    """The same network fitted several times to the same points."""
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(1, len(labels), figsize=(6.6, 2.9))
+        for ax, label in zip(axes, labels, strict=True):
+            own = points[(points["label"] == label) & ~points["nonpositive"]]
+            partial = own["quantity"].isin(["gn-par", "gn-isomer"])
+            for part, marker, name in ((own[~partial], "o", "total cross section"),
+                                       (own[partial], "^", "one final state only")):  # fmt: skip
+                if len(part):
+                    ax.plot(part["energy_mev"], part["sigma_mb"], marker, color=PAPER, ms=4,
+                            mec="white", mew=0.4, label=name, clip_on=False)  # fmt: skip
+            for i, fit in enumerate(fits):
+                curve = fit[fit["label"] == label]
+                ax.plot(curve["energy_mev"], curve["sigma_mb"], color=REPRODUCTION, lw=1.1,
+                        alpha=0.75, zorder=4,
+                        label=f"{len(fits)} fits" if i == 0 else None)  # fmt: skip
+            ax.set(title=label, xlim=(5, 30), xlabel="Photon energy (MeV)")
+            ax.set_ylim(bottom=0)
+            ax.legend(loc="upper right")
+        axes[0].set_ylabel(r"$\sigma(\gamma,\mathrm{n})$ (mb)")
+        fig.tight_layout()
+        return save(fig, path)
+
+
 def coverage(table: pd.DataFrame, path: Path) -> Path:
     """Share of held-out measurements inside the bands, against what was promised."""
     use = table.assign(scheme=table["split"].str.replace(r"-\d+$", "", regex=True))
