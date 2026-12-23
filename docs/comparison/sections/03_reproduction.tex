@@ -43,7 +43,7 @@ the trees on the measured points of the 15 test isotopes \val{again-test-github}
 
 \textbf{Single curves are less stable.} The largest change of a curve is typically
 \val{again-curve-median}\,\% of its peak, but for \val{again-curve-large} of \val{again-curves}
-isotopes it is more than 10\,\%. There are three reasons.
+isotopes it is more than 10\,\%. We found three reasons in the cases we examined.
 
 \begin{itemize}
   \item \textbf{Contradicting data.} For Am-241 the paper's selection mixes the total cross section,
@@ -67,6 +67,29 @@ isotopes it is more than 10\,\%. There are three reasons.
 where total cross sections are in the great majority. For Am-241, 8 of the 30 points are partial
 cross sections close to zero, and the curve drops to them inside the peak.}\label{fig:repeats}
 \end{figure}
+
+\subsection{What the authors' next paper tells us}
+
+In 2026 four of the five authors published a second paper on \gn{} cross
+sections\claim{next-paper-data}~\cite{alkhouri2026}. It cites the first one and does not correct it.
+For \val{next-isotopes} isotopes it names every EXFOR table it uses, which the first paper does not.
+We compared this list with our selection.
+
+\begin{itemize}
+  \item \textbf{Confirmed.} Of its \val{next-tables} tables, \val{next-shared} are also in our
+        selection. Among them are \val{next-shared-partial} partial cross sections and
+        \val{next-shared-sums} sums of \gn{} and \gnp. We had inferred both from the figures.
+  \item \textbf{Different.} Our selection contains \val{next-evaluated-ours} evaluated tables for
+        these isotopes; theirs contains \val{next-evaluated-theirs}. The figures of the first paper
+        do show evaluated tables, so we keep them in the reproduction. Removing them hardly
+        changes the validation error (\cref{app:assumptions}).
+  \item \textbf{Other reactions.} \val{next-other-reaction} of its tables hold something else
+        according to their EXFOR codes, such as the total neutron yield, \gnp{} or
+        $(\gamma,2\mathrm n)$. If the first paper did the same, our reproduction misses these points.
+        For Ni-60, Pb-208 and U-233, however, our points match its figures without such tables.
+\end{itemize}
+
+The list is for another paper, so it supports our assumptions but does not prove them.
 
 {\small
 \input{generated/verdicts}

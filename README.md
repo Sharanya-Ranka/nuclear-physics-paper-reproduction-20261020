@@ -66,6 +66,12 @@ in % of the isotope's peak; the table gives the median over isotopes with its 95
 **Running it again gives the same conclusions.** A complete second run on GitHub's computers gave
 the same verdict in 39 of the 40 checks. Single curves can move more; see the [FAQ](#faq).
 
+**The authors' next paper supports our reading of the data.** It
+([NIM B 577, 166148 (2026)](https://doi.org/10.1016/j.nimb.2026.166148)) names its EXFOR tables for six
+isotopes: 46 of 65 are also in our selection, including the partial and summed tables we had inferred.
+It uses no evaluated tables, while the first paper's figures show some. No correction of the first paper
+was found (December 2026).
+
 The rules for scoring were fixed before the first score was computed, and the models were not tuned
 afterwards to improve these numbers.
 
@@ -256,6 +262,7 @@ Start with the two orchestration files, then follow one stage at a time.
 | | `verification/digitize.py` | how the paper's curves were digitised (run once; results committed) |
 | | `verification/paper_reference.py` | numbers quoted in the paper's text |
 | | `verification/report.py` | the comparison and the report |
+| | `verification/followup.py` | our data selection against the one in the authors' next paper |
 | | `verification/golden.py` | guard against unintended changes of the stored results |
 | libraries | `sources/endf6.py`, `sources/libraries.py`, `figures/libraries.py` | reader for the ENDF-6 format; the four evaluated libraries; Table 1 and Figs. 1–2 |
 | correct | `datasets/uncertainties.py` | missing uncertainties and the grouping of data sets |
@@ -288,7 +295,8 @@ nuclear-physics-paper-reproduction-20261020/
 ├── reference/                   committed reference material
 │   ├── paper_figures/           the paper's figures, extracted from the PDF
 │   ├── digitized/               digitised curves/markers (CSV) + check_*.png overlays
-│   └── repeats.json             how much the reproduction moves when it is run again
+│   ├── repeats.json             how much the reproduction moves when it is run again
+│   └── followup_2026_exfor.csv  EXFOR tables named in the authors' next paper
 ├── figures/                     figures of earlier notes, with their scripts
 ├── docs/comparison/             LaTeX source of the comparison document
 ├── .github/workflows/           ci, document, full-run

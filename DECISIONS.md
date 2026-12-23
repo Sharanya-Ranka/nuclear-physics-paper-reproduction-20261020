@@ -45,6 +45,12 @@ point: Ni-60 425 points, U-233 36, Pb-208 935 + 322 `PAR`. The details are in
 | `SF5=EP/MP` (polarised photons) | dropped | dropped | dropped |
 | neutron yields `(G,X)`, `(G,SN)` | not read | not read | not read |
 
+**Later evidence.** The authors' next paper (Al Khouri et al., NIM B 577, 166148 (2026), Fig. 18) names
+its EXFOR tables for six isotopes. It uses partial, isomer and summed tables, as we inferred here. It
+does not use the evaluated tables of O-16 and Au-197, and it adds some tables of other reactions. The
+evaluated tables stay in the `paper` profile, because Figs. 3 and 6 of the first paper show them. The
+list is in `reference/followup_2026_exfor.csv`; `verification/followup.py` compares it with ours.
+
 `vrepro --profile clean ...` runs the whole pipeline on the clean profile. Its outputs go
 to separate folders (`data/processed/clean`, `results/clean`).
 

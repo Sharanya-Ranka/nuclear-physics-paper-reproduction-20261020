@@ -276,11 +276,11 @@ area = "libraries"
 title = 'The lumped cross section MT=5 is presented as \gn{} and compared between libraries'
 severity = "moderate"
 paper = 'Fig. 2 shows the maximum of MT=5 and calls it the \gn{} cross section. Fig. 1 compares MT=5 between libraries and concludes that they disagree widely.'
-why = 'By the definition in the same paper, MT=5 contains all reactions. In practice each library decides what it puts there: TENDL-2023, and ENDF/B-VIII.1 for a few nuclides, list \gn{} separately. Much of the disagreement in Fig. 1 is this difference in filing.'
+why = '''By the definition in the same paper, MT=5 contains all reactions. In practice each library decides what it puts there: TENDL-2023, and ENDF/B-VIII.1 for a few nuclides, list \gn{} separately. Much of the disagreement in Fig. 1 is this difference in filing. The authors' next paper describes the correct procedure itself.'''
 fix = 'We compare \gn{}: MT=4 or the sum of MT=50 to 91 where given, otherwise MT=5 times the yield of the residual nucleus. The large differences between ENDF/B-VIII.1 and JENDL-5 then almost disappear (\cref{fig:libraries}).'
 status = "fixed"
 steps = []
-claims = []
+claims = ["mt5-lumped"]
 
 [[issue]]
 number = 24
