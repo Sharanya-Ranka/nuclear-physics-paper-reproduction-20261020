@@ -19,6 +19,7 @@ from vauterin_repro.figures import compare as figures, libraries as library_figs
 from vauterin_repro.pipeline import _read, library_curves
 from vauterin_repro.registry.assumptions import tex_escape
 from vauterin_repro.training import ladder, nested
+from vauterin_repro.verification import followup
 from vauterin_repro.verification.paper_reference import digitized
 
 VERDICTS = ("close", "moderate", "different")
@@ -334,6 +335,11 @@ def run(cfg: AppConfig) -> Path:
         | step_numbers(_read(results / "ablation/steps.csv"), tables["ladder"])
         | library_numbers(_read(results / "paper/libraries/fig01_rmse.csv"))
         | repeat_numbers(json.loads(repeats.SUMMARY.read_text(encoding="utf-8")))
+        | followup.numbers(
+            pd.read_csv(followup.LIST, comment="#"),
+            _read(Path("data/processed/paper/exfor_points_with_reasons.parquet")),
+            _read(cfg.data.paths.interim / "exfor_reaction_census.parquet"),
+        )
         | reproduction_numbers(summary, _read(results / "sensitivity/runs.csv"), paper_error)
     )
     generated = folder / "generated"

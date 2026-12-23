@@ -9,14 +9,13 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Not committed yet
 
-Document section 3.1 (is the result stable if run again, with figure), `experiments/repeats.py`, `reference/repeats.json`, README rewritten, `explanation.md` brought up to date.
+Comparison with the authors' next paper: `verification/followup.py`, `reference/followup_2026_exfor.csv`, `tests/unit/test_followup.py`, document sections 3 and 9, registers, README, DECISIONS.md. Everything else is merged (2ffb628, PR #6).
 
 ### Start here next
 
-1. The full run on GitHub is done (run 51347544645, commit 2303758) and unpacked in `results/paper-github`; new fits with other seeds are in `results/repeats`. **No new full run is needed.** Heavy workflows are started by hand only. `results/paper` (GPU) stays the source of the document.
-2. Am-241 is unstable because the paper's selection mixes isomer values (< 0.1 mb) with totals (~200 mb), not only because it has few points.
-3. Repeat the search for a corrigendum of the paper; go through `docs/references_wanted.md` with the user.
-4. With the user's go-ahead: release with the PDF, delete this file and its `.gitignore` line.
+1. All sources are read; no corrigendum exists (2026-12-23). The next paper (Al Khouri 2026) confirms D2 and D4, not D3 (evaluated tables; kept because the first paper's figures show them). No result changed.
+2. Release: the user creates it. PDF `results/comparison/main.pdf`, text `results/comparison/release_notes.md`.
+3. With the user's go-ahead: delete this file and its `.gitignore` line; the user may delete the git backup folder next to the repository.
 
 **Results so far. The protocol was fixed before scoring: do not tune the model to improve them.** Median error in % of the peak, whole elements held out:
 

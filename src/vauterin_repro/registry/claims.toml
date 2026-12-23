@@ -7,6 +7,11 @@ citation = "C. Besnard-Vauterin et al., Nucl. Instrum. Methods Phys. Res. B 566,
 kind = "journal"
 doi = "10.1016/j.nimb.2025.165771"
 
+[source.alkhouri2026]
+citation = "K. Al Khouri et al., Nucl. Instrum. Methods Phys. Res. B 577, 166148 (2026)"
+kind = "journal"
+doi = "10.1016/j.nimb.2026.166148"
+
 # ---------------------------------------------------------------- sources: nuclear physics
 [source.berman1975]
 citation = "B. L. Berman and S. C. Fultz, Rev. Mod. Phys. 47, 713 (1975)"
@@ -370,6 +375,24 @@ sources = ["tofallis2015"]
 status = "verified"
 location = "Abstract and Sec. 2"
 checked = "read, 2026-12-23"
+
+[[claim]]
+id = "mt5-lumped"
+statement = "In evaluated libraries MT=5 often contains all photonuclear final states; the (g,n) part follows from the isotope yields in MF=6. For O-16 and C-12 (g,n) has its own number, and MT=5 does not contain it."
+kind = "data"
+sources = ["alkhouri2026"]
+status = "verified"
+location = "Sec. 4.1, Eq. (2)"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "next-paper-data"
+statement = "The authors' next paper names the EXFOR tables used for C-12, N-14, O-16, Al-27, W-184 and Au-197, and cites the first paper without correcting it."
+kind = "data"
+sources = ["alkhouri2026"]
+status = "verified"
+location = "Appendix, Fig. 18; Sec. 2.4"
+checked = "read, 2026-12-23; table numbers typed off the figure and found in EXFOR"
 
 [[claim]]
 id = "neutron-sorting"
