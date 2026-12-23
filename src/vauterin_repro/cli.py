@@ -8,6 +8,7 @@ Commands (each reads only what earlier commands wrote):
     verify   side-by-side comparison with the paper (results/<profile>/verification/)
     all      fetch, build, pinn, gbdt, verify
     assumptions  list every assumption behind the reproduction (also as .md and .tex)
+    libraries    evaluated libraries: fetch, reduce to curves (comparison only)
     sensitivity  seed and split spread, and the effect of changing each assumption alone
 """
 
@@ -23,7 +24,17 @@ from vauterin_repro.config.data import DataPaths, ExforSelection, SelectionProfi
 from vauterin_repro.config.models import ResonancePrior
 from vauterin_repro.utils.logger_setup import setup_logging
 
-COMMANDS = ("fetch", "build", "pinn", "gbdt", "verify", "all", "assumptions", "sensitivity")
+COMMANDS = (
+    "fetch",
+    "build",
+    "pinn",
+    "gbdt",
+    "verify",
+    "all",
+    "assumptions",
+    "sensitivity",
+    "libraries",
+)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -116,6 +127,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     log.info("vrepro {} (profile '{}')", args.command, profile.value)
     only = [x for x in args.only.split(",") if x.strip()] if args.only else None
     try:
+        if args.command == "libraries":
+            pipeline.libraries(cfg)
         if args.command == "sensitivity":
             from vauterin_repro.experiments import sensitivity
 

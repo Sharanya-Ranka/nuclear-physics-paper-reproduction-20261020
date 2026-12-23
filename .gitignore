@@ -12,6 +12,7 @@ logs/
 # fetched or generated: see README "Data provenance" and "What each stage produces"
 /data/**
 !/data/sources.lock.json
+!/data/libraries.lock.json
 /results/
 /docs/*
 !/docs/llm_plan.md

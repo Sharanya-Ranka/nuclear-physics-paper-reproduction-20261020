@@ -166,6 +166,8 @@ class DataPaths:
     processed: Path = Path("data/processed/paper")
     results: Path = Path("results/paper")
     lock_file: Path = Path("data/sources.lock.json")
+    # checksums of the evaluated libraries (comparison only)
+    library_lock_file: Path = Path("data/libraries.lock.json")
     # reference material taken from the paper (committed): extracted figures, digitised
     # curves, and the numbers quoted in the text
     reference: Path = Path("reference")

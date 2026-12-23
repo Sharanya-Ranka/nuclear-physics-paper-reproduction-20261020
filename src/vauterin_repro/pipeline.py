@@ -371,6 +371,23 @@ def verify(cfg: AppConfig) -> None:
     build_report(cfg)
 
 
+def libraries(cfg: AppConfig) -> None:
+    """Fetch the evaluated libraries where possible and reduce them to curves on a grid."""
+    from vauterin_repro.sources import libraries as lib
+
+    paths = cfg.data.paths
+    isotopes = _read(paths.processed / "isotopes.csv")
+    labels = {*isotopes.loc[isotopes["qualifies"], "label"], *cfg.model.showcase.all_gbdt()}
+    lock = LockFile(paths.library_lock_file)
+    try:
+        lib.fetch_tendl(sorted(labels), paths.raw, lock, cfg.data.http_timeout_s)
+        curves, coverage = lib.build_tables(paths.raw, lock)
+    finally:
+        lock.save()
+    _write(curves, paths.interim / "library_curves.parquet")
+    _write(coverage, paths.interim / "library_coverage.csv")
+
+
 def assumptions(cfg: AppConfig) -> str:
     """Write the assumptions register as Markdown and LaTeX; returns the Markdown."""
     from vauterin_repro.registry.assumptions import load_assumptions, to_latex, to_markdown
