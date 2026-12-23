@@ -1,5 +1,60 @@
 # Plan: close the Vauterin reproduction, build the corrected version, and compare the two
 
+## Progress log
+
+**Read this first in a new session.** Updated with every commit. Last update: 2026-12-23.
+Status words: *done* (tests pass, committed), *partly*, *running*, *open*, *blocked*.
+
+### Start here next
+
+1. Sensitivity run: check `results/sensitivity/effects.json`. If it is missing, the run did not finish; restart with `.venv-cuda/bin/vrepro sensitivity` (GPU, about 1 h). Then run `vrepro assumptions`, which shows the effects.
+2. TENDL download: check `data/interim/library_curves.parquet`. If it is missing, run `.venv/bin/vrepro libraries` again (it skips files that are complete). Then commit `data/libraries.lock.json` and check the curves: zero below S_n, no negative values.
+3. Rerun the GBDT with one isotope held out at a time (`.venv-cuda/bin/vrepro gbdt`, about 40 min, only when no other GPU job runs), then `vrepro verify`. Expected: the poor yttrium predictions improve. Then update the golden file once.
+4. Go on with 1.6 (figures), 1.7 and 1.8, then 2.1.
+
+### Status by step
+
+| Step | Status | Commit | Tests / what remains |
+|---|---|---|---|
+| 0.1 plan, .gitignore, wanted list | done | 5c2a5e5 | ignore rules checked |
+| 0.2 paths | done | a981cbb | `test_repository_paths.py` |
+| 0.3 CI | partly, **blocked** | a981cbb | Workflow written, never run: nothing is pushed yet (see below) |
+| 0.4 claims registry | done | a981cbb | `test_claims.py`; 4 claims still unverified: evaporation, sorting-criteria, robust-t, applicability |
+| 0.5 golden values | done | a981cbb | `test_golden.py` (marker `data`); one planned update after the final rerun |
+| 0.6 document skeleton | done | a981cbb | compiles; author line left blank for the user |
+| 1.1 assumption registry | done | 91dfa13 | `test_assumptions.py`; effects column needs the sensitivity results |
+| 1.2 held-out scoring | partly | 91dfa13 | Code and tests done; stored results are still from the old joint hold-out. DECISIONS.md section 4 still says "joint" |
+| 1.3 Fig. 7 bias | done | 91dfa13 | Median RMSE 15.8 (paper) vs 10.9 mb (ours), read the same way: moderate |
+| 1.4 / 1.5 spread and effects | running | 91dfa13 | 15 variants. Remains: use the spread in the verdicts; bounded convergence test (V-51, about 100 vs 1,300 epochs) |
+| 1.6 evaluated libraries | partly | "Add an ENDF-6 reader..." | Reader and `vrepro libraries` done; TENDL downloading. Remains: 3 archives from the user, Table 1, Figs. 1-2, overlays in Figs. 12-16, second parser as cross-check |
+| 1.7 `vrepro reproduce`, final run | open | | also `--quick`, clean-tree check, git revision in manifests |
+| 1.8 document sections 2-3 | open | | |
+| Gate 1 | open | | |
+| 2.1 corrected data | open | | S_np is already in `physics/baseline.py: baseline_inputs` |
+| 2.2 physics baseline | partly | "Add GDR systematics..." | `physics/{gdr,branching,baseline}.py`, tests against RIPL-4 and numerical integration. Remains: check against IAEA-2019 curves, register the settings and claims |
+| 2.3 corrected PINN | open | | |
+| 2.4 PINN comparison | open | | |
+| 3.1-3.5 | partly | "Add GDR systematics..." | `evaluation/{metrics,calibration}.py` copied; their tests and `splits.py` are not copied yet |
+| 4 | open | | |
+
+Last full test run: 141 passed, 2 `data` tests deselected; ruff clean.
+
+### Waiting for the user
+
+- **Push:** the SSH key needs its passphrase (`ssh-add`), then `git push -u origin danish/post-repro`. All commits are local until then.
+- **Downloads** (servers refuse automated access), to be saved unchanged in `data/raw/libraries/`:
+  - `iaea-pd2019.tar.gz` (164 MB) from https://www-nds.iaea.org/photonuclear/
+  - `endfb-viii.1-gammas.zip` (about 152 MB) from https://www.nndc.bnl.gov/endf-library/B-VIII.1/ (its address did not resolve on 2026-12-23) or https://www-nds.iaea.org/public/download-endf/ENDF-B-VIII.1/
+  - `jendl5-g.tar.gz` (about 2 GB) from https://wwwndc.jaea.go.jp/ftpnd/jendl/jendl-5-g.html
+- **Papers:** see `docs/references_wanted.md`.
+- **Decision:** author line of the comparison document.
+
+### Good to know
+
+- `.venv` has the CPU build of PyTorch, `.venv-cuda` the GPU build. Only one GPU job at a time.
+- Earlier results are unchanged in `results/paper`. The assumed cause of the poor yttrium predictions (Y-89 also held out) is not yet confirmed.
+- Colours in all figures: paper dark grey, reproduction blue #257DE0, corrected orange #F47230.
+
 On approval, the first action is to save this file as `docs/llm_plan.md`. It is then kept up to date: every step gets a status, a commit and a test result.
 
 ## Context
