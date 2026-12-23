@@ -28,7 +28,9 @@ from PIL import Image
 from vauterin_repro.config.app_config import AppConfig
 from vauterin_repro.utils.plotting import DATA_COLOR, apply_style, save
 from vauterin_repro.verification import comparison_table, paper_reference as ref
+from vauterin_repro.verification.marker_bias import digitise_own, median_of_blobs
 from vauterin_repro.verification.paper_figures import extract_paper_figures
+from vauterin_repro.verification.prediction_scores import HEADLINE, score_curves
 
 CLOSE, MODERATE = 0.10, 0.25
 
@@ -366,9 +368,19 @@ def _pinn_section(rep: Report, cfg: AppConfig, figs: Path) -> None:
         ax2.legend()
         png = save(fig, figs / "overlay_fig07_metrics.png")
         rep.image(png, "PINN fit quality versus A: ours (red) vs the paper (black)")
-        rep.check("PINN", "median RMSE over isotopes (mb)", round(float(p_rmse["y"].median()), 1),
-                  round(float(metrics["rmse_mb"].median()), 1), "info",
-                  "paper median from isolated digitised markers")  # fmt: skip
+        own = digitise_own(
+            metrics["a"].to_numpy(), metrics["rmse_mb"].to_numpy(), figs / "digitised"
+        )
+        paper_median, our_median = median_of_blobs(p_rmse), median_of_blobs(own)
+        rep.md(
+            "Markers overlap at small RMSE, so both figures are digitised in the same way and "
+            f"each blob counts as often as it has markers: paper **{paper_median:.1f} mb**, ours "
+            f"**{our_median:.1f} mb** (true median of ours: {metrics['rmse_mb'].median():.1f} mb).",
+            "",
+        )
+        rep.check("PINN", "median RMSE over isotopes (mb)", round(paper_median, 1),
+                  round(our_median, 1), _scalar_verdict(our_median, paper_median),
+                  "both read from equally drawn figures, blobs weighted by marker count")  # fmt: skip
 
 
 def _gbdt_section(rep: Report, cfg: AppConfig, figs: Path) -> None:
@@ -436,25 +448,44 @@ def _gbdt_section(rep: Report, cfg: AppConfig, figs: Path) -> None:
               "close" if top and top[0] == "ERG" else "different")  # fmt: skip
 
     # ---- Figs. 12-16 -----------------------------------------------------------------------
-    rep.md("### Figs. 12-16: predictions", "")
+    rep.md(
+        "### Figs. 12-16: predictions",
+        "",
+        "The headline curve is the median of the retrainings that never saw the isotope. The "
+        "single main model is listed too; where the isotope was in its training or validation "
+        "set, that curve is not a prediction.",
+        "",
+    )
+    figures = {
+        label: figure
+        for figure, (_, label) in ref.CURVE_FIGURES.items()
+        if figure.startswith(("fig12", "fig13", "fig14", "fig15", "fig16"))
+    }
+    paper_curves = {
+        label: ref.digitized(paths.reference, figure, "prediction")
+        for label, figure in figures.items()
+    }
+    paper_curves = {k: v for k, v in paper_curves.items() if v is not None}
+    split = pd.read_csv(gdir / "gbdt_isotope_split.csv")
+    scored = score_curves(showcase, split, paper_curves, compare_curves)
+    scored.to_csv(rep.out / "prediction_scores.csv", index=False)
+    by_curve = {name: part.set_index("label") for name, part in scored.groupby("curve")}
+    headline = by_curve.get(HEADLINE, by_curve["main"])
     rows = []
-    for figure, (curve_name, label) in ref.CURVE_FIGURES.items():
-        if not figure.startswith(("fig12", "fig13", "fig14", "fig15", "fig16")):
-            continue
-        paper = ref.digitized(paths.reference, figure, curve_name)
-        mine = showcase[showcase["label"] == label]
-        if paper is None or mine.empty:
-            continue
-        m = compare_curves(mine["energy_mev"].to_numpy(), mine["main"].to_numpy(), paper)
+    for label, m in headline.iterrows():
+        figure, main = figures[label], by_curve["main"].loc[label]
         rows.append({"figure": figure, "isotope": label, "paper peak (mb)": round(m["paper_peak"], 1),
-                     "paper peak E": round(m["paper_peak_e"], 1), "our peak (mb)": round(m["ours_peak"], 1),
-                     "our peak E": round(m["ours_peak_e"], 1), "rel. RMSE": f"{m['rel_rmse']:.0%}",
-                     "verdict": _verdict(m["rel_rmse"])})  # fmt: skip
+                     "paper peak E": round(m["paper_peak_e"], 1), "held-out peak (mb)": round(m["ours_peak"], 1),
+                     "held-out peak E": round(m["ours_peak_e"], 1), "held-out rel. RMSE": f"{m['rel_rmse']:.0%}",
+                     "verdict": _verdict(m["rel_rmse"]), "main model peak (mb)": round(main["ours_peak"], 1),
+                     "main rel. RMSE": f"{main['rel_rmse']:.0%}", "isotope in main model": m["status"]})  # fmt: skip
         rep.check("GBDT", f"{figure} prediction", f"peak {m['paper_peak']:.0f} mb @ {m['paper_peak_e']:.1f} MeV",
                   f"peak {m['ours_peak']:.0f} mb @ {m['ours_peak_e']:.1f} MeV", _verdict(m["rel_rmse"]),
-                  f"rel. RMSE {m['rel_rmse']:.1%}")  # fmt: skip
-        _overlay(label, mine.rename(columns={"energy_mev": "x", "main": "y"}), paper, points,
-                 figs / "predictions" / f"overlay_{figure}.png", "GBDT prediction", band=mine)  # fmt: skip
+                  f"rel. RMSE {m['rel_rmse']:.1%}; main model ({m['status']}) {main['rel_rmse']:.1%}")  # fmt: skip
+        mine = showcase[showcase["label"] == label]
+        column = "ci_median" if HEADLINE in by_curve else "main"
+        _overlay(label, mine.rename(columns={"energy_mev": "x", column: "y"}), paper_curves[label], points,
+                 figs / "predictions" / f"overlay_{figure}.png", "held-out prediction", band=mine)  # fmt: skip
     if rows:
         rep.md(*_table(pd.DataFrame(rows)))
         grid = _grid(
@@ -471,7 +502,8 @@ def _gbdt_section(rep: Report, cfg: AppConfig, figs: Path) -> None:
         mine = showcase[showcase["label"] == claim.label]
         if mine.empty:
             continue
-        e_peak = float(mine["energy_mev"].iloc[int(np.argmax(mine["main"].to_numpy()))])
+        column = "ci_median" if HEADLINE in by_curve else "main"
+        e_peak = float(mine["energy_mev"].iloc[int(np.argmax(mine[column].to_numpy()))])
         ok = claim.e_low - 0.5 <= e_peak <= claim.e_high + 0.5
         claim_rows.append({"isotope": claim.label, "paper (line)": f"\"{claim.quote}\" ({claim.line})",
                            "our peak (MeV)": e_peak, "verdict": "close" if ok else "different"})  # fmt: skip

@@ -63,6 +63,8 @@ class PinnConfig:
     # paper: "a fixed width (typically 0.1 MeV)". Fig. 5's epoch-0 Lorentz loss (~0.18)
     # is only reproduced with 0.1 in *normalised* energy units (0.01 with 0.1 MeV).
     lorentz_gamma_norm: float = 0.1  # inferred
+    # the literal reading, a width in MeV; replaces lorentz_gamma_norm when set (e.g. 0.1)
+    lorentz_gamma_mev: float | None = None
     lorentz_points: LorentzPoints = LorentzPoints.DATA  # inferred (0.20 data vs 0.16 grid)
     lorentz_grid_size: int = 300  # used only with LorentzPoints.GRID
     # --- shape of the resonance prior -------------------------------------------------
@@ -130,10 +132,11 @@ class GbdtConfig:
     # surrounding set of training/validation nuclides ... a different random seed"
     ci_runs: int = 100  # paper
     ci_level: float = 0.99  # paper: the legends of Figs. 12 and 14 say "99% CI"
-    # "joint": every CI run holds out *all* showcase isotopes at once (one ensemble of
-    # ci_runs models serves every figure). "per_isotope": the paper's literal procedure,
-    # one ensemble per showcase isotope with data (~7x slower). See DECISIONS.md.
-    ci_mode: str = "joint"  # choice
+    # "per_isotope": the paper's procedure. Each shown isotope with data is held out alone;
+    # isotopes without data need nothing held out. "joint": every run holds out *all* shown
+    # isotopes with data at once, so one ensemble serves every figure (8x faster), but
+    # Y-88, for example, is then predicted without its neighbour Y-89. See DECISIONS.md.
+    ci_mode: str = "per_isotope"  # paper
     n_jobs: int = 0  # 0 = all CPUs
     # "auto": the GPU if XGBoost was built with CUDA and an NVIDIA GPU is present (~90x
     # faster here: 4 s instead of 6 min per model); "cpu" / "cuda" force one. GPU and CPU

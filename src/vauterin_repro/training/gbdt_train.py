@@ -205,6 +205,27 @@ def run_gbdt(
     )
 
 
+def confidence_groups(
+    keys: list[tuple[str, int, int]], isotopes: list[tuple[int, int]], mode: str
+) -> list[tuple[str, set[tuple[int, int]], list[tuple[str, int, int]]]]:
+    """(name, isotopes held out, isotopes predicted) of each ensemble of retrainings.
+
+    ``per_isotope``: each shown isotope with a PINN curve is held out alone; those without
+    data share one ensemble that holds out nothing. ``joint``: one ensemble without any of
+    the shown isotopes that have a curve.
+    """
+    fitted = set(isotopes)
+    measured = [k for k in keys if (k[1], k[2]) in fitted]
+    if mode == "joint":
+        return [("joint", {(z, a) for _, z, a in measured}, keys)]
+    if mode != "per_isotope":
+        msg = f"unknown ci_mode '{mode}'"
+        raise ValueError(msg)
+    others = [k for k in keys if k not in measured]
+    groups = [(k[0], {(k[1], k[2])}, [k]) for k in measured]
+    return [*groups, ("isotopes without data", set(), others)] if others else groups
+
+
 def _confidence_runs(
     table: pd.DataFrame,
     isotopes: list[tuple[int, int]],
@@ -213,22 +234,11 @@ def _confidence_runs(
     grid: np.ndarray,
     config: GbdtConfig,
 ) -> dict[str, list[np.ndarray]]:
-    """Retrain ``ci_runs`` times on random splits with the showcase isotopes held out.
-
-    ``joint``: each run holds out every showcase isotope that has a PINN curve, so one
-    ensemble serves all figures. ``per_isotope``: one ensemble per showcase isotope with a
-    curve (the paper's literal procedure), the others use the joint ensemble.
-    """
+    """Retrain ``ci_runs`` times on random splits, never on the isotope being predicted."""
     if config.ci_runs <= 0:
         log.info("Confidence bands disabled (ci_runs = 0)")
         return {}
-    measured = {(z, a) for _, z, a in keys} & set(isotopes)
-    groups: list[tuple[str, set[tuple[int, int]], list[tuple[str, int, int]]]] = [
-        ("joint", measured, keys)
-    ]
-    if config.ci_mode == "per_isotope":
-        groups = [("joint", measured, [k for k in keys if (k[1], k[2]) not in measured])]
-        groups += [(k[0], {(k[1], k[2])}, [k]) for k in keys if (k[1], k[2]) in measured]
+    groups = confidence_groups(keys, isotopes, config.ci_mode)
     out: dict[str, list[np.ndarray]] = {}
     for name, held_out, group_keys in groups:
         if not group_keys:

@@ -371,6 +371,22 @@ def verify(cfg: AppConfig) -> None:
     build_report(cfg)
 
 
+def assumptions(cfg: AppConfig) -> str:
+    """Write the assumptions register as Markdown and LaTeX; returns the Markdown."""
+    from vauterin_repro.registry.assumptions import load_assumptions, to_latex, to_markdown
+
+    register = load_assumptions()
+    out = cfg.data.paths.results
+    out.mkdir(parents=True, exist_ok=True)
+    effects_file = out.parent / "sensitivity" / "effects.json"
+    effects = json.loads(effects_file.read_text()) if effects_file.is_file() else {}
+    text = to_markdown(register.items, effects)
+    (out / "assumptions.md").write_text(text, encoding="utf-8")
+    (out / "assumptions.tex").write_text(to_latex(register.items, effects), encoding="utf-8")
+    log.info("Assumptions written to {}", out / "assumptions.md")
+    return text
+
+
 def with_overrides(cfg: AppConfig, **pinn_overrides: object) -> AppConfig:
     """Copy of ``cfg`` with some PINN settings replaced (CLI flags)."""
     clean = {k: v for k, v in pinn_overrides.items() if v is not None}

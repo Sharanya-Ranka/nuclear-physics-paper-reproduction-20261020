@@ -7,6 +7,8 @@ Commands (each reads only what earlier commands wrote):
     gbdt     XGBoost on the PINN curves          (paper Section 4, Figs. 8-16)
     verify   side-by-side comparison with the paper (results/<profile>/verification/)
     all      fetch, build, pinn, gbdt, verify
+    assumptions  list every assumption behind the reproduction (also as .md and .tex)
+    sensitivity  seed and split spread, and the effect of changing each assumption alone
 """
 
 import argparse
@@ -21,7 +23,7 @@ from vauterin_repro.config.data import DataPaths, ExforSelection, SelectionProfi
 from vauterin_repro.config.models import ResonancePrior
 from vauterin_repro.utils.logger_setup import setup_logging
 
-COMMANDS = ("fetch", "build", "pinn", "gbdt", "verify", "all")
+COMMANDS = ("fetch", "build", "pinn", "gbdt", "verify", "all", "assumptions", "sensitivity")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -69,7 +71,13 @@ def _parser() -> argparse.ArgumentParser:
     # confidence intervals
     gbdt.add_argument("--ci-runs", type=int, default=None, help="override the 100 CI retrainings")
     gbdt.add_argument(
-        "--ci-mode", choices=["joint", "per_isotope"], default=None, help="see DECISIONS.md"
+        "--ci-mode",
+        choices=["per_isotope", "joint"],
+        default=None,
+        help="hold out each shown isotope alone (default) or all at once (faster)",
+    )
+    parser.add_argument(
+        "--splits", type=int, default=None, help="sensitivity: random splits per variant"
     )
     return parser
 
@@ -108,6 +116,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     log.info("vrepro {} (profile '{}')", args.command, profile.value)
     only = [x for x in args.only.split(",") if x.strip()] if args.only else None
     try:
+        if args.command == "sensitivity":
+            from vauterin_repro.experiments import sensitivity
+
+            sensitivity.run(cfg, only=only, splits=args.splits)
+        if args.command == "assumptions":
+            print(pipeline.assumptions(cfg))
         if args.command in {"fetch", "all"}:
             pipeline.fetch(cfg)
         if args.command in {"build", "all"}:

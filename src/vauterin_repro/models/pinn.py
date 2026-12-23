@@ -120,7 +120,10 @@ def resonance_prior(
     tensors in the batched GPU trainer).
     """
     if config.resonance_prior is ResonancePrior.LORENTZIAN:
-        return lorentzian(e_norm, e0_norm, config.lorentz_gamma_norm)  # type: ignore[arg-type]
+        gamma = config.lorentz_gamma_norm
+        if config.lorentz_gamma_mev is not None:
+            gamma = config.lorentz_gamma_mev / e_span_mev  # type: ignore[assignment]
+        return lorentzian(e_norm, e0_norm, gamma)  # type: ignore[arg-type]
     e_mev = e_min_mev + e_norm * e_span_mev
     e0_mev = e_min_mev + e0_norm * e_span_mev
     fwhm_mev = 2.0 * config.lorentz_gamma_norm * e_span_mev
