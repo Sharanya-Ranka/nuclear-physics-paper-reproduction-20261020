@@ -42,6 +42,19 @@ uv run vrepro verify    # comparison with the paper -> results/paper/verificatio
 uv run vrepro all
 ```
 
+### On GitHub, without a GPU
+
+The workflow `full-run` (Actions, "Run workflow") does the whole reproduction except the evaluated
+libraries on up to 20 computers at once and stores the result as the artifact `reproduction`.
+The same division works anywhere:
+
+```bash
+uv run vrepro gbdt --share 3/20   # one part of the 800 retrainings; `pinn` works the same way
+uv run vrepro gbdt --join         # once all parts are in results/paper/parts/gbdt/
+```
+
+Every fit has its own seed, so the number of parts does not change the result.
+
 ### Beyond the paper: a corrected version and the comparison
 
 ```bash

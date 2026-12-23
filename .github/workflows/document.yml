@@ -1,0 +1,42 @@
+# Compile the comparison document when its source changes; the PDF is kept as an artifact.
+# The figures come from the results, which are not in git: boxes take their place here.
+name: document
+
+on:
+  push:
+    paths:
+      - "docs/comparison/**"
+      - ".github/install-latex.sh"
+      - ".github/workflows/document.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: document-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  document:
+    runs-on: ubuntu-26.04 # fixed, because the stored packages belong to this version
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/cache/restore@v6.1.0
+        id: stored
+        with:
+          path: ~/latex-packages
+          key: latex-ubuntu-26.04-${{ hashFiles('.github/install-latex.sh') }}
+      - name: Install LaTeX
+        run: bash .github/install-latex.sh ~/latex-packages
+      - uses: actions/cache/save@v6.1.0
+        if: steps.stored.outputs.cache-hit != 'true'
+        with:
+          path: ~/latex-packages
+          key: latex-ubuntu-26.04-${{ hashFiles('.github/install-latex.sh') }}
+      - run: latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+        working-directory: docs/comparison
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: comparison-pdf
+          path: docs/comparison/main.pdf

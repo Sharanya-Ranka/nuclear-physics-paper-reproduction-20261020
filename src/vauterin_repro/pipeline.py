@@ -42,7 +42,8 @@ from vauterin_repro.physics.nuclide import Nuclide, parse_label
 from vauterin_repro.sources import amdc, ripl
 from vauterin_repro.sources.download import LockFile
 from vauterin_repro.sources.exfor_json import fetch_exfor_json, reaction_census, read_exfor_gamma_n
-from vauterin_repro.training import gbdt_train, pinn_fit
+from vauterin_repro.training import gbdt_train, pinn_fit, shares
+from vauterin_repro.training.shares import Share
 from vauterin_repro.utils.inspect import log_frame
 
 # --------------------------------------------------------------------------------------
@@ -240,8 +241,18 @@ def build(cfg: AppConfig) -> None:
 # --------------------------------------------------------------------------------------
 
 
-def pinn(cfg: AppConfig, only: list[str] | None = None, file_log_level: str = "DEBUG") -> None:
-    """Fit one PINN per qualifying isotope (or only the ``only`` isotopes)."""
+def pinn(
+    cfg: AppConfig,
+    only: list[str] | None = None,
+    file_log_level: str = "DEBUG",
+    *,
+    share: Share | None = None,
+    join: bool = False,
+) -> None:
+    """Fit one PINN per qualifying isotope (or only the ``only`` isotopes).
+
+    With ``share`` only that part is fitted and stored; ``join`` reads the stored parts.
+    """
     paths = cfg.data.paths
     pc = cfg.model.pinn
     points = _read(paths.processed / "exfor_points.parquet")
@@ -256,7 +267,18 @@ def pinn(cfg: AppConfig, only: list[str] | None = None, file_log_level: str = "D
 
     train = training_points(points, cfg.data)
     problems = pinn_fit.build_problems(train, isotopes, pc)
-    fits = pinn_fit.fit_all(problems, pc, cfg.log, file_log_level)
+    parts = paths.results / "parts" / "pinn"
+    if share is not None:
+        part = pinn_fit.fit_all(share.of(problems), pc, cfg.log, file_log_level)
+        shares.save(parts, share, pc, part)
+        return
+    if join:
+        fits = sorted((f for p in shares.load(parts, pc) for f in p), key=lambda f: (f.z, f.a))
+        if [f.label for f in fits] != [p.label for p in problems]:
+            msg = "the joined parts do not contain every isotope exactly once"
+            raise RuntimeError(msg)
+    else:
+        fits = pinn_fit.fit_all(problems, pc, cfg.log, file_log_level)
     curves, metrics, histories = pinn_fit.fits_to_tables(fits)
     curves = pinn_curves_schema().validate(curves)
     _write(curves, out / "pinn_curves.parquet")
@@ -324,15 +346,22 @@ def pinn(cfg: AppConfig, only: list[str] | None = None, file_log_level: str = "D
 # --------------------------------------------------------------------------------------
 
 
-def gbdt(cfg: AppConfig) -> None:
-    """Train XGBoost on the PINN curves; evaluate, explain, predict the showcase isotopes."""
+def gbdt(cfg: AppConfig, *, share: Share | None = None, join: bool = False) -> None:
+    """Train XGBoost on the PINN curves; evaluate, explain, predict the showcase isotopes.
+
+    With ``share`` only that part of the retrainings is computed; ``join`` reads the parts.
+    """
     paths = cfg.data.paths
     curves = _read(paths.results / "pinn" / "pinn_curves.parquet")
     features = _read(paths.interim / "nuclide_features.parquet")
+    mc, folder = cfg.model, paths.results / "parts" / "gbdt"
+    if share is not None:
+        part = gbdt_train.run_share(curves, features, mc.gbdt, mc.showcase, mc.pinn, share)
+        shares.save(folder, share, mc.gbdt, part)
+        return
+    parts = shares.load(folder, mc.gbdt) if join else None
     points = training_points(_read(paths.processed / "exfor_points.parquet"), cfg.data)
-    result = gbdt_train.run_gbdt(
-        curves, features, points, cfg.model.gbdt, cfg.model.showcase, cfg.model.pinn
-    )
+    result = gbdt_train.run_gbdt(curves, features, points, mc.gbdt, mc.showcase, mc.pinn, parts)
     out = paths.results / "gbdt"
     _write(result.metrics, out / "gbdt_metrics.csv")
     _write(result.learning_curves, out / "gbdt_learning_curves.csv")

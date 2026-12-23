@@ -26,6 +26,7 @@ from loguru import logger as log
 from vauterin_repro.config.app_config import cfg as default_cfg
 from vauterin_repro.config.data import DataPaths, ExforSelection, Scope, SelectionProfile
 from vauterin_repro.config.models import ResonancePrior
+from vauterin_repro.training.shares import Share
 from vauterin_repro.utils.logger_setup import setup_logging
 
 COMMANDS = (
@@ -102,6 +103,14 @@ def _parser() -> argparse.ArgumentParser:
         "--stage", choices=["all", "pinn", "gbdt"], default="all", help="correct: run one stage"
     )
     parser.add_argument(
+        "--share",
+        default=None,
+        help="pinn, gbdt: compute only one part, e.g. 3/20, to divide the work over computers",
+    )
+    parser.add_argument(
+        "--join", action="store_true", help="pinn, gbdt: put the parts of all shares together"
+    )
+    parser.add_argument(
         "--quick",
         action="store_true",
         help="reproduce, correct, ablate: very short training, to test the program; the "
@@ -112,7 +121,16 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the requested command; returns the process exit code (0 ok, 1 failure)."""
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if (args.share or args.join) and args.command not in {"pinn", "gbdt"}:
+        parser.error("--share and --join belong to the commands pinn and gbdt")
+    if args.share and (args.join or args.only):
+        parser.error("--share cannot be combined with --join or --only")
+    try:
+        share = Share.parse(args.share) if args.share else None
+    except ValueError as error:
+        parser.error(str(error))
     profile = SelectionProfile(args.profile)
     cfg = replace(
         default_cfg,
@@ -172,9 +190,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command in {"build", "all"}:
             pipeline.build(cfg)
         if args.command in {"pinn", "all"}:
-            pipeline.pinn(cfg, only=only, file_log_level=file_level)
+            pipeline.pinn(cfg, only, file_level, share=share, join=args.join)
         if args.command in {"gbdt", "all"}:
-            pipeline.gbdt(cfg)
+            pipeline.gbdt(cfg, share=share, join=args.join)
         if args.command in {"verify", "all"}:
             pipeline.verify(cfg)
     except Exception:
