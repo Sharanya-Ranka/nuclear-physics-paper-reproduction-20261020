@@ -34,6 +34,14 @@ def test_a_changed_value_is_reported(group):
     assert len(golden.differences(VALUES, changed)) == 1
 
 
+@pytest.mark.parametrize(("share_of_peak", "reported"), [(0.025, 0), (0.035, 1)])
+def test_a_tail_may_move_by_three_percent_of_the_peak(share_of_peak, reported):
+    changed = copy.deepcopy(VALUES)
+    curves = changed["pinn_curves"]
+    curves["U-238 @ 25 MeV"] += share_of_peak * curves["U-238 peak"]
+    assert len(golden.differences(VALUES, changed)) == reported
+
+
 def test_missing_and_extra_values_are_reported():
     changed = copy.deepcopy(VALUES)
     changed["data"]["new"] = changed["data"].pop("raw_points")
