@@ -1,7 +1,7 @@
 """Model configuration: the PINN (paper Section 3) and the GBDT (paper Section 4).
 
 Values quoted in the paper are marked "paper". Values the paper does not give but that we
-inferred from its figures are marked "inferred" (see 0434_doubts_resolved.pdf). Values
+inferred from its figures are marked "inferred" (see DECISIONS.md). Values
 that are our own choice are marked "choice". DECISIONS.md discusses each of them.
 """
 

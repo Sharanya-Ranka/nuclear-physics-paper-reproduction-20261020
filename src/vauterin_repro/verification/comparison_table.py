@@ -3,7 +3,7 @@ the values differ.
 
 Written by ``vrepro verify`` next to the report:
 * ``comparison_table.csv`` / ``.md``      one row per check, with figure files;
-* ``comparison_values.tex``               LaTeX table of values (for the notes in ``../``);
+* ``comparison_values.tex``               LaTeX table of values (for the notes in ``docs/``);
 * ``comparison_files.tex``                LaTeX table: paper figure -> our figure -> overlay.
 
 Figure paths are relative to the project root: paper figures under ``reference/``, ours under

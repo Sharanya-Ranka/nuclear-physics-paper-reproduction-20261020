@@ -1,0 +1,355 @@
+# Register of sources and claims. Rules: see claims.py. "Read" means that the cited passage
+# itself was read; for journal articles read as the authors' arXiv version this is stated.
+
+# ---------------------------------------------------------------- sources: the paper
+[source.vauterin2025]
+citation = "G. Besnard-Vauterin et al., Nucl. Instrum. Methods Phys. Res. B 566, 165771 (2025)"
+kind = "journal"
+doi = "10.1016/j.nimb.2025.165771"
+
+# ---------------------------------------------------------------- sources: nuclear physics
+[source.berman1975]
+citation = "B. L. Berman and S. C. Fultz, Rev. Mod. Phys. 47, 713 (1975)"
+kind = "journal"
+doi = "10.1103/RevModPhys.47.713"
+
+[source.plujko2018]
+citation = "V. A. Plujko et al., At. Data Nucl. Data Tables 123-124, 1 (2018)"
+kind = "journal"
+doi = "10.1016/j.adt.2018.03.002"
+
+[source.danos1958]
+citation = "M. Danos, Nucl. Phys. 5, 23 (1958)"
+kind = "journal"
+doi = "10.1016/0029-5582(58)90005-1"
+
+[source.okamoto1958]
+citation = "K. Okamoto, Phys. Rev. 110, 143 (1958)"
+kind = "journal"
+doi = "10.1103/PhysRev.110.143"
+
+[source.capote2009]
+citation = "R. Capote et al., Nucl. Data Sheets 110, 3107 (2009)"
+kind = "journal"
+doi = "10.1016/j.nds.2009.10.004"
+
+[source.kawano2020]
+citation = "T. Kawano et al., Nucl. Data Sheets 163, 109 (2020)"
+kind = "journal"
+doi = "10.1016/j.nds.2019.12.002"
+
+[source.wang2021]
+citation = "M. Wang et al., Chin. Phys. C 45, 030003 (2021)"
+kind = "journal"
+doi = "10.1088/1674-1137/abddaf"
+
+[source.kondev2021]
+citation = "F. G. Kondev et al., Chin. Phys. C 45, 030001 (2021)"
+kind = "journal"
+doi = "10.1088/1674-1137/abddae"
+
+[source.varlamov2012]
+citation = "V. V. Varlamov et al., Phys. At. Nucl. 75, 1339 (2012)"
+kind = "journal"
+doi = "10.1134/S1063778812110191"
+
+[source.weisskopf1937]
+citation = "V. Weisskopf, Phys. Rev. 52, 295 (1937)"
+kind = "journal"
+doi = "10.1103/PhysRev.52.295"
+
+[source.brown2018]
+citation = "D. A. Brown et al., Nucl. Data Sheets 148, 1 (2018)"
+kind = "journal"
+doi = "10.1016/j.nds.2018.02.001"
+
+[source.iwamoto2023]
+citation = "O. Iwamoto et al., J. Nucl. Sci. Technol. 60, 1 (2023)"
+kind = "journal"
+doi = "10.1080/00223131.2022.2141903"
+
+[source.koning2019]
+citation = "A. J. Koning et al., Nucl. Data Sheets 155, 1 (2019)"
+kind = "journal"
+doi = "10.1016/j.nds.2019.01.002"
+
+[source.zerkin2018]
+citation = "V. V. Zerkin and B. Pritychenko, Nucl. Instrum. Methods Phys. Res. A 888, 31 (2018)"
+kind = "journal"
+doi = "10.1016/j.nima.2018.01.045"
+
+# ---------------------------------------------------------------- sources: statistics and ML
+[source.dagostini1994]
+citation = "G. D'Agostini, Nucl. Instrum. Methods Phys. Res. A 346, 306 (1994)"
+kind = "journal"
+doi = "10.1016/0168-9002(94)90719-6"
+
+[source.ball2010]
+citation = "R. D. Ball et al. (NNPDF), J. High Energy Phys. 05 (2010) 075"
+kind = "journal"
+doi = "10.1007/JHEP05(2010)075"
+
+[source.lange1989]
+citation = "K. L. Lange, R. J. A. Little and J. M. G. Taylor, J. Am. Stat. Assoc. 84, 881 (1989)"
+kind = "journal"
+doi = "10.2307/2290063"
+
+[source.raissi2019]
+citation = "M. Raissi, P. Perdikaris and G. E. Karniadakis, J. Comput. Phys. 378, 686 (2019)"
+kind = "journal"
+doi = "10.1016/j.jcp.2018.10.045"
+
+[source.chen2016]
+citation = "T. Chen and C. Guestrin, Proc. 22nd ACM SIGKDD, 785 (2016)"
+kind = "proceedings"
+doi = "10.1145/2939672.2939785"
+
+[source.roberts2017]
+citation = "D. R. Roberts et al., Ecography 40, 913 (2017)"
+kind = "journal"
+doi = "10.1111/ecog.02881"
+
+[source.cawley2010]
+citation = "G. C. Cawley and N. L. C. Talbot, J. Mach. Learn. Res. 11, 2079 (2010)"
+kind = "journal"  # this journal issues no DOIs
+url = "https://jmlr.org/papers/v11/cawley10a.html"
+
+[source.lakshminarayanan2017]
+citation = "B. Lakshminarayanan, A. Pritzel and C. Blundell, Adv. Neural Inf. Process. Syst. 30 (2017)"
+kind = "proceedings"
+url = "https://arxiv.org/abs/1612.01474"
+
+[source.field2007]
+citation = "C. A. Field and A. H. Welsh, J. R. Stat. Soc. B 69, 369 (2007)"
+kind = "journal"
+doi = "10.1111/j.1467-9868.2007.00593.x"
+
+[source.lei2018]
+citation = "J. Lei et al., J. Am. Stat. Assoc. 113, 1094 (2018)"
+kind = "journal"
+doi = "10.1080/01621459.2017.1307116"
+
+[source.meyer2021]
+citation = "H. Meyer and E. Pebesma, Methods Ecol. Evol. 12, 1620 (2021)"
+kind = "journal"
+doi = "10.1111/2041-210X.13650"
+
+[source.aas2021]
+citation = "K. Aas, M. Jullum and A. Loland, Artif. Intell. 298, 103502 (2021)"
+kind = "journal"
+doi = "10.1016/j.artint.2021.103502"
+
+[source.tofallis2015]
+citation = "C. Tofallis, J. Oper. Res. Soc. 66, 1352 (2015)"
+kind = "journal"
+doi = "10.1057/jors.2014.103"
+
+# ================================================================ claims: nuclear physics
+[[claim]]
+id = "np-sum"
+statement = "When charged-particle emission is not negligible, a measured one-neutron cross section is the sum (g,1n) + (g,np) + (g,n alpha) + ..., not (g,n) alone; the difference matters especially for light nuclei."
+kind = "physics"
+sources = ["kawano2020"]
+status = "verified"
+location = "Sec. II, Eq. (1) and the paragraph after Eq. (6)"
+checked = "read (arXiv:1908.00471), 2026-12-23"
+
+[[claim]]
+id = "coulomb-barrier"
+statement = "As mass and charge increase, the rising Coulomb barrier progressively inhibits charged-particle emission, so the photoneutron cross section comes closer to exhausting the TRK sum rule; around mass 100 it does."
+kind = "physics"
+sources = ["berman1975"]
+status = "verified"
+location = "Sec. IV.A.1, discussion of Fig. 40"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "gdr-fragmented-light"
+statement = "The giant dipole resonance is fragmented into considerable structure for nuclei lighter than Ni-58, and is one broad peak (two for statically deformed nuclei) for nuclei heavier than As-75."
+kind = "physics"
+sources = ["berman1975"]
+status = "verified"
+location = "Sec. IV, first paragraph"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "lorentz-validity"
+statement = "One or two Lorentz-like curves are, as a rule, an appropriate approximation for spherical nuclei with A of about 40 or more and for axially deformed nuclei, at gamma-ray energies close to the resonance."
+kind = "physics"
+sources = ["plujko2018"]
+status = "verified"
+location = "Sec. 3, paragraph 3"
+checked = "read (arXiv:1804.04445), 2026-12-23"
+
+[[claim]]
+id = "smlo-high-energy"
+statement = "The SMLO model cannot be used without modification above about 25-30 MeV, where the quasi-deuteron component dominates."
+kind = "physics"
+sources = ["plujko2018"]
+status = "verified"
+location = "Sec. 3, last paragraph"
+checked = "read (arXiv:1804.04445), 2026-12-23"
+
+[[claim]]
+id = "missing-uncertainties"
+statement = "Where EXFOR gives no uncertainties, photoabsorption fits have assumed either a constant 10 % or an energy-dependent error of 10 % at the peak rising to 50 % on the tails."
+kind = "physics"
+sources = ["plujko2018"]
+status = "verified"
+location = "Sec. 2, after Eq. (11)"
+checked = "read (arXiv:1804.04445), 2026-12-23"
+
+[[claim]]
+id = "gdr-systematics"
+statement = "Peak energy, width and strength of the giant dipole resonance follow global systematics in A, with the splitting set by the deformation."
+kind = "physics"
+sources = ["plujko2018", "danos1958", "okamoto1958"]
+status = "verified"
+location = "Plujko: systematics; Danos and Okamoto: axis-ratio splitting"
+checked = "implemented formulas reproduce all 8,845 systematics rows of the RIPL-4 table (sister repository, 2026-11-24)"
+
+[[claim]]
+id = "trk"
+statement = "The Thomas-Reiche-Kuhn sum rule gives an integrated photoabsorption cross section of 60 NZ/A mb MeV."
+kind = "physics"
+sources = ["berman1975", "plujko2018"]
+status = "verified"
+location = "Berman: Sec. IV.A.1; Plujko: Eq. (6)"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "lab-discrepancy"
+statement = "The ratio of Saclay to Livermore integrated (g,1n) cross sections is 1.07 on average over 19 nuclei but fluctuates between 0.76 and 1.34, so one constant factor cannot reconcile the laboratories."
+kind = "physics"
+sources = ["kawano2020"]
+status = "verified"
+location = "Sec. III, after Eq. (37)"
+checked = "read (arXiv:1908.00471), 2026-12-23"
+
+[[claim]]
+id = "masses"
+statement = "Separation energies follow from the AME2020 mass excesses."
+kind = "physics"
+sources = ["wang2021"]
+status = "verified"
+location = "Tables of S(n), S(2n), S(p)"
+checked = "separation energies reproduced to better than 3 keV (sister repository, 2026-11-24)"
+
+[[claim]]
+id = "evaporation"
+statement = "Neutrons emitted by a highly excited compound nucleus have an evaporation spectrum, E exp(-E/T)."
+kind = "physics"
+sources = ["weisskopf1937"]
+status = "unverified"
+
+[[claim]]
+id = "sorting-criteria"
+statement = "Ratios of partial to total photoneutron cross sections have physical upper limits that some published data exceed."
+kind = "physics"
+sources = ["varlamov2012"]
+status = "unverified"
+
+# ================================================================ claims: statistics and ML
+[[claim]]
+id = "dagostini-bias"
+statement = "Fitting data with a common normalisation uncertainty through the empirical covariance matrix pulls the fitted curve below the data; the uncertainty has to be attached to the theory instead."
+kind = "ml"
+sources = ["dagostini1994", "ball2010"]
+status = "verified"
+location = "D'Agostini: abstract; Ball: abstract and Secs. 3 and 6"
+checked = "read (Ball as arXiv:0912.2276), 2026-12-23"
+
+[[claim]]
+id = "robust-t"
+statement = "A Student-t error model makes regression robust against outliers."
+kind = "ml"
+sources = ["lange1989"]
+status = "unverified"
+
+[[claim]]
+id = "pinn"
+statement = "Physics-informed neural networks are trained on data while respecting physical laws written as differential equations."
+kind = "ml"
+sources = ["raissi2019"]
+status = "verified"
+location = "Abstract (Part I of the preprint)"
+checked = "read (arXiv:1711.10561), 2026-12-23"
+
+[[claim]]
+id = "xgboost"
+statement = "XGBoost minimises a regularised objective over an ensemble of regression trees."
+kind = "ml"
+sources = ["chen2016"]
+status = "verified"
+location = "Sec. 2.1, Eq. (2)"
+checked = "read (arXiv:1603.02754), 2026-12-23"
+
+[[claim]]
+id = "grouped-cv"
+statement = "Random cross-validation on data with dependence structure seriously underestimates the prediction error; splits should follow the groups."
+kind = "ml"
+sources = ["roberts2017"]
+status = "verified"
+location = "Abstract"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "nested-cv"
+statement = "Tuning and evaluating on the same data gives optimistically biased scores; model selection must be part of the evaluated procedure."
+kind = "ml"
+sources = ["cawley2010"]
+status = "verified"
+location = "Abstract"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "deep-ensembles"
+statement = "Training several networks from different initialisations and combining them as a uniform mixture gives a practical estimate of predictive uncertainty."
+kind = "ml"
+sources = ["lakshminarayanan2017"]
+status = "verified"
+location = "Sec. 2.4 and Algorithm 1"
+checked = "read (arXiv:1612.01474), 2026-12-23"
+
+[[claim]]
+id = "cluster-bootstrap"
+statement = "For clustered data the bootstrap has to resample whole clusters."
+kind = "ml"
+sources = ["field2007"]
+status = "verified"
+location = "Summary and Sec. 1"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "conformal"
+statement = "Split conformal prediction gives finite-sample marginal coverage for exchangeable data, whatever the underlying model."
+kind = "ml"
+sources = ["lei2018"]
+status = "verified"
+location = "Abstract and Sec. 2.2"
+checked = "read (arXiv:1604.04173), 2026-12-23"
+
+[[claim]]
+id = "applicability"
+statement = "The distance of a new point to the training data in predictor space marks where a model has not been tested."
+kind = "ml"
+sources = ["meyer2021"]
+status = "unverified"
+
+[[claim]]
+id = "shap-dependence"
+statement = "Shapley-value explanations, including TreeSHAP, can be highly inaccurate when features are dependent."
+kind = "ml"
+sources = ["aas2021"]
+status = "verified"
+location = "Sec. 1"
+checked = "read (arXiv:1903.10464), 2026-12-23"
+
+[[claim]]
+id = "log-ratio"
+statement = "The logarithm of the ratio of prediction to actual value is a relative error measure without the bias of percentage errors."
+kind = "ml"
+sources = ["tofallis2015"]
+status = "verified"
+location = "Abstract and Sec. 2"
+checked = "read, 2026-12-23"

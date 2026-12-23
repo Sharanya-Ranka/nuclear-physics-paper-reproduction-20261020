@@ -1,0 +1,31 @@
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,longtable,array,tabularx,graphicx,xcolor}
+\usepackage{siunitx}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink]{cleveref}
+\DeclareSIUnit{\barn}{b}
+\graphicspath{{../../results/comparison/figures/}}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+% colours of the three versions, the same in every figure
+\definecolor{cpaper}{HTML}{4D4D4D}
+\definecolor{crepro}{HTML}{2A78D6}
+\definecolor{ccorr}{HTML}{1B8A5A}
+
+\newcommand{\gn}{$(\gamma,\mathrm{n})$}
+\newcommand{\gnp}{$(\gamma,\mathrm{np})$}
+\newcommand{\Sn}{S_{\mathrm n}}
+\newcommand{\Stn}{S_{2\mathrm n}}
+% marks a statement of the claims register; prints nothing
+\newcommand{\claim}[1]{}
+
+\newtcolorbox{keybox}[1]{colback=crepro!4,colframe=crepro!60!black,title={#1},
+  fonttitle=\bfseries,boxrule=0.5pt,arc=2pt,breakable}

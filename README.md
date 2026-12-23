@@ -19,8 +19,8 @@ uses pinned, reproducible inputs, and it includes a **verification step** that c
 every reproduced figure with the paper's.
 
 - What was decided where the paper is silent, and how this differs from the original
-  reproduction (`../nuclear-physics-paper-reproduction-20261020`): **[DECISIONS.md](DECISIONS.md)**.
-- Why the data selection looks the way it does: `../0434_doubts_resolved.pdf`.
+  reproduction (this repository before commit `8ceea1d`): **[DECISIONS.md](DECISIONS.md)**.
+- Why the data selection looks the way it does: `docs/0434_doubts_resolved.pdf` (local note, not in git).
 - **New to the repository? Start with [explanation.md](explanation.md)**: a full reader's guide
   (paper → code map, reading order, file-by-file walkthrough, self-check questions).
 
@@ -141,7 +141,7 @@ Start with the two orchestration files, then follow one stage at a time.
 ### Repository layout
 
 ```
-vauterin2025-reproduction/
+nuclear-physics-paper-reproduction-20261020/
 ├── README.md, DECISIONS.md      this file; every choice and change, with reasons
 ├── explanation.md               reader's guide with self-check questions
 ├── pyproject.toml, uv.lock      environment (exclude-newer pinned, CPU-only torch)
@@ -212,7 +212,7 @@ vauterin2025-reproduction/
 - `comparison_table.md` / `.csv`: **the at-a-glance table**. For every check it gives the
   paper figure, our figure and the overlay image to open, the paper's value, ours, the
   difference and a verdict. `comparison_values.tex` and `comparison_files.tex` are the same
-  table in LaTeX; `../0434_doubts_resolved.tex` includes them as its appendix.
+  table in LaTeX; `docs/0434_doubts_resolved.tex` includes them as its appendix.
 
 `report.md` contains:
 - a summary table: one row per comparison, with a verdict of *close*, *moderate* or

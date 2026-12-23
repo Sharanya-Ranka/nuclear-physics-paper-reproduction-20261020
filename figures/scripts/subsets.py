@@ -1,6 +1,6 @@
 """Plot candidate EXFOR subsets for the paper's example nuclei, to compare with its figures.
 
-Usage: uv run --project <lanthanides_project> --with matplotlib python subsets.py <exfor_json_dir> <outdir>
+Usage: uv run --project <sister_repository> --with matplotlib python subsets.py <exfor_json_dir> <outdir>
 """
 
 import dataclasses

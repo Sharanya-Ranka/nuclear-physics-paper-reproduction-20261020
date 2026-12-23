@@ -1,6 +1,6 @@
 """Clean 3-panel figure: EXFOR selection that reproduces the paper's Fig. 3/4 data clouds.
 
-Usage: uv run --project <lanthanides_project> --with matplotlib python reconstruction_figure.py <exfor_json_dir> <points_csv> <out_png>
+Usage: uv run --project <sister_repository> --with matplotlib python reconstruction_figure.py <exfor_json_dir> <points_csv> <out_png>
 """
 import json, re, sys
 from pathlib import Path

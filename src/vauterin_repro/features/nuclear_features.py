@@ -2,7 +2,7 @@
 
 Table 2 lists feature *names* but not their sources. Each feature below is computed from a
 pinned, data-independent table (no feature is fitted to photonuclear data, so there is no
-target leakage; see lanthanides_project/llm_discussion/data-leakage.md):
+target leakage; see the sister repository's llm_discussion/data-leakage.md):
 
 =====================  =====================================================  ==============
 Table 2 name           what we use                                             source

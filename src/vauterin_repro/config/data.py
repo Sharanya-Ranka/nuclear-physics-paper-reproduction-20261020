@@ -170,7 +170,7 @@ class DataPaths:
     # curves, and the numbers quoted in the text
     reference: Path = Path("reference")
     paper_pdf: Path = Path(
-        "data/2025-vauterin-data-driven-model-n-pred-of-xs-c-NN-n-grad-boost-dt.pdf"
+        "docs/2025-vauterin-data-driven-model-n-pred-of-xs-c-NN-n-grad-boost-dt.pdf"
     )
 
     @classmethod

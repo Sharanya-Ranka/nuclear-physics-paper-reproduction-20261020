@@ -59,9 +59,7 @@ def resolve_device(name: str) -> torch.device:
     if name == "auto":
         return torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if name.startswith("cuda") and not torch.cuda.is_available():
-        msg = (
-            "device 'cuda' requested but PyTorch sees no GPU (install with `uv sync --extra cuda`)"
-        )
+        msg = "device 'cuda' requested but PyTorch sees no GPU (install with `uv sync --no-group cpu --group cuda`)"
         raise RuntimeError(msg)
     return torch.device(name)
 

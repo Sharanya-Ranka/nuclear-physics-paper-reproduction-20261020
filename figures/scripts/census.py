@@ -1,6 +1,6 @@
 """Tally every photonuclear (G,...) SIG-type reaction for chosen targets in exfor_json.
 
-Usage: uv run --project <lanthanides_project> python census.py <exfor_json_dir>
+Usage: uv run --project <sister_repository> python census.py <exfor_json_dir>
 """
 
 import json

@@ -90,3 +90,4 @@ combine-as-imports = true
 [tool.pytest.ini_options]
 addopts = ["-ra", "--import-mode=importlib"]
 testpaths = ["tests"]
+markers = ["data: needs the fetched data or stored results (skipped when absent)"]
