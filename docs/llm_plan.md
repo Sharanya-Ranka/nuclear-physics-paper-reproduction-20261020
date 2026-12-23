@@ -58,7 +58,7 @@ Last full test run (2026-12-23): 214 passed (unit), 7 passed (integration, real 
 
 ### Waiting for the user
 
-- **Commit and push:** six local commits (e814c35 to 0fd4317) and the files above are not on GitHub. The CI workflow runs only after a push. The SSH key needs its passphrase (`ssh-add`).
+- **Commit and push:** everything up to 0d62b9c is pushed (pull request 3). CI: unit, data and lint pass; the document job failed because the package `lmodern` was missing. Fixed in `.github/workflows/ci.yml`, to be committed.
 - **Downloads** (servers refuse automated access), to be saved unchanged in `data/raw/libraries/`:
   - `iaea-pd2019.tar.gz` (164 MB) from https://www-nds.iaea.org/photonuclear/
   - `endfb-viii.1-gammas.zip` (about 152 MB) from https://www.nndc.bnl.gov/endf-library/B-VIII.1/ (its address did not resolve on 2026-12-23) or https://www-nds.iaea.org/public/download-endf/ENDF-B-VIII.1/
