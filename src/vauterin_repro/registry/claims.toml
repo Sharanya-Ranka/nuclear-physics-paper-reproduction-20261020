@@ -84,6 +84,11 @@ citation = "R. D. Ball et al. (NNPDF), J. High Energy Phys. 05 (2010) 075"
 kind = "journal"
 doi = "10.1007/JHEP05(2010)075"
 
+[source.chadwick1991]
+citation = "M. B. Chadwick et al., Phys. Rev. C 44, 814 (1991)"
+kind = "journal"
+doi = "10.1103/PhysRevC.44.814"
+
 [source.lange1989]
 citation = "K. L. Lange, R. J. A. Little and J. M. G. Taylor, J. Am. Stat. Assoc. 84, 881 (1989)"
 kind = "journal"
@@ -253,7 +258,9 @@ id = "sorting-criteria"
 statement = "Ratios of partial to total photoneutron cross sections have physical upper limits that some published data exceed."
 kind = "physics"
 sources = ["varlamov2012"]
-status = "unverified"
+status = "verified"
+location = "Abstract; Sec. 1; Sec. 2.1, Eqs. (1)-(3) and Fig. 2"
+checked = "read, 2026-12-23"
 
 # ================================================================ claims: statistics and ML
 [[claim]]
@@ -270,7 +277,9 @@ id = "robust-t"
 statement = "A Student-t error model makes regression robust against outliers."
 kind = "ml"
 sources = ["lange1989"]
-status = "unverified"
+status = "verified"
+location = "Abstract; Sec. 1 and the weights of Eq. (3)"
+checked = "read, 2026-12-23"
 
 [[claim]]
 id = "pinn"
@@ -340,7 +349,9 @@ id = "applicability"
 statement = "The distance of a new point to the training data in predictor space marks where a model has not been tested."
 kind = "ml"
 sources = ["meyer2021"]
-status = "unverified"
+status = "verified"
+location = "Abstract; Secs. 2.4 and 2.5"
+checked = "read, 2026-12-23"
 
 [[claim]]
 id = "shap-dependence"
@@ -358,4 +369,22 @@ kind = "ml"
 sources = ["tofallis2015"]
 status = "verified"
 location = "Abstract and Sec. 2"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "neutron-sorting"
+statement = "Livermore and Saclay divided neutrons differently between one- and two-neutron events; their partial cross sections differ by up to 60 % in opposite directions."
+kind = "physics"
+sources = ["varlamov2012"]
+status = "verified"
+location = "Sec. 1"
+checked = "read, 2026-12-23"
+
+[[claim]]
+id = "quasideuteron-range"
+statement = "The quasideuteron model describes the dominant absorption mechanism for photons of 40 to 140 MeV."
+kind = "physics"
+sources = ["chadwick1991"]
+status = "verified"
+location = "Sec. I"
 checked = "read, 2026-12-23"

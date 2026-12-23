@@ -1,4 +1,6 @@
 {
+  "libraries/iaea-pd2019.tar.gz": "29a1edf72e68f9acfd1c16c00696e23f9c52f8c1191563ed34d9657da57df4a4",
+  "libraries/jendl5-g.tar.gz": "82d3c64e2fea44d4e8d530df0f0ca373aa4e14c5c464f7c1dac563cd0b0ae9ce",
   "tendl2023/g-Ag107.tendl": "e87343f0bb7f7e6a4c7d7c042ff8219d5d5f771b04c52b32066ce91b7e44a309",
   "tendl2023/g-Al027.tendl": "be272156ca743dcd6e795888181db1b07005c6641155ba43b9847628673cdebf",
   "tendl2023/g-Am241.tendl": "36b21b50b10245646a42a4ee1e04f5bc75730da6d390e065d12e03c95fb5f18f",

@@ -52,7 +52,7 @@ why = 'Least squares gives large deviations more influence, not less. Difference
 fix = 'Student-$t$ errors with the reported uncertainties, one scale factor per data set (attached to the model, not to the data), and a limit on the weight of very dense tables.'
 status = "fixed"
 steps = ["likelihood"]
-claims = ["lab-discrepancy", "dagostini-bias"]
+claims = ["lab-discrepancy", "neutron-sorting", "dagostini-bias", "robust-t"]
 
 [[issue]]
 number = 5
@@ -268,7 +268,7 @@ why = 'Boosted trees are constant outside the range of their training data. They
 fix = 'The trees learn only a correction to the physics baseline. Each prediction carries its distance to the measured nuclei and a warning when this is large.'
 status = "fixed"
 steps = ["features"]
-claims = []
+claims = ["applicability"]
 
 [[issue]]
 number = 23

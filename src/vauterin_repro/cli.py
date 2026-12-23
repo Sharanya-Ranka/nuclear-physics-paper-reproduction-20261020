@@ -11,6 +11,8 @@ Commands (each reads only what earlier commands wrote):
     libraries    evaluated libraries: fetch, reduce to curves (comparison only)
     reproduce    everything for the paper: fetch ... verify, libraries, assumptions
     correct      corrected data and models -> results/corrected/
+    ablate       effect of each correction -> results/ablation/ (after correct)
+    compare      numbers, figures and PDF of the comparison document (needs all of the above)
     sensitivity  seed and split spread, and the effect of changing each assumption alone
 """
 
@@ -37,6 +39,8 @@ COMMANDS = (
     "sensitivity",
     "libraries",
     "correct",
+    "ablate",
+    "compare",
     "reproduce",
 )
 
@@ -100,8 +104,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--quick",
         action="store_true",
-        help="correct: a few isotopes and short training, to test the program; the numbers "
-        "mean nothing and go to results/corrected-quick/",
+        help="correct, ablate: a few isotopes and short training, to test the program; the "
+        "numbers mean nothing and go to separate folders (...-quick)",
     )
     return parser
 
@@ -149,6 +153,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             from vauterin_repro import corrected_pipeline
 
             corrected_pipeline.run(cfg, stage=args.stage, quick=args.quick)
+        if args.command == "ablate":
+            from vauterin_repro import ablation
+
+            ablation.run(cfg, quick=args.quick)
+        if args.command == "compare":
+            from vauterin_repro import comparison
+
+            comparison.run(cfg)
         if args.command == "sensitivity":
             from vauterin_repro.experiments import sensitivity
 

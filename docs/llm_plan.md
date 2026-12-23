@@ -15,15 +15,22 @@ Everything that `git status` shows. In short: corrected data profile and filled 
 
 ### Start here next
 
-Queue started 2026-12-23, one job after the other: sensitivity (**done 16:00**), `vrepro correct`, `vrepro gbdt`, `vrepro verify`, `vrepro assumptions` (all with `.venv-cuda/bin/vrepro`). While it runs, do not change existing files in `src/` (worker processes import them); new files are fine.
+`vrepro correct` finished 2026-12-23 (first real scores, 114 isotopes, `results/corrected`). Running after it, in this order: `vrepro gbdt` (one hold-out per shown isotope), `vrepro verify`, `vrepro assumptions`, `vrepro ablate` (all with `.venv-cuda/bin/vrepro`).
 
-1. Check what finished: `results/corrected/manifest_pinn.json`, `results/corrected/manifest_gbdt.json`, the date of `results/paper/manifest_gbdt.json`. Rerun what is missing, in that order.
-2. Add the commands `ablate` (`ablation.run`) and `compare` (`comparison.run`) to `cli.py`; run `ablate` on the GPU (needs `results/corrected`), then `compare`.
-3. Update the golden file once (`python -m vauterin_repro.verification.golden`) and DECISIONS.md section 4 (hold-out mode).
-4. Read the corrected scores and report them as they are. Write document sections 01 (summary), 03 (reproduction), 06 (first stage), 07 (second stage, ladder), 08 (shown isotopes), and add `\input{generated/numbers}` to `main.tex`. Numbers only through `\val{...}`.
-5. Convergence test (1.5), README, explanation.md.
+1. Check what finished: dates of `results/paper/manifest_gbdt.json` and `results/paper/verification/summary.csv`; `results/ablation/steps.csv`. Rerun what is missing, in that order.
+2. Update the golden file once (`python -m vauterin_repro.verification.golden`) and DECISIONS.md section 4 (hold-out mode).
+3. Write document sections 01 (summary), 03 (reproduction), 06 (first stage), 07 (second stage, ladder), 08 (shown isotopes), and add `\input{generated/numbers}` to `main.tex`. Numbers only through `\val{...}`. Then `vrepro compare`.
+4. Convergence test (1.5), README, explanation.md.
 
-Finding from the sensitivity run: the paper's validation error (13.8 mb) is reached in 2 of 50 random splits; ours is 22.4 mb (median), 14.3-45.9 mb (5-95 %).
+**Results so far. The protocol was fixed before scoring: do not tune the model to improve them.** Median error in % of the peak, whole elements held out:
+
+- corrected 9.5, trees directly on the measured points 8.8, physics baseline 10.8, paper 13.3, nearest isotope 14.9.
+- Corrected against paper: -1.7 (-2.8 to -1.2), better. Against direct trees: +0.3 (-0.3 to +0.7), no difference shown: **the network stage does not help prediction.**
+- RMS log error: corrected not shown better than the paper, and worse than direct trees.
+- First stage on left-out data sets (78 isotopes): corrected 10.6, paper 15.8, unfitted baseline 10.4 (no difference to corrected shown).
+- Bands: 68 % covers 72 %, 95 % covers 99 % (too wide).
+- Actinides: 24 % error, no better than the paper (22 %); fission is not modelled.
+- Sensitivity: the paper's validation error (13.8 mb) is reached in 2 of 50 random splits; ours is 22.4 mb (median), 14.3-45.9 mb (5-95 %).
 
 ### Status by step
 
@@ -46,25 +53,22 @@ Finding from the sensitivity run: the paper's validation error (13.8 mb) is reac
 | 2.1 corrected data | partly | uncommitted | `--profile corrected`, photon source classes, filled uncertainties, unit tests. Measured in memory: 14,005 points; 114 isotopes on 54 elements have more than 20 points, 36 of them with one data set only. The Z cut (none/30/40/50) changes the points (15,933/14,476/14,005/13,239) but not the isotopes. 8.4 % of uncertainties are missing. The first estimate of 17,653 points / 117 isotopes still contained entry M0768, an evaluation coded DERIV, now excluded. Remains: `vrepro build --profile corrected` (rewrites `data/interim`, so only after the sensitivity run ends), counts as a `data` test, S_np test, register the choices |
 | 2.2 physics baseline | partly | "Add GDR systematics..." | `physics/{gdr,branching,baseline}.py`, tests against RIPL-4 and numerical integration. A nonstatistical part of 12.5 % (Berman and Fultz 1975) was added, because pure evaporation is 10 to 1,000 times too low above S_2n + 4 MeV. Median peak ratio to TENDL-2023: 0.87 to 0.99 for A = 70 to 215; too high for actinides (3.1) and some light nuclei, as expected without fission and proton emission. Remains: IAEA-2019 check when supplied |
 | 2.3 corrected PINN | partly | uncommitted | Model, batched training and 16 synthetic tests done; the network reaches the optimum found by a direct minimiser. Remains: the real run |
-| 2.4 PINN comparison | partly | uncommitted | `vrepro correct` scores both PINNs and the baseline on the same left-out data; `--quick` works. Remains: the real run |
+| 2.4 PINN comparison | done | 0d62b9c | Real run done, see the results above |
 | 3.1 protocol | done | uncommitted | `evaluation/protocol.py`, 10 tests |
-| 3.2 corrected GBDT | partly | uncommitted | `models/corrected_gbdt.py`, `training/nested.py`, `evaluation/applicability.py`; tests for leakage (a deliberate leak is caught), no skill on random targets, coverage, worker independence. Remains: the real run |
-| 3.3 baselines | partly | uncommitted | physics, nearest isotope, direct trees, paper pipeline on the same folds. Remains: the real run |
+| 3.2 corrected GBDT | done | 0d62b9c | Tests for leakage (a deliberate leak is caught), random targets, coverage, workers; real run done |
+| 3.3 baselines | done | 0d62b9c | Real run done, see the results above |
 | 3.4 ladder | partly | uncommitted | `training/ladder.py`, `ablation.py`, 8 tests; quick run works end to end. Remains: command, real run |
 | 3.5 figures | partly | uncommitted | `figures/compare.py`, drawn from quick results. Remains: real results |
 | 4 document | partly | uncommitted | `document.py` (registers), `comparison.py` (numbers, tables, figures, PDF), 9 tests; sections 02, 04, 05, 09, 10 written. Remains: see step 4 above |
 
-Last full test run (2026-12-23): 214 passed (unit), 7 passed (integration, real data); ruff clean.
+Last full test run (2026-12-23): 229 passed (unit); ruff clean.
 
 ### Waiting for the user
 
-- **Commit and push:** everything up to 0d62b9c is pushed (pull request 3). CI: unit, data and lint pass; the document job failed because the package `lmodern` was missing. Fixed in `.github/workflows/ci.yml`, to be committed.
-- **Downloads** (servers refuse automated access), to be saved unchanged in `data/raw/libraries/`:
-  - `iaea-pd2019.tar.gz` (164 MB) from https://www-nds.iaea.org/photonuclear/
-  - `endfb-viii.1-gammas.zip` (about 152 MB) from https://www.nndc.bnl.gov/endf-library/B-VIII.1/ (its address did not resolve on 2026-12-23) or https://www-nds.iaea.org/public/download-endf/ENDF-B-VIII.1/
-  - `jendl5-g.tar.gz` (about 2 GB) from https://wwwndc.jaea.go.jp/ftpnd/jendl/jendl-5-g.html
-- **Papers:** see `docs/references_wanted.md`.
-- **Decision:** author line of the comparison document.
+- **Commit and push:** see `git status`. CI passed on 6727923 (the push run hung while installing LaTeX; time limits added to `ci.yml`).
+- **Pending: ENDF/B-VIII.1 photonuclear library.** The NNDC site (https://www.nndc.bnl.gov/endf-releases/?version=B-VIII.1, file "Photonuclear Sublibrary", about 142 MB) could not be reached on 2026-12-23, neither by the user nor from here; try again later and save it as `data/raw/libraries/endfb-viii.1-gammas.zip`. Fallback: single zips from https://nds.iaea.org/public/download-endf/ENDF-B-VIII.1/g-index.htm in `data/raw/libraries/endfb-viii.1-gammas/` (at least Sc-45, Mn-55, Cu-65, Y-89, Pb-208, U-235, U-238). Then `vrepro libraries` and `vrepro compare`. Nothing else waits for it. IAEA-2019 and JENDL-5 arrived 2026-12-23.
+- **Papers:** all supplied and read (`docs/references_wanted.md`).
+- **Authors of the document:** Danish Mohammad, Sharanya Ranka, Faraaz Shaikh; no affiliations.
 
 ### Good to know
 

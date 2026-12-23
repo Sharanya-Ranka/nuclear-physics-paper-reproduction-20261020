@@ -108,10 +108,20 @@ def available_archives(raw_dir: Path, lock: LockFile) -> dict[str, Path]:
     found = {}
     for item in ARCHIVES:
         path = raw_dir / "libraries" / item.file
+        folder = path.with_name(item.file.removesuffix(".zip").removesuffix(".tar.gz"))
+        if not path.is_file() and folder.is_dir() and any(folder.iterdir()):
+            files = sorted(p for p in folder.iterdir() if p.is_file())
+            for file in files:
+                lock.verify_or_record(f"libraries/{folder.name}/{file.name}", file)
+            if len(files) < item.nuclides:
+                log.warning("{}: {} single files, the whole library has {} nuclides",
+                            item.library, len(files), item.nuclides)  # fmt: skip
+            found[item.library] = folder
+            continue
         if not path.is_file():
             log.warning(
-                "{} is missing: download it from {} and save it as {}",
-                item.library, item.page, path,
+                "{} is missing: download it from {} and save it as {} (or single files in {}/)",
+                item.library, item.page, path, folder,
             )  # fmt: skip
             continue
         if item.sha256:
@@ -122,7 +132,11 @@ def available_archives(raw_dir: Path, lock: LockFile) -> dict[str, Path]:
 
 
 def archive_texts(path: Path) -> Iterator[str]:
-    """Text of every ENDF-6 file in a zip or tar archive, also inside nested zip files."""
+    """Text of every ENDF-6 file in a zip or tar archive, or in a folder of single files."""
+    if path.is_dir():
+        for file in sorted(p for p in path.iterdir() if p.is_file()):
+            yield from _endf_text(file.read_bytes())
+        return
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as archive:
             for info in archive.infolist():

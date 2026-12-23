@@ -81,3 +81,19 @@ def test_reduced_curve():
     assert at.loc[7.9, "gamma_n_mb"] == 0 and at.loc[19.0, "mt5_mb"] == pytest.approx(500)
     assert row["mt5"] and not row["mt4"] and row["origin"] == "MT5 x yield"
     assert np.allclose(np.diff(curve["energy_mev"]), 0.1)
+
+
+def test_single_files_in_a_folder_replace_the_archive(tmp_path):
+    folder = tmp_path / "libraries" / "endfb-viii.1-gammas"
+    folder.mkdir(parents=True)
+    text = "x" * 66 + "1451" + " 1  451    1\n"
+    with zipfile.ZipFile(folder / "g_one.zip", "w") as z:
+        z.writestr("one.endf", text)
+    (folder / "g_two.endf").write_text(text)
+    lock = LockFile(tmp_path / "lock.json")
+    found = lib.available_archives(tmp_path, lock)
+    assert found == {"ENDF/B-VIII.1": folder}
+    assert list(lib.archive_texts(folder)) == [text, text]
+    (folder / "g_two.endf").write_text("changed")
+    with pytest.raises(ChecksumMismatchError):
+        lib.available_archives(tmp_path, lock)

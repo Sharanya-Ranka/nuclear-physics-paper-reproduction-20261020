@@ -19,8 +19,8 @@ Sources:~\cite{kawano2020,berman1975}.
 \begin{issue}{4}{Differences between laboratories are treated as noise}{moderate}{solved}
 \paperdoes One mean squared error over all points. The paper says that this down-weights inconsistent data.
 \whywrong Least squares gives large deviations more influence, not less. Differences between laboratories are common factors of whole data sets, and with equal weights the laboratory that published most points wins.
-\ourfix Student-$t$ errors with the reported uncertainties, one scale factor per data set (attached to the model, not to the data), and a limit on the weight of very dense tables.\claim{lab-discrepancy}\claim{dagostini-bias}
-Sources:~\cite{kawano2020,dagostini1994,ball2010}.
+\ourfix Student-$t$ errors with the reported uncertainties, one scale factor per data set (attached to the model, not to the data), and a limit on the weight of very dense tables.\claim{lab-discrepancy}\claim{neutron-sorting}\claim{dagostini-bias}\claim{robust-t}
+Sources:~\cite{kawano2020,varlamov2012,dagostini1994,ball2010,lange1989}.
 \end{issue}
 \begin{issue}{5}{Only the non-positive values are removed}{moderate}{solved}
 \paperdoes Values of zero or below are deleted before fitting.
@@ -123,7 +123,8 @@ Sources:~\cite{lakshminarayanan2017,lei2018,field2007}.
 \begin{issue}{22}{Predictions far from the data are presented as physical}{major}{solved}
 \paperdoes Rb-94, I-137, Cm-247 and others are called plausible and consistent.
 \whywrong Boosted trees are constant outside the range of their training data. They return a mixture of curves of other nuclei.
-\ourfix The trees learn only a correction to the physics baseline. Each prediction carries its distance to the measured nuclei and a warning when this is large.
+\ourfix The trees learn only a correction to the physics baseline. Each prediction carries its distance to the measured nuclei and a warning when this is large.\claim{applicability}
+Sources:~\cite{meyer2021}.
 \end{issue}
 \subsection{Evaluated libraries}
 \begin{issue}{23}{The lumped cross section MT=5 is presented as \gn{}}{moderate}{solved}
