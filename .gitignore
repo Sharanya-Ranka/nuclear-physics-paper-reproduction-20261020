@@ -13,3 +13,9 @@ logs/
 /data/**
 !/data/sources.lock.json
 /results/
+/docs/*
+!/docs/llm_plan.md
+!/docs/comparison/
+/docs/comparison/**
+!/docs/comparison/**/
+!/docs/comparison/**/*.tex
