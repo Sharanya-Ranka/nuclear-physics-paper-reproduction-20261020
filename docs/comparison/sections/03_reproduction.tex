@@ -33,6 +33,41 @@ it hardly matters: the median fit error of all isotopes changes from \val{fit-er
         \val{peak-Rb-94-paper}~mb and we get \val{peak-Rb-94-held-out}~mb with the same method.
 \end{itemize}
 
+\subsection{Is the result stable if everything is run again?}
+
+We repeated the complete reproduction on other computers, without a graphics card and with the work
+divided into parts. \textbf{The conclusions stay the same:} \val{again-checks-same} of the
+\val{n-checks} checks get the same verdict, and Sc-45 moves from moderate to close. The median fit
+error is \val{again-fit-github}~mb (before: \val{again-fit-stored}~mb), and the error of
+the trees on the measured points of the 15 test isotopes \val{again-test-github}~mb (before: \val{again-test-stored}~mb).
+
+\textbf{Single curves are less stable.} The largest change of a curve is typically
+\val{again-curve-median}\,\% of its peak, but for \val{again-curve-large} of \val{again-curves}
+isotopes it is more than 10\,\%. There are three reasons.
+
+\begin{itemize}
+  \item \textbf{Contradicting data.} For Am-241 the paper's selection mixes the total cross section,
+        about 200~mb, with the part that leads to one isomer, below 0.1~mb at the same energies. The
+        network cannot follow both. It jumps between them, and where it jumps is chance
+        (\cref{fig:repeats}). In
+        \val{again-refits} further fits the curve moved by \val{again-Am-241}\,\% of the peak; for
+        Y-89 it was \val{again-Y-89}\,\%. The corrected version uses total cross sections only.
+  \item \textbf{Few data at the edge.} The tail of U-238 above the last points is hardly fixed by
+        anything. Its curve moved by \val{again-U-238}\,\%.
+  \item \textbf{A fixed last step.} Training stops after 4,000 steps, whatever the loss is doing. For
+        Xe-129 the last step of the repeated run fell on a short rise of the loss, to
+        \val{again-loss-Xe-129} times its usual value. In our main run the same happened to Te-130
+        (\val{again-loss-Te-130} times).
+\end{itemize}
+
+\begin{figure}[htb]
+\centering
+\docfigure{repeats}{0.95\textwidth}
+\caption{The paper's network, fitted six times to the same points. The fits agree for Y-89,
+where total cross sections are in the great majority. For Am-241, 8 of the 30 points are partial
+cross sections close to zero, and the curve drops to them inside the peak.}\label{fig:repeats}
+\end{figure}
+
 {\small
 \input{generated/verdicts}
 }

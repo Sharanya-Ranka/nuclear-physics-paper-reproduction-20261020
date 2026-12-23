@@ -56,7 +56,7 @@ and reproducible inputs, and **measures how close it comes to the paper**, figur
 | fits with RMSE < 50 mb / R² > 0.95 | 96 % / 53 % | "majority" / "majority" |
 | GBDT split (isotopes) | 118 / 15 / 15 | 80 / 10 / 10 % |
 | GBDT validation RMSE (vs PINN curves) | 17.5 mb | ≈ 13.8 mb (Fig. 9) |
-| verification verdicts | 26 close, 9 moderate, 4 different | – |
+| verification verdicts | 25 close, 10 moderate, 5 different | – |
 
 ### 1.4 The pipeline at a glance
 
@@ -658,7 +658,8 @@ itself, in three forms:
 4. **E<sub>0</sub> is outlier-sensitive** by design (the largest data point), because that is
    what reproduces the paper.
 5. **`--only` never touches the GBDT inputs.** It writes to `pinn-subset/`.
-6. **GPU and CPU fits differ slightly** (median 0.8 %), and so do GPU and CPU XGBoost trees
+6. **GPU and CPU fits differ**: typically by 1.5 % of the peak at the worst point of a curve, but by
+   more than 10 % for 11 of 148 isotopes (README, FAQ). So do GPU and CPU XGBoost trees
    (validation RMSE 23.7 vs 23.0 mb on one split). Pin the device if you need bit-exact
    comparisons.
 7. **Validation metrics are noisy.** Two random 15-isotope validation sets give 17.5 and
@@ -667,26 +668,20 @@ itself, in three forms:
    legend boxes), re-check the `check_*.png` overlays.
 9. **Some EXFOR areas are not fetched.** Only areas G, K, L and M are; Ti-50, Sr-84 and
    Pt-194 (in the paper's Fig. 8) have no (γ,n) table there.
-10. **Evaluated libraries are not downloaded.** The library curves in Figs. 12–16 are not
-    reproduced.
+10. **Three evaluated libraries must be downloaded by hand** (README, "Evaluated libraries").
+    They are used for comparison only.
 
 ---
 
 ## 13. Next steps
 
-- **When the authors answer:** each answer maps to one setting in `config/` (the appendix of
-  the letter lists them). Re-run `pinn`, `gbdt` and `verify`, and compare the verdict counts.
-- **Seeds and splits:** report GBDT metrics as mean ± spread over several splits and seeds
-  (grouped cross-validation) instead of one split.
-- **Data structure:** evaluate the GBDT against EXFOR points of held-out *elements*.
-- **Physics fixes** from the critique, as a separate profile or model variant:
-  - two-component (S)MLO prior in MeV;
-  - χ² with per-data-set normalisation;
-  - training targets only where the data reach;
-  - E ≥ S<sub>n</sub> only for the GBDT;
-  - a probabilistic GBDT for real uncertainties.
-- **Optionally:** add the evaluated libraries (TENDL-2023, ENDF/B-VIII.1, JENDL-5) to the
-  prediction figures, for a complete visual match.
+The physics fixes, tests on held-out elements, many random splits and the evaluated libraries, once
+listed here, are done: see "The corrected version" and "Results" in [README.md](README.md). Still open:
+
+- **If the authors answer:** each answer maps to one setting in `config/`. Re-run `pinn`, `gbdt` and
+  `verify`, and compare the verdict counts.
+- **Physics that the corrected version leaves out:** proton emission and fission. They matter most for
+  light nuclei and actinides.
 
 ---
 
