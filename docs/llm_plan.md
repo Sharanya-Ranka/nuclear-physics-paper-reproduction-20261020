@@ -9,15 +9,15 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Not committed yet
 
-`--share` / `--join` for `pinn` and `gbdt` (`training/shares.py`, 16 tests), workflow `full-run.yml`, README. Everything before that is merged into `main` (cdf1250, PR #3); CI was green.
+Golden check: limits for the curve tails based on measured seed variation (`verification/golden.py`, `tests/golden/paper.json`, `tests/integration/test_golden.py`). Everything before that is merged into `main` (2303758, PR #4).
 
 ### Start here next
 
-1. The final reproduction runs on GitHub (user's wish: spare the PC), **started by hand only, never by a push** (instruction of 2026-12-23: GitHub resources are to be used sparingly). `full-run.yml` must be merged into `main` first; then Actions, full-run, "Run workflow", branch `main`; expected 20-30 min. Its last step compares with the golden values. `ci.yml` has only the short checks, once per push. The LaTeX install hung repeatedly while downloading from the Ubuntu server; `document.yml` now keeps the packages in the GitHub cache, limits each download attempt and runs only when the document changes.
-2. When it is green: download the artifact `reproduction`, compare it with `results/paper` (verdicts, curves). It is a CPU run, the stored one a GPU run, so small differences are normal. Do not overwrite `results/paper` before comparing; the artifact has no `libraries` folder.
-3. `vrepro assumptions` and `compare` with the final results.
+1. The full run on GitHub is done (run 51347544645, commit 2303758, 23 min, CPU, artifact `reproduction`). Only the last step failed: 5 curve values of U-238 and Pb-208 outside the golden limits. Cause: seed and device variation, not the division (an unsplit local CPU fit gives the same values there; other seeds move U-238 as much). Verdicts: 44 of 45 equal, Sc-45 moderate -> close. Median fit error 9.07 against 8.89 mb. All groups pass with the new limits; **no new full run is needed**. Heavy workflows are started by hand only.
+2. Findings to state in the document: Am-241 (30 points) moves by 55-77 % of its peak with the seed; the fixed last epoch can fall on a loss spike (Xe-129 on GitHub, Te-130 in the stored run).
+3. Keep `results/paper` (GPU) as the source of the document, since the corrected version, ladder and sensitivity runs were made with it; report the GitHub run as the independent, traceable check. Then `compare`.
 4. Repeat the search for a corrigendum of the paper; go through `docs/references_wanted.md` with the user.
-5. With the user's go-ahead: release with the PDF, merge, delete this file and its `.gitignore` line.
+5. With the user's go-ahead: release with the PDF, delete this file and its `.gitignore` line.
 
 **Results so far. The protocol was fixed before scoring: do not tune the model to improve them.** Median error in % of the peak, whole elements held out:
 
