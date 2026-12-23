@@ -13,7 +13,7 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Start here next
 
-1. The final reproduction runs on GitHub (user's wish: spare the PC), **started by hand only, never by a push** (instruction of 2026-12-23: GitHub resources are to be used sparingly). `full-run.yml` must be merged into `main` first; then Actions, full-run, "Run workflow", branch `main`; expected 20-30 min. Its last step compares with the golden values. `ci.yml` has only the short checks, once per push.
+1. The final reproduction runs on GitHub (user's wish: spare the PC), **started by hand only, never by a push** (instruction of 2026-12-23: GitHub resources are to be used sparingly). `full-run.yml` must be merged into `main` first; then Actions, full-run, "Run workflow", branch `main`; expected 20-30 min. Its last step compares with the golden values. `ci.yml` has only the short checks, once per push. The LaTeX install hung repeatedly while downloading from the Ubuntu server; `document.yml` now keeps the packages in the GitHub cache, limits each download attempt and runs only when the document changes.
 2. When it is green: download the artifact `reproduction`, compare it with `results/paper` (verdicts, curves). It is a CPU run, the stored one a GPU run, so small differences are normal. Do not overwrite `results/paper` before comparing; the artifact has no `libraries` folder.
 3. `vrepro assumptions` and `compare` with the final results.
 4. Repeat the search for a corrigendum of the paper; go through `docs/references_wanted.md` with the user.
