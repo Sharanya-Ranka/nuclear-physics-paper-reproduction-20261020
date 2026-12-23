@@ -1,0 +1,28 @@
+\section{Summary}
+
+Errors below are medians over isotopes, in \% of the height of the cross-section peak, for
+measured points the model has not seen.
+
+\begin{enumerate}
+  \item \textbf{The paper can mostly be reproduced.} Of \val{n-checks} checks, \val{n-close} are
+        close, \val{n-moderate} moderately different and \val{n-different} different. The
+        yttrium predictions are the largest unexplained difference.
+  \item \textbf{Its reported accuracy depends on one lucky split.} With other random splits of
+        the same isotopes the validation error is \val{split-low} to \val{split-high}~mb. The paper
+        reports \val{paper-validation}~mb.
+  \item \textbf{The corrected version predicts unmeasured elements better:}
+        \val{corr-element-corrected}\,\% error against \val{paper-element-corrected}\,\% for the
+        paper's method. A physics formula without any training on these data already reaches
+        \val{phys-element-corrected}\,\%.
+  \item \textbf{The neural network does not help this prediction.} Trees trained directly on the
+        measured points reach \val{direct-element-corrected}\,\%. The network is useful for drawing
+        a curve through the data of a measured isotope.
+  \item \textbf{The gain comes from the physics baseline,} first in
+        the network and then in the trees. Cleaner data and better statistics are right in
+        principle, but do not lower this error by themselves.
+  \item \textbf{Actinides, light nuclei and very neutron-rich nuclei stay unreliable} in every
+        version. For $A\ge 220$ the corrected version is no better than the paper's
+        (\val{mass-corr-220-250}\,\% against \val{mass-paper-220-250}\,\%).
+  \item \textbf{Evaluated libraries disagree less than the paper says.} Most of the difference in
+        its Fig.~1 comes from comparing entries with different contents.
+\end{enumerate}

@@ -1,0 +1,134 @@
+\section{Results of the second stage}
+
+\subsection{Predicting isotopes without data}
+
+All models predict the same measured points of \val{n-element-corrected} isotopes, and none of
+them has seen any isotope of the element in question (\cref{fig:scores}).
+
+\begin{figure}[htb]
+\centering
+\docfigure{model_scores}{\textwidth}
+\caption{Median error over isotopes with 95\,\% interval. The intervals of two models may overlap
+although one is reliably better, because the comparison in the text is made isotope by isotope.}
+\label{fig:scores}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{@{}lrll@{}}
+\toprule
+Rival of the corrected version & Its error & Corrected minus rival & Corrected better? \\
+\midrule
+Paper's second stage & \val{paper-element-corrected} & \val{vs-paper-element-corrected} (\val{vs-paper-element-corrected-range}) & \val{vs-paper-element-corrected-shown} \\
+Trees on measured points & \val{direct-element-corrected} & \val{vs-direct-element-corrected} (\val{vs-direct-element-corrected-range}) & \val{vs-direct-element-corrected-shown} \\
+Nearest measured isotope & \val{nearest-element-corrected} & \val{vs-nearest-element-corrected} (\val{vs-nearest-element-corrected-range}) & \val{vs-nearest-element-corrected-shown} \\
+Physics baseline & \val{phys-element-corrected} & \val{vs-phys-element-corrected} (\val{vs-phys-element-corrected-range}) & \val{vs-phys-element-corrected-shown} \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small Median over isotopes, in \% of the peak. Error of the corrected version:
+\val{corr-element-corrected}.}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{The corrected version predicts better than the paper's.} This also holds on the
+        paper's own choice of data: \val{vs-paper-element-paper} points
+        (\val{vs-paper-element-paper-range}).
+  \item \textbf{The neural network is not needed for prediction.} Trees trained directly on
+        the measured points do at least as well. The first stage is useful for a smooth curve of a
+        measured isotope, not for unmeasured ones.
+  \item \textbf{Relative errors do not improve on the paper.} The main score is dominated by the
+        peak. The logarithmic error, which gives the flanks the same weight, is \val{ln-corr} for the
+        corrected version and \val{ln-paper} for the paper. Direct trees reach \val{ln-direct},
+        which is reliably better than both stages together (difference \val{ln-vs-direct}, interval
+        \val{ln-vs-direct-range}).
+\end{itemize}
+
+\subsection{Where it works and where it does not}
+
+\begin{table}[htb]
+\centering
+\input{generated/mass_regions}
+\caption{Median error in \% of the peak by mass number, whole elements held out. Direct: trees on
+measured points. Nearest: curve of the nearest measured isotope.}
+\label{tab:mass}
+\end{table}
+
+The gain comes from nuclei with $70\le A<120$ and $170\le A<220$ (\cref{tab:mass}). Light nuclei
+and actinides are predicted poorly by every model. In both groups, processes that the baseline
+leaves out compete with neutron emission: protons in light nuclei, fission in actinides.
+
+\textbf{What the trees use.} Shuffling the photon energy among the held-out points raises the error
+by \val{importance energy} percentage points, the separation energies by
+\val{importance separation energies}, $Z$ and $N$ by \val{importance Z and N} and the deformation
+by \val{importance deformation}. These numbers describe the model, not the physics.
+
+\subsection{Which correction makes the difference?}
+
+We changed the paper's method into the corrected one step by step (\cref{fig:ladder}), again with
+whole elements held out:
+
+\begin{center}\small
+\begin{tabular}{@{}lp{0.52\textwidth}rl@{}}
+\toprule
+Step & What changes & Error & Change (95\,\% interval) \\
+\midrule
+Paper & & \val{step paper} & \\
++ data & measured totals only, $30\le A\le250$, negative values kept & \val{step + data} & \val{change + data} (\val{change + data range}) \\
++ physics & network multiplies the physics baseline & \val{step + physics} & \val{change + physics} (\val{change + physics range}) \\
++ likelihood & robust errors, uncertainties, scale per data set & \val{step + likelihood} & \val{change + likelihood} (\val{change + likelihood range}) \\
++ targets & trees learn only where data exist & \val{step + targets} & \val{change + targets} (\val{change + targets range}) \\
++ features & nine features; trees learn $\ln(\sigma/\sigma_{\mathrm{phys}})$ & \val{step + features} & \val{change + features} (\val{change + features range}) \\
++ tuning & settings chosen inside the training isotopes & \val{step + tuning} & \val{change + tuning} (\val{change + tuning range}) \\
++ averaging & mean of 20 models: the corrected version & \val{step corrected} & \val{change corrected} (\val{change corrected range}) \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small Error: median over isotopes, \% of the peak. Change: median of the differences isotope by
+isotope, so it need not equal the difference of the two medians.}
+\end{center}
+
+\begin{figure}[htb]
+\centering
+\docfigure{ladder}{0.8\textwidth}
+\caption{Error after each step from the paper's method to the corrected version, with 95\,\%
+intervals.}
+\label{fig:ladder}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Two steps bring the gain, and both use the physics baseline:} first in the
+        network, then as the reference for the trees, together with fewer features.
+  \item \textbf{Cleaner data, better statistics and restricted targets do not reduce the error by
+        themselves.} In this order each of the three steps even raises it. They were made because
+        the paper's choices are wrong in principle, not because they improve the score. We have
+        not found out why the error rises.
+  \item \textbf{In the finished version no single correction is indispensable.} We also took each
+        one back alone. The interval of the change then includes zero every time:
+        \val{change - data} (\val{change - data range}) for the data,
+        \val{change - likelihood} (\val{change - likelihood range}) for the likelihood,
+        \val{change - first stage} (\val{change - first stage range}) for the first stage,
+        \val{change - targets} (\val{change - targets range}) for the targets,
+        \val{change - nine features} (\val{change - nine features range}) for the nine features and
+        \val{change - physics as target} (\val{change - physics as target range}) for the baseline
+        as reference of the trees.
+  \item \textbf{For the logarithmic error two of them do matter.} It rises by
+        \val{ln-change - data} (\val{ln-change - data range}) with the paper's data, and by
+        \val{ln-change - targets} (\val{ln-change - targets range}) with targets outside the
+        measured range.
+\end{itemize}
+
+\subsection{Are the uncertainty bands honest?}
+
+\begin{figure}[htb]
+\centering
+\docfigure{coverage}{0.75\textwidth}
+\caption{Share of held-out measured points inside the bands of the corrected version.}
+\label{fig:coverage}
+\end{figure}
+
+The 68\,\% band contains \val{cover-68-element}\,\% of the measured points of held-out elements,
+which is about right. The 95\,\% band contains \val{cover-95-element}\,\%: it is safe, but wider
+than necessary (\cref{fig:coverage}). The paper's band shows only how much its model changes
+between random splits; it makes no statement about the distance to a measurement.

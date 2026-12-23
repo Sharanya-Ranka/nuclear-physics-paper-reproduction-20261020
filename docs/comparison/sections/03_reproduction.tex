@@ -1,0 +1,38 @@
+\section{How well the paper can be reproduced}
+
+We compared \val{n-checks} numbers and curves with the paper: \val{n-close} are close,
+\val{n-moderate} differ moderately and \val{n-different} are different. \Cref{tab:verdicts} at the
+end of this section lists all of them.
+
+\textbf{The first stage is reproduced.} All fitted curves shown in the paper agree with ours, and
+so do the final losses. Our fits are somewhat closer to the data than the paper's.
+
+\textbf{The learning rate in the paper may be a misprint.} The text gives 0.001. With this value
+our loss for V-51 settles after about 100 steps, but in the paper's Fig.~5 it takes about 1,150.
+A rate of 0.00005 to 0.0001 needs 580 to 1,580 steps and ends at the paper's loss. For the results
+it hardly matters: the median fit error of all isotopes changes from \val{fit-error baseline}~mb to
+\val{fit-error lr_1e-4} and \val{fit-error lr_5e-5}~mb. We therefore kept the stated value.
+
+\textbf{The second stage is reproduced for most isotopes, but not for all.} Three points matter.
+
+\begin{itemize}
+  \item \textbf{The validation error depends on luck.} The paper splits its isotopes once and
+        reports \val{paper-validation}~mb. We repeated the split \val{split-n} times with
+        different random numbers. The error was \val{split-low} to \val{split-high}~mb (5 to
+        95\,\% of the splits), with a median of \val{split-median}~mb. It was as low as the
+        paper's in \val{split-as-good} of \val{split-n} splits. One split therefore says little
+        about how good the model is.
+  \item \textbf{Yttrium does not agree.} The paper's curve for Y-89 peaks at
+        \val{peak-Y-89-paper}~mb, close to the measurements. If we leave Y-89 out of the training,
+        as a prediction requires, ours reaches \val{peak-Y-89-held-out}~mb. If we train on Y-89, it
+        reaches \val{peak-Y-89-main}~mb and follows the paper's curve to
+        \val{off-Y-89-main}\,\% of the peak. This would fit if Y-89 had been in the paper's
+        training data, but it does not prove it: for Pb-208 the held-out curve is the closer
+        one (\val{off-Pb-208-held-out}\,\% against \val{off-Pb-208-main}\,\%).
+  \item \textbf{Nuclei far from the data are arbitrary.} For Rb-94 the paper has a peak of
+        \val{peak-Rb-94-paper}~mb and we get \val{peak-Rb-94-held-out}~mb with the same method.
+\end{itemize}
+
+{\small
+\input{generated/verdicts}
+}

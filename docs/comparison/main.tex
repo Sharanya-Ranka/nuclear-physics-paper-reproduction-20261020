@@ -1,0 +1,28 @@
+% Comparison of the published model, its reproduction and a corrected version.
+% Build: latexmk -pdf main.tex   (or: uv run vrepro compare)
+\documentclass[11pt,a4paper]{article}
+\input{preamble}
+\input{generated/numbers}
+
+\title{Predicting photoneutron cross sections with a PINN and boosted trees:\\
+the published model, its reproduction and a corrected version}
+\author{Danish Mohammad \and Sharanya Ranka \and Faraaz Shaikh}
+\date{\today}
+
+\begin{document}
+\maketitle
+\input{sections/00_guide}
+\tableofcontents
+\input{sections/01_summary}
+\input{sections/02_method}
+\input{sections/03_reproduction}
+\input{sections/04_corrections}
+\input{sections/05_corrected_method}
+\input{sections/06_first_stage}
+\input{sections/07_second_stage}
+\input{sections/07b_shown}
+\input{sections/08_libraries}
+\input{sections/09_limits}
+\input{sections/10_assumptions}
+\input{generated/references}
+\end{document}

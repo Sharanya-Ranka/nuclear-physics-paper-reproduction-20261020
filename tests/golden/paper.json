@@ -1,0 +1,62 @@
+{
+  "data": {
+    "raw_points": 38092,
+    "kept_points": 35374,
+    "kept_datasets": 621,
+    "nonpositive_points": 1019,
+    "qualified_isotopes": 148,
+    "nuclides_with_features": 8587,
+    "reason: A outside [6, 250]": 255,
+    "reason: SF8 not a cross section vs energy": 915,
+    "reason: energy outside (0, 30] MeV": 1202,
+    "reason: excluded by hand (DECISIONS.md)": 1,
+    "reason: kept": 35374,
+    "reason: missing value or unit not a cross section": 325,
+    "reason: no photon energy (end-point or none)": 20,
+    "points Ni-60": 425,
+    "points V-51": 318,
+    "points Y-89": 485,
+    "points Pb-208": 1257,
+    "points U-238": 397
+  },
+  "pinn": {
+    "median_rmse_mb": 8.892307409012929,
+    "median_r2": 0.9538211192286723,
+    "share_rmse_below_50mb": 0.9594594594594594
+  },
+  "pinn_curves": {
+    "Ni-60 @ 10 MeV": 0.0,
+    "Ni-60 @ 13.5 MeV": 16.5312442779541,
+    "Ni-60 @ 17 MeV": 70.47794342041016,
+    "Ni-60 @ 20 MeV": 49.55084991455078,
+    "Ni-60 @ 25 MeV": 10.975831031799316,
+    "V-51 @ 10 MeV": 0.0,
+    "V-51 @ 13.5 MeV": 9.280116081237793,
+    "V-51 @ 17 MeV": 52.51631546020508,
+    "V-51 @ 20 MeV": 67.65929412841797,
+    "V-51 @ 25 MeV": 8.657350540161133,
+    "Y-89 @ 10 MeV": 0.0,
+    "Y-89 @ 13.5 MeV": 47.60463333129883,
+    "Y-89 @ 17 MeV": 205.64639282226562,
+    "Y-89 @ 20 MeV": 77.42850494384766,
+    "Y-89 @ 25 MeV": 10.973485946655273,
+    "Pb-208 @ 10 MeV": 87.88737487792969,
+    "Pb-208 @ 13.5 MeV": 551.00439453125,
+    "Pb-208 @ 17 MeV": 93.82427978515625,
+    "Pb-208 @ 20 MeV": 48.385169982910156,
+    "Pb-208 @ 25 MeV": 24.17115020751953,
+    "U-238 @ 10 MeV": 244.28675842285156,
+    "U-238 @ 13.5 MeV": 77.40853118896484,
+    "U-238 @ 17 MeV": 19.929868698120117,
+    "U-238 @ 20 MeV": 8.750421524047852,
+    "U-238 @ 25 MeV": 0.0
+  },
+  "gbdt": {
+    "train rmse_mb vs PINN": 3.092974316169541,
+    "train rmse_mb vs EXFOR": 28.49416219622155,
+    "validation rmse_mb vs PINN": 17.463224550236102,
+    "validation rmse_mb vs EXFOR": 20.111304642975817,
+    "test rmse_mb vs PINN": 42.17063053506643,
+    "test rmse_mb vs EXFOR": 40.040761171135244
+  }
+}

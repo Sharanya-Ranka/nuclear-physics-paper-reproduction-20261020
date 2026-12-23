@@ -1,0 +1,295 @@
+# The 24 problems found in the published analysis, and what the corrected version does.
+#   status  fixed      the corrected version solves it
+#           partly     it solves part of it; `fix` says what is left
+#           text       a statement or figure in the paper; nothing to compute
+#   steps   steps of the paper-to-corrected ladder that contain the fix
+#   claims  entries of claims.toml that support `why` or `fix`
+# Text fields are LaTeX.
+
+[[issue]]
+number = 1
+area = "data"
+title = 'Partial cross sections are mixed with totals'
+severity = "major"
+paper = 'Tables that count only transitions to one state of the residual nucleus (\texttt{PAR}, isomers) are fitted together with total \gn{} data, for example L0243 for Pb-208.'
+why = 'A partial cross section is smaller than the total by definition. Least squares then returns a mixture that is neither.'
+fix = 'Total cross sections only.'
+status = "fixed"
+steps = ["data"]
+claims = []
+
+[[issue]]
+number = 2
+area = "data"
+title = 'The sum \gn{} + \gnp{} is used as \gn{} for light nuclei too'
+severity = "moderate"
+paper = 'Tables of $\sigma(\gamma,\mathrm n)+\sigma(\gamma,\mathrm{np})$ are fitted together with \gn{} at all energies.'
+why = 'Above the \gnp{} threshold the two differ, most for light nuclei. In heavy nuclei the Coulomb barrier holds the proton back.'
+fix = 'For $Z<40$ the sums are used only up to $S_{\mathrm{np}}$. Moving the limit to 30 or 50 changes the number of points but no isotope is lost.'
+status = "fixed"
+steps = ["data"]
+claims = ["np-sum", "coulomb-barrier"]
+
+[[issue]]
+number = 3
+area = "data"
+title = 'Evaluations are used as if they were measurements'
+severity = "moderate"
+paper = 'EXFOR tables marked \texttt{EVAL} are part of the data, although the method is described as resting on experiment only.'
+why = 'They are partly model results, and they repeat the measurements they were derived from, which then count twice.'
+fix = 'Evaluated tables are removed. So is entry M0768, which is coded as derived data but describes itself as an evaluation.'
+status = "fixed"
+steps = ["data"]
+claims = []
+
+[[issue]]
+number = 4
+area = "data"
+title = 'Differences between laboratories are treated as noise'
+severity = "moderate"
+paper = 'One mean squared error over all points. The paper says that this down-weights inconsistent data.'
+why = 'Least squares gives large deviations more influence, not less. Differences between laboratories are common factors of whole data sets, and with equal weights the laboratory that published most points wins.'
+fix = 'Student-$t$ errors with the reported uncertainties, one scale factor per data set (attached to the model, not to the data), and a limit on the weight of very dense tables.'
+status = "fixed"
+steps = ["likelihood"]
+claims = ["lab-discrepancy", "neutron-sorting", "dagostini-bias", "robust-t"]
+
+[[issue]]
+number = 5
+area = "data"
+title = 'Only the non-positive values are removed'
+severity = "moderate"
+paper = 'Values of zero or below are deleted before fitting.'
+why = 'Where the true cross section is small, measurements scatter to both sides of it. Deleting one side raises the average.'
+fix = 'They are kept, with their uncertainties. The model, not the data, is positive by construction.'
+status = "fixed"
+steps = ["data", "likelihood"]
+claims = []
+
+[[issue]]
+number = 6
+area = "data"
+title = 'The mass range in the text is not the one used'
+severity = "moderate"
+paper = 'The text says $30\le A\le250$; the figures contain isotopes from Li-6 upwards.'
+why = 'The argument in the text is right: light nuclei have no single collective resonance.'
+fix = '$30\le A\le250$, as the text says.'
+status = "fixed"
+steps = ["data"]
+claims = ["gdr-fragmented-light", "lorentz-validity"]
+
+[[issue]]
+number = 7
+area = "prior"
+title = 'The width of the resonance prior depends on the measured energy range'
+severity = "major"
+paper = 'The width is 0.1 in energy units normalised to the range of the data of each isotope.'
+why = 'The width is a property of the nucleus. Here it would change if somebody measured at one more energy.'
+fix = 'Width from global systematics in $Z$, $A$ and deformation, in MeV. One fixed energy scale for all isotopes.'
+status = "fixed"
+steps = ["physics"]
+claims = ["gdr-systematics"]
+
+[[issue]]
+number = 8
+area = "prior"
+title = 'The prior has the wrong shape'
+severity = "major"
+paper = 'One symmetric Cauchy peak of height 1.'
+why = 'Deformed nuclei have two peaks, and \gn{} is not photoabsorption: above $\Stn$ most of the strength goes to $(\gamma,2\mathrm n)$.'
+fix = 'Photoabsorption with one or two components, multiplied by the probability that exactly one neutron comes out. Proton emission and fission are not modelled; an amplitude per isotope absorbs their average effect.'
+status = "partly"
+steps = ["physics"]
+claims = ["gdr-systematics", "evaporation", "nonstatistical-decay", "smlo-high-energy"]
+
+[[issue]]
+number = 9
+area = "prior"
+title = 'The centre of the prior is the largest single point'
+severity = "moderate"
+paper = '$E_0$ is the energy of the largest measured value.'
+why = 'The maximum of noisy, merged data is decided by the noisiest point or the highest laboratory.'
+fix = 'Centre from global systematics; no measured value of the isotope is used.'
+status = "fixed"
+steps = ["physics"]
+claims = ["gdr-systematics"]
+
+[[issue]]
+number = 10
+area = "prior"
+title = 'Any rise above the peak is penalised'
+severity = "moderate"
+paper = 'A monotonicity term punishes every rise of the curve above $E_0$.'
+why = 'The second peak of a deformed nucleus is such a rise.'
+fix = 'No monotonicity. Deviations from the physics baseline are kept smooth instead; two peaks are possible.'
+status = "fixed"
+steps = ["physics"]
+claims = ["gdr-systematics"]
+
+[[issue]]
+number = 11
+area = "prior"
+title = 'Many training targets of the second stage are not supported by data'
+severity = "major"
+paper = 'All values from 0 to 30 MeV are used, also where the isotope was never measured. The prior acts only at measured energies.'
+why = 'There the network extrapolates freely, and the second stage learns the result as if it were data.'
+fix = 'Targets only inside the measured range of each isotope, weighted by the uncertainty of the fit. The prior acts on the whole range, so that a curve without data returns to the baseline.'
+status = "fixed"
+steps = ["physics", "targets"]
+claims = []
+
+[[issue]]
+number = 12
+area = "prior"
+title = 'Known constraints are not used'
+severity = "minor"
+paper = 'No sum rule; positive values only by cutting off negative ones.'
+why = 'The sum rule fixes the scale of the integrated absorption, and positivity can be built in.'
+fix = 'Positive and zero below threshold by construction; soft upper limit from the sum rule; $\Stn$ enters the baseline.'
+status = "fixed"
+steps = ["physics"]
+claims = ["trk"]
+
+[[issue]]
+number = 13
+area = "fit"
+title = 'Fit quality is measured on the training data'
+severity = "major"
+paper = '$R^2$ and RMSE of Fig. 7 use the fitted points themselves; from these the paper concludes that there is no overfitting.'
+why = 'An error on training data cannot show overfitting.'
+fix = 'Whole data sets are left out, both to choose the settings and to report the quality of the fit.'
+status = "fixed"
+steps = ["likelihood", "physics"]
+claims = ["grouped-cv"]
+
+[[issue]]
+number = 14
+area = "fit"
+title = 'The network is called lightweight'
+severity = "minor"
+paper = 'Five layers of 64 neurons are said to be small enough to avoid overfitting.'
+why = 'They have 16,833 parameters, for a curve with a median of 145 points.'
+fix = 'Two layers of 32 neurons. What limits the curve is the smoothness prior, whose strength is chosen on left-out data.'
+status = "fixed"
+steps = ["physics"]
+claims = []
+
+[[issue]]
+number = 15
+area = "fit"
+title = 'The explanation of $R^2$ for light nuclei is inverted'
+severity = "minor"
+paper = 'Small cross sections are said to increase $R^2$.'
+why = 'With $R^2=1-SS_{\mathrm{res}}/SS_{\mathrm{tot}}$, a small total variance lowers $R^2$ for the same errors.'
+fix = 'We report errors relative to the peak instead of $R^2$.'
+status = "text"
+steps = []
+claims = []
+
+[[issue]]
+number = 16
+area = "fit"
+title = 'Fig. 6 does not show what it is cited for'
+severity = "minor"
+paper = 'It is cited for leakage below threshold in the unconstrained fit.'
+why = 'The curve is exactly zero there. Its rise at high energy lies beyond the last measured point.'
+fix = 'We show both fits without cutting, and mark the measured range.'
+status = "text"
+steps = []
+claims = []
+
+[[issue]]
+number = 17
+area = "evaluation"
+title = 'The second stage is judged against the first, not against experiment'
+severity = "major"
+paper = 'Errors are computed against the curves of the first stage.'
+why = 'This measures how well one model copies another.'
+fix = 'Every score uses measured points of isotopes that the model has not seen.'
+status = "fixed"
+steps = ["targets"]
+claims = []
+
+[[issue]]
+number = 18
+area = "evaluation"
+title = 'One split, few isotopes, settings from another problem'
+severity = "major"
+paper = 'One split with about 15 validation isotopes, used both to stop the training and to report the result. Settings come from an $(\mathrm n,2\mathrm n)$ study.'
+why = 'The sample is the isotopes, not the rows. A score on so few isotopes varies strongly from split to split, and a score on the set that stopped the training is too good.'
+fix = 'Five folds of isotopes, repeated five times, and all isotopes of one element left out in turn. Tuning happens inside the training isotopes.'
+status = "fixed"
+steps = ["tuning"]
+claims = ["grouped-cv", "nested-cv"]
+
+[[issue]]
+number = 19
+area = "evaluation"
+title = 'Zeros below threshold improve the scores'
+severity = "moderate"
+paper = 'All grid points below $\Sn$ are training targets and enter the scores.'
+why = 'They are easy to predict and say nothing about the cross section.'
+fix = 'Only energies above $\Sn$ are learned and scored; below it the cross section is zero by construction.'
+status = "fixed"
+steps = ["targets"]
+claims = []
+
+[[issue]]
+number = 20
+area = "evaluation"
+title = 'Many related features, read as physics through SHAP'
+severity = "moderate"
+paper = '34 features, most of them smooth functions of $Z$ and $A$; their SHAP values are read as mechanisms.'
+why = 'When features depend on each other, Shapley values can be far off, and the share of each is arbitrary.'
+fix = 'Nine features. Importance is measured by shuffling whole groups of features for held-out isotopes, and is read only as what the model uses.'
+status = "fixed"
+steps = ["features"]
+claims = ["shap-dependence"]
+
+[[issue]]
+number = 21
+area = "evaluation"
+title = 'The confidence band is not an uncertainty of the prediction'
+severity = "moderate"
+paper = 'The spread of 100 retrainings is shown as a 99 \% confidence interval.'
+why = 'It leaves out the errors of the data, of the first stage and of the model itself. With 100 runs, its edges are set by single runs.'
+fix = 'Bands of 68 \% and 95 \% from an ensemble over data sets, fits and isotopes, scaled on held-out isotopes. The coverage reached is reported.'
+status = "fixed"
+steps = []
+claims = ["deep-ensembles", "conformal", "cluster-bootstrap"]
+
+[[issue]]
+number = 22
+area = "evaluation"
+title = 'Predictions far from the data are presented as physical'
+severity = "major"
+paper = 'Rb-94, I-137, Cm-247 and others are called plausible and consistent.'
+why = 'Boosted trees are constant outside the range of their training data. They return a mixture of curves of other nuclei.'
+fix = 'The trees learn only a correction to the physics baseline. Each prediction carries its distance to the measured nuclei and a warning when this is large.'
+status = "fixed"
+steps = ["features"]
+claims = ["applicability"]
+
+[[issue]]
+number = 23
+area = "libraries"
+title = 'The lumped cross section MT=5 is presented as \gn{} and compared between libraries'
+severity = "moderate"
+paper = 'Fig. 2 shows the maximum of MT=5 and calls it the \gn{} cross section. Fig. 1 compares MT=5 between libraries and concludes that they disagree widely.'
+why = 'By the definition in the same paper, MT=5 contains all reactions. In practice each library decides what it puts there: TENDL-2023, and ENDF/B-VIII.1 for a few nuclides, list \gn{} separately. Much of the disagreement in Fig. 1 is this difference in filing.'
+fix = 'We compare \gn{}: MT=4 or the sum of MT=50 to 91 where given, otherwise MT=5 times the yield of the residual nucleus. The large differences between ENDF/B-VIII.1 and JENDL-5 then almost disappear (\cref{fig:libraries}).'
+status = "fixed"
+steps = []
+claims = []
+
+[[issue]]
+number = 24
+area = "text"
+title = 'Inconsistent statements'
+severity = "minor"
+paper = 'The unit of the width, the caption of Fig. 7, the version of ENDF/B, and where the settings come from are given in two ways.'
+why = 'Each had to be resolved by an assumption before the paper could be reproduced.'
+fix = 'The assumptions are listed in the appendix.'
+status = "text"
+steps = []
+claims = []
