@@ -296,3 +296,27 @@ of the 114 isotopes are in the published fit.
 | Network, trees and ladder run again with **one** fit to all elements (user's decision, 24 December 2026). The tested element is still in that fit | a fit per element costs hours and belongs to the final project; for the formula alone the effect is 0.04 points, for the network it is not measured |
 | Result: corrected 9.5 → 9.4 %, direct trees 8.8 → 9.0 %, formula 10.8 → 11.3 %, nearest isotope 14.9 → 15.2 %, paper 13.3 % (does not use the formula). No main verdict changes. Paper minus formula, isotope by isotope, all 114: +0.5 points (−0.9 to +1.4), not shown; it was +0.7 (−0.4 to +1.8) before. Undoing single corrections: several verdicts flip, all with intervals ending near zero | the old results are in `results/published-formula/` (not in git) |
 | No microscopic strength (D1M+QRPA) as second opinion | its width and energy shift were adjusted to photoabsorption data (Martini et al., arXiv:1607.08483) |
+
+### Second step: all rivals on the same points (design written on 24 December 2026, before the run)
+
+`vrepro rivals` decides C1, C2 and C4. One element is held out at a time, five seeds, 114 isotopes.
+
+| Decision | Why |
+|---|---|
+| Coefficients of the formula are fitted without the held-out element, for the formula and for all models that use it | the protocol asks for this in C4 |
+| All isotopes of the held-out element are removed from the paper's training data | the earlier evaluation removed only those we test. Eight others of the same elements stayed in (Si-28, Si-29, Fe-56, Zn-68, Pd-110, Sn-112, Sn-114, Sn-122). This was our mistake; it could only favour the paper's method |
+| Matched pair for C2: the same training points, weights, features, tuning and seeds, one model per seed. Only the target differs: the measured value, or the network's value at the same energy | nothing but the network may differ. The network on its own even grid is reported beside it |
+| The networks of the training isotopes are not fitted again per element. Their formula has seen the held-out element | it can only help the network. If C2 holds, it holds in spite of this; if it fails, the networks have to be fitted again |
+| Tuned version of the paper's method: the 12 candidates, tree counts and inner folds of our trees, plus the published settings | same tuning budget. With our candidates alone it could end up worse than untuned |
+| Paper's method with our nine features: published settings, no tuning | shows the effect of the features alone. For ten light isotopes some of the nine values are missing and stay empty |
+| Simple rival 1: one Lorentzian of constant width per nucleus, five global parameters, no deformation, same factor for neutron emission as in the formula, fitted to the mean relative error | first versions without that factor, and with squared errors, scored 20 to 28 %, worse than unfitted published coefficients (9.7 %). They were changed **after seeing those scores**, to make the rival stronger. It is not part of any claim |
+| Simple rival 2: weighted mean of measured / formula over neighbours in Z, N and energy, widths tuned on inner folds | the simplest regression that uses the same information as the trees |
+| Libraries are scored only for isotopes they cover at all measured energies, and compared on those | their authors could use these data, so this is no test on unseen nuclei. A tie is not a win |
+| Shown besides the deciding intervals: resampled isotopes, full mass range, each seed alone, share of points the log score omits | the log score does not exist where a model predicts 0 |
+
+Seen before the run: two complete jobs (As-75, Si-30) and a trial of the first 12 elements with much smaller
+models, both only to test the program and to measure its speed.
+
+Expected: C1 holds or is not shown (close); C2 holds at the peak, less clearly in the log score; C4 holds
+against the paper's method, and is uncertain against the tuned one at the peak. Tuning changes the paper's
+method little, the nine features help it more. The smooth regression comes close to the trees.

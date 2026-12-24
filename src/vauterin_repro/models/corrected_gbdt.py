@@ -55,6 +55,7 @@ def build_targets(
     points: pd.DataFrame,
     nuclides: pd.DataFrame,
     config: CorrectedGbdtConfig,
+    coefficients: SystematicsCoefficients = REFITTED,
 ) -> pd.DataFrame:
     """Training table: one row per isotope and energy inside the measured range.
 
@@ -75,7 +76,8 @@ def build_targets(
         y = np.log(inside.to_numpy() / phys.loc[inside.index].to_numpy()[:, None])
         weight = 1.0 / (y.var(axis=1, ddof=1) + config.target_floor**2)
         part = pd.DataFrame(
-            feature_matrix(inside.index.to_numpy(), rows.loc[(z, a)]), columns=FEATURES
+            feature_matrix(inside.index.to_numpy(), rows.loc[(z, a)], coefficients),
+            columns=FEATURES,
         )
         part.insert(0, "label", label)
         part["y"], part["weight"] = y.mean(axis=1), weight / weight.sum()

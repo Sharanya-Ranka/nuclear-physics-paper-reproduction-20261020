@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass, field
 
+# more parallel fits than this overheat the laptop this project runs on
+MAX_WORKERS = 4
+
 
 @dataclass(frozen=True)
 class CorrectedPinnConfig:
@@ -70,7 +73,7 @@ class CorrectedGbdtConfig:
     levels: tuple[float, ...] = (0.68, 0.95)
     seed: int = 7
     n_jobs: int = 1  # threads per model; folds run in parallel instead
-    workers: int = 8
+    workers: int = MAX_WORKERS
 
 
 @dataclass(frozen=True)

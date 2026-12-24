@@ -9,7 +9,15 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Not committed yet
 
-Everything up to the refitted formula is committed (a19071e). Uncommitted: the new folder layout of 2026-12-24 (`DECISIONS.md`, `explanation.md`, `smlo.md` and `figures/` moved into `docs/`; papers in `docs/sources/<author><year>/`; critique, doubts note and letters in `docs/notes/`) with its references, and this file.
+Everything up to the new folder layout is committed and pushed (10737b5). Uncommitted, all for 6.2: `experiments/rivals.py`, `training/rivals.py`, `tests/unit/test_rivals.py` (new); `cli.py`, `config/corrected.py` (`MAX_WORKERS = 4`), `experiments/independence.py` (12 -> 4 workers), `models/corrected_gbdt.py` (coefficients can be passed), `docs/DECISIONS.md` section 7.
+
+### 6.2: code ready, run not started (2026-12-24)
+
+`vrepro rivals`: 54 elements x 5 seeds = 270 jobs, one saved file each in `results/rivals/folds/` (a restart continues; changed code or inputs are refused, so **do not edit the prediction code while it runs**). 322 tests pass. Measured: about 3 min per job, so 3 to 4 h with 4 workers. Design and predictions: DECISIONS.md section 7, second step. **Waiting for the user: fans up and permission to start.** Launch, as a background task:
+
+`OMP_NUM_THREADS=1 nice -n 10 taskset -c 0,2,4,6 python3 results/rivals/guard.py $PWD/.venv-cuda/bin/vrepro rivals > results/rivals/run.log 2>&1`
+
+Afterwards: `differences.csv` decides C1, C2, C4; cards in `registry/protocol.py`, PDF, README, DECISIONS.md. Found on the way: the old evaluation of the paper's method left eight isotopes of held-out elements in its training data (`nested.paper_predictions`). Say so in the PDF (`mistake` box) and correct or relabel the 13.3 %.
 
 **Snapshot:** all files outside git, as they were before the move, are in the release `snapshot-2026-12-24` (tag on a19071e): encrypted `.7z` (the user has the password), JENDL-5, checksums, and a description with restore steps. Checked on 2026-12-24: checksums on GitHub equal the local ones. Afterwards 1,142 files without further use were deleted (saved folds and source copy of the rerun, `*-quick`, `pinn-subset`, LaTeX by-products, 10 unused images, two old letter versions); all are in the snapshot or in a19071e.
 
@@ -29,7 +37,7 @@ One fit to all elements (user's decision on 6.1). The computer shut down at abou
 ### Start here next
 
 1. All sources are read; no corrigendum exists (2026-12-23). The next paper (Al Khouri 2026) confirms D2 and D4, not D3 (evaluated tables; kept because the first paper's figures show them). No result changed.
-2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. Decided and done: one refit with all elements, labelled as such; the version per element is specified at the end of this file for the final project. **Next: 6.2.** (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
+2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. Decided and done: one refit with all elements, labelled as such; the version per element is specified at the end of this file for the final project. **Next: 6.2, code ready, see above.** (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
 3. No release from this repository is planned any more.
 4. Deleting this file and its `.gitignore` line now waits for the end of Part II, and for the record of AI use (9.2). The user may delete the git backup folder next to the repository.
 

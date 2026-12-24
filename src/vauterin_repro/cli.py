@@ -15,6 +15,7 @@ Commands (each reads only what earlier commands wrote):
     compare      numbers, figures and PDF of the comparison document (needs all of the above)
     sensitivity  seed and split spread, and the effect of changing each assumption alone
     independence  refit the physics formula without each tested element (after correct)
+    rivals       published method, simple rivals and libraries on the same points (after correct)
 """
 
 import argparse
@@ -40,6 +41,7 @@ COMMANDS = (
     "assumptions",
     "sensitivity",
     "independence",
+    "rivals",
     "libraries",
     "correct",
     "ablate",
@@ -189,6 +191,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             from vauterin_repro.experiments import independence
 
             independence.run(cfg)
+        if args.command == "rivals":
+            from vauterin_repro.experiments import rivals
+
+            rivals.run(cfg)
         if args.command == "assumptions":
             print(pipeline.assumptions(cfg))
         if args.command in {"fetch", "all"}:

@@ -23,7 +23,7 @@ import pandas as pd
 from loguru import logger as log
 
 from vauterin_repro.config.app_config import AppConfig
-from vauterin_repro.config.corrected import CorrectedConfig, CorrectedGbdtConfig
+from vauterin_repro.config.corrected import MAX_WORKERS, CorrectedConfig, CorrectedGbdtConfig
 from vauterin_repro.evaluation import protocol
 from vauterin_repro.evaluation.decisions import combine, decide, element_interval
 from vauterin_repro.models import corrected_gbdt as cg
@@ -35,7 +35,6 @@ from vauterin_repro.sources.ripl import read_resonances
 from vauterin_repro.training import nested
 
 FORMULAS = ("published", "all", "left out")
-WORKERS = 12
 ALLOWED_CHANGE = 0.005  # of the peak; from the protocol's text
 METRICS = {"peak": "relative_rmse", "log": "ln_rms"}
 KEPT = ["label", "a", "energy_mev", "sigma_mb", "error_mb", "weight", "peak_mb"]
@@ -258,7 +257,7 @@ def run(cfg: AppConfig, repeats: int | None = None) -> None:
         for i, held in enumerate(folds)
     ]
     with ProcessPoolExecutor(
-        WORKERS, mp_context=get_context("spawn"),
+        MAX_WORKERS, mp_context=get_context("spawn"),
         initializer=_start_worker, initargs=(inputs,),
     ) as pool:  # fmt: skip
         parts = []
