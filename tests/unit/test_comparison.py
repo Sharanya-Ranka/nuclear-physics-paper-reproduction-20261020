@@ -6,6 +6,7 @@ import pytest
 
 from vauterin_repro import comparison as c
 from vauterin_repro.experiments import repeats
+from vauterin_repro.figures import compare as figures
 
 
 def frame(rows, columns):
@@ -125,3 +126,28 @@ def test_step_numbers_keep_the_two_metrics_apart():
 
 def test_a_difference_that_rounds_to_zero_has_no_sign():
     assert [c._signed(x) for x in (-0.0002, 0.0003, -0.017)] == ["$0.0$", "$0.0$", "$-1.7$"]
+
+
+LEAD = {"z": 82, "a": 208, "beta2": 0.0, "s_n": 7.368, "s_2n": 14.11}
+
+
+def test_example_in_the_text_agrees_with_a_calculation_by_hand():
+    points = pd.DataFrame({"label": ["Pb-208", "Pb-208", "Pb-207", "Bi-209"]})
+    runs = frame([("baseline", 10.0), ("baseline", 30.0)], "variant validation_rmse_mb")
+    n = c.example_numbers(points, pd.DataFrame([LEAD]), runs)
+    # T = sqrt(8.632 / 20.8) = 0.644; x = 1.89 / T = 2.934; F = 1 - 3.934 exp(-2.934) = 0.791
+    assert (n["ex-temperature"], n["ex-second"], n["ex-p1n"]) == ("0.64", "0.79", "0.31")
+    assert (n["ex-trk"], n["n-elements"], n["n-points"]) == ("2,980", "2", "4")
+    assert (n["split-min"], n["split-max"]) == ("10.0", "30.0")
+
+
+def test_explaining_figures_are_drawn(tmp_path):
+    points = frame([(82, 208, "Pb-208", "x", e, 100.0 + e) for e in range(8, 24)],
+                   "z a label dataset_id energy_mev sigma_mb")  # fmt: skip
+    nuclides = pd.DataFrame([LEAD])
+    written = [
+        figures.anatomy("Pb-208", points, nuclides.iloc[0], tmp_path / "a.pdf"),
+        figures.baseline_parts(("Pb-208", "Pb-208"), points, nuclides, tmp_path / "b.pdf"),
+        figures.split_errors(pd.Series([14.0, 22.0]), 13.8, tmp_path / "c.pdf"),
+    ]
+    assert all(p.stat().st_size > 1000 for p in written)

@@ -77,8 +77,8 @@ afterwards to improve these numbers.
 
 ### Where to read more
 
-- **Comparison document** (26 pages): source in `docs/comparison/`, PDF from `vrepro compare`. The PDF
-  is not in git.
+- **Comparison document** (85 pages): explains the whole project from the beginning, with exercises. Source
+  in `docs/comparison/`, PDF from `vrepro compare`. The PDF is not in git.
 - **[DECISIONS.md](DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
   from the original reproduction (this repository before commit `8ceea1d`).
 - **[explanation.md](explanation.md)**: a reader's guide to the reproduction (paper → code map,
@@ -299,6 +299,11 @@ nuclear-physics-paper-reproduction-20261020/
 │   └── followup_2026_exfor.csv  EXFOR tables named in the authors' next paper
 ├── figures/                     figures of earlier notes, with their scripts
 ├── docs/comparison/             LaTeX source of the comparison document
+│   ├── main.tex                 order of the chapters
+│   ├── style/reportstyle.sty    all styling: colours, fonts, boxes
+│   ├── frontmatter/, chapters/  the text, one file per chapter
+│   ├── templates/chapter.tex    starting point for a new chapter, with every box
+│   └── generated/               numbers, tables, references: written by the program
 ├── .github/workflows/           ci, document, full-run
 ├── data/                        (git-ignored except the *.lock.json files)
 │   ├── sources.lock.json, libraries.lock.json    SHA-256 of the downloaded files

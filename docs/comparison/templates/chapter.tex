@@ -1,0 +1,73 @@
+% Copy to chapters/NN-short-name.tex and add an \input line in main.tex. Delete what you don't need.
+% Results come from the program: \val{name}, \docfigure{name}{width} or \input{generated/...}. Never type them.
+\chapter{TITLE}\label{ch:KEY}
+\begin{goals}
+\begin{itemize}
+  \item WHAT THE READER CAN DO AFTERWARDS
+\end{itemize}
+\end{goals}
+
+\begin{bigpicture}
+WHERE THIS STEP FITS, AND WHAT DEPENDS ON IT.
+\end{bigpicture}
+
+\section{SECTION}
+
+\begin{decision}[label=dec:KEY]{QUESTION BEING DECIDED?}
+\begin{optionstable}
+\option{OPTION A}{FOR}{AGAINST}
+\option{OPTION B}{FOR}{AGAINST}
+\end{optionstable}
+\chosen{WHICH.}
+\reason{WHY, FROM OUR RESULTS OR A CITED SOURCE.}
+\revisit{WHAT WOULD CHANGE OUR MIND.}
+\end{decision}
+
+% Fill in everything above \outcome BEFORE the run, and don't edit it afterwards.
+\begin{experiment}[label=exp:KEY]{X1}{TITLE}
+\question{}
+\change{EXACTLY ONE THING.}
+\prediction{WITH A NUMBER, SO THAT IT CAN BE WRONG.}
+\decisionrule{}
+\setup{ISOTOPES, SPLITS, SEEDS.}
+\outcome{RESULT WITH ITS INTERVAL.\measured}
+\verdict{\pending}{}   % \matched, \partly, \mismatched or, if nothing was predicted, \unpredicted
+\end{experiment}
+
+% Required after \partly or \mismatched:
+\begin{diagnosis}
+WHAT WE SUSPECTED, WHAT WE CHECKED, WHAT IT SHOWED, WHAT IS STILL UNKNOWN.
+\end{diagnosis}
+
+\begin{mistake}[label=mis:KEY]{M0}{OUR OWN MISTAKE}
+\symptom{}\cause{}\fix{}\caughtby{}
+\blindtest{WHAT WOULD HAVE FOUND IT WITHOUT KNOWING IT.}
+\end{mistake}
+
+% Also available: keypoint, example, intuition, misconception (with \correction), definition, theorem.
+
+\begin{discover}
+THE STEPS THE READER COULD HAVE TAKEN ALONE.
+\end{discover}
+
+\begin{takeaway}
+THE LESSON, WITHOUT ANY REFERENCE TO NUCLEAR PHYSICS.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item
+\end{enumerate}
+\end{summarybox}
+
+% At the very end: at least one of each kind. Each needs \begin{answer}{KEY} in D-answers.tex, in the same order.
+\subsection*{Exercises}
+\begin{exercise}{Check}{KEY-A}
+IS THE LESSON UNDERSTOOD?
+\end{exercise}
+\begin{exercise}{Apply}{KEY-B}
+USE IT IN A NEW SITUATION, PREFERABLY OUTSIDE THIS PROJECT.
+\end{exercise}
+\begin{exercise}{What if}{KEY-C}
+WHAT WOULD YOU CONCLUDE IF THE RESULT HAD BEEN DIFFERENT?
+\end{exercise}

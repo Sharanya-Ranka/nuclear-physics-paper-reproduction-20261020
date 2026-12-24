@@ -46,6 +46,7 @@ def test_only_text_sources_of_the_document_are_tracked():
         return run.returncode == 0
 
     assert not ignored("docs/comparison/main.tex")
-    assert not ignored("docs/comparison/sections/any.tex")
+    assert not ignored("docs/comparison/chapters/any.tex")
+    assert not ignored("docs/comparison/style/reportstyle.sty")
     for path in ("docs/comparison/main.pdf", "docs/comparison/main.aux", "docs/letter.tex"):
         assert ignored(path), path

@@ -1,5 +1,5 @@
 % generated from registry/issues.toml: edit that file, not this one
-\subsection{Data}
+\section{Data}
 \begin{issue}{1}{Partial cross sections are mixed with totals}{major}{solved}
 \paperdoes Tables that count only transitions to one state of the residual nucleus (\texttt{PAR}, isomers) are fitted together with total \gn{} data, for example L0243 for Pb-208.
 \whywrong A partial cross section is smaller than the total by definition. Least squares then returns a mixture that is neither.
@@ -33,7 +33,7 @@ Sources:~\cite{kawano2020,varlamov2012,dagostini1994,ball2010,lange1989}.
 \ourfix $30\le A\le250$, as the text says.\claim{gdr-fragmented-light}\claim{lorentz-validity}
 Sources:~\cite{berman1975,plujko2018}.
 \end{issue}
-\subsection{Physics of the first stage}
+\section{Physics of the first stage}
 \begin{issue}{7}{The width of the resonance prior depends on the measured energy range}{major}{solved}
 \paperdoes The width is 0.1 in energy units normalised to the range of the data of each isotope.
 \whywrong The width is a property of the nucleus. Here it would change if somebody measured at one more energy.
@@ -69,7 +69,7 @@ Sources:~\cite{plujko2018,danos1958,okamoto1958}.
 \ourfix Positive and zero below threshold by construction; soft upper limit from the sum rule; $\Stn$ enters the baseline.\claim{trk}
 Sources:~\cite{berman1975,plujko2018}.
 \end{issue}
-\subsection{Training and quality of the first stage}
+\section{Training and quality of the first stage}
 \begin{issue}{13}{Fit quality is measured on the training data}{major}{solved}
 \paperdoes $R^2$ and RMSE of Fig. 7 use the fitted points themselves; from these the paper concludes that there is no overfitting.
 \whywrong An error on training data cannot show overfitting.
@@ -91,7 +91,7 @@ Sources:~\cite{roberts2017}.
 \whywrong The curve is exactly zero there. Its rise at high energy lies beyond the last measured point.
 \ourfix We show both fits without cutting, and mark the measured range.
 \end{issue}
-\subsection{Second stage and evaluation}
+\section{Second stage and evaluation}
 \begin{issue}{17}{The second stage is judged against the first, not against experiment}{major}{solved}
 \paperdoes Errors are computed against the curves of the first stage.
 \whywrong This measures how well one model copies another.
@@ -126,14 +126,14 @@ Sources:~\cite{lakshminarayanan2017,lei2018,field2007}.
 \ourfix The trees learn only a correction to the physics baseline. Each prediction carries its distance to the measured nuclei and a warning when this is large.\claim{applicability}
 Sources:~\cite{meyer2021}.
 \end{issue}
-\subsection{Evaluated libraries}
+\section{Evaluated libraries}
 \begin{issue}{23}{The lumped cross section MT=5 is presented as \gn{} and compared between libraries}{moderate}{solved}
 \paperdoes Fig. 2 shows the maximum of MT=5 and calls it the \gn{} cross section. Fig. 1 compares MT=5 between libraries and concludes that they disagree widely.
 \whywrong By the definition in the same paper, MT=5 contains all reactions. In practice each library decides what it puts there: TENDL-2023, and ENDF/B-VIII.1 for a few nuclides, list \gn{} separately. Much of the disagreement in Fig. 1 is this difference in filing. The authors' next paper describes the correct procedure itself.
 \ourfix We compare \gn{}: MT=4 or the sum of MT=50 to 91 where given, otherwise MT=5 times the yield of the residual nucleus. The large differences between ENDF/B-VIII.1 and JENDL-5 then almost disappear (\cref{fig:libraries}).\claim{mt5-lumped}
 Sources:~\cite{alkhouri2026}.
 \end{issue}
-\subsection{Text}
+\section{Text}
 \begin{issue}{24}{Inconsistent statements}{minor}{statement only}
 \paperdoes The unit of the width, the caption of Fig. 7, the version of ENDF/B, and where the settings come from are given in two ways.
 \whywrong Each had to be resolved by an assumption before the paper could be reproduced.

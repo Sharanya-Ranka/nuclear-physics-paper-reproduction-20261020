@@ -1,0 +1,75 @@
+\chapter{What remains open}\label{ch:open}
+\begin{goals}
+\begin{itemize}
+  \item Name the limits of a result before somebody else does.
+  \item Tell limits that more work could remove from limits that need new measurements.
+\end{itemize}
+\end{goals}
+
+\section{Limits of the corrected version}\label{sec:open}
+\begin{table}[H]\centering\small
+\caption{Known limits, and what it would take to remove them.}\label{tab:limits}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.20\linewidth} Y Y@{}}
+\toprule
+\tableheadrow\tablehead{Limit} & \tablehead{What it means} & \tablehead{What would help}\\\midrule
+Protons and fission & Not in the formula. For actinides, and light nuclei with $N\approx Z$, everything rests on the fitted factor or on the trees & A formula with these channels, or a reaction code \\
+Which data are right & A scale per data set repairs only part of a disagreement about how many neutrons came out & Physical tests of the data \\
+Neutron-proton pairs & Photons can also be absorbed by such a pair. This dominates from about 40~MeV\claim{quasideuteron-range}~\cite{chadwick1991}, above our range, but adds a little below & An extra term in the formula \\
+Reported errors & Taken as they are. Missing ones are filled with the typical value of the same kind of experiment & A review of the original publications \\
+The paper's code & Not public. The reproduction rests on the assumptions in \cref{app:assumptions} & An answer from the authors \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The second row deserves a closer look. Livermore and Saclay sorted their events differently into one and two neutrons. Their results for single reactions differ by up to 60\,\%, in opposite
+directions\claim{neutron-sorting}~\cite{varlamov2012}. The total number of neutrons may agree while \gn{} and \gnn{} are both wrong. Tests that can reveal this exist: the share of each reaction has physical upper limits, and some published data exceed them\claim{sorting-criteria}~\cite{varlamov2012}.
+We have not applied these tests.
+
+\begin{keypoint}
+Our truth is not perfect. If two laboratories disagree by 20\,\%, no model can agree with both. Part of every error in this report belongs to the measurements, and we have not measured yet how large that part is.
+\end{keypoint}
+
+\section{Corrections to our own earlier notes}
+Before this report we wrote notes on the paper. Three statements in them were wrong.
+
+\begin{mistake}[label=mis:quantile]{M4}{A probability for the wrong event}
+\symptom{None. The conclusion was right, and nobody recomputed the number.}
+\cause{We asked how likely it is that the smallest of 100 runs lies \emph{above} the true 0.5\,\% point, and wrote 0.39. That is the chance that it lies \emph{below}.}
+\fix{$0.995^{100}=0.61$. The conclusion stays: the edges of a 99\,\% band from 100 runs are unreliable.}
+\caughtby{Nothing automatic. A note is not a program. The scores in this report are therefore written by the program.}
+\blindtest{Say the event in words, then think of an extreme case. With a single run, the chance to be above is clearly 0.995, not 0.005.}
+\end{mistake}
+
+\begin{mistake}[label=mis:shares]{M5}{Shares that didn't add up}
+\symptom{The shares of the training targets below the threshold, inside the measured range and beyond it didn't sum to 100\,\%.}
+\cause{Two of the three values, 14.9 and 55.5\,\%, were wrong. How they arose was not recorded.}
+\fix{30.8\,\% below the threshold, 54.2\,\% inside the measured range, 15.0\,\% extrapolated.}
+\caughtby{Nothing automatic. The shares were computed again as one complete division of all targets.}
+\blindtest{Add up whatever should be complete.}
+\end{mistake}
+
+The third: we had quoted the average ratio between Saclay and Livermore as both 8\,\% and 10\,\%. The source gives 1.07, with values from 0.76 to 1.34 for single nuclei\claim{lab-discrepancy}~\cite{kawano2020}.
+
+\begin{takeaway}
+Keep a public list of your own mistakes. It costs a little pride. It gives readers a reason to believe the rest.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The formula lacks protons and fission; this limits it to medium and heavy nuclei below the actinides.
+  \item Contradicting measurements put a floor under every error.
+  \item We found five mistakes of our own that are worth learning from.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{quantile}
+With how many runs is the chance that the smallest lies above the 0.5\,\% point only 5\,\%?
+\end{exercise}
+\begin{exercise}{Apply}{limits-own}
+Take a project of your own and fill in \cref{tab:limits} for it. Which rows could only be fixed by collecting new data?
+\end{exercise}
+\begin{exercise}{What if}{perfectdata}
+Suppose somebody proved that all Livermore values are right and all Saclay values are wrong. Which parts of this project would have to be repeated?
+\end{exercise}

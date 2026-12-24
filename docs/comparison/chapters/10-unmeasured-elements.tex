@@ -1,0 +1,134 @@
+\chapter{Predicting unmeasured elements}\label{ch:results}
+\begin{goals}
+\begin{itemize}
+  \item State the main result with its limits.
+  \item Explain how a model can win on one score and not on the other.
+  \item Notice when a comparison doesn't test what its name says.
+\end{itemize}
+\end{goals}
+
+\section{The main comparison}
+All models predict the same measured points of \val{n-element-corrected} isotopes. None has seen any isotope of the element in question.
+
+\begin{experiment}[label=exp:main]{T1}{Five models, whole elements left out}
+\question{Does the corrected version predict unmeasured elements better than the paper's method, and better than simple rivals?}
+\change{The model. Isotopes, points and scores are the same for all.}
+\prediction{Not recorded.}
+\decisionrule{Fixed before the first score: the median of paired differences, shown if its 95\,\% interval excludes zero.}
+\setup{\val{n-element-corrected} isotopes; each of the \val{n-elements} elements left out in turn; settings chosen inside the training part.}
+\outcome{Corrected version \val{corr-element-corrected}\,\%, paper \val{paper-element-corrected}\,\%, formula \val{phys-element-corrected}\,\%, direct trees
+\val{direct-element-corrected}\,\%, nearest isotope \val{nearest-element-corrected}\,\%.\measured}
+\verdict{\unpredicted}{Better than the paper, the formula and the nearest isotope. No difference shown to direct trees.}
+\end{experiment}
+
+\begin{figure}[htb]\centering
+\docfigure{model_scores}{\linewidth}
+\caption{Median error over isotopes with 95\,\% interval. Two intervals may overlap although one model is reliably better, because \cref{tab:rivalscores} compares isotope by isotope.}\label{fig:scores}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption[The corrected version against its rivals.]{The corrected version (\val{corr-element-corrected}\,\%) against its rivals, in \% of the peak. Negative differences favour the corrected version.}\label{tab:rivalscores}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lclc@{}}
+\toprule
+\tableheadrow\tablehead{Rival} & \tablehead{Its error} & \tablehead{Corrected minus rival (95\,\% interval)} & \tablehead{Better?} \\\midrule
+Paper's second stage & \val{paper-element-corrected} & \val{vs-paper-element-corrected} (\val{vs-paper-element-corrected-range}) & \val{vs-paper-element-corrected-shown} \\
+Formula & \val{phys-element-corrected} & \val{vs-phys-element-corrected} (\val{vs-phys-element-corrected-range}) & \val{vs-phys-element-corrected-shown} \\
+Nearest measured isotope & \val{nearest-element-corrected} & \val{vs-nearest-element-corrected} (\val{vs-nearest-element-corrected-range}) & \val{vs-nearest-element-corrected-shown} \\
+Direct trees & \val{direct-element-corrected} & \val{vs-direct-element-corrected} (\val{vs-direct-element-corrected-range}) & \val{vs-direct-element-corrected-shown} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Is the corrected version only better because we also chose the test points? The paper's own selection of data gives the same answer: \val{vs-paper-element-paper} points
+(\val{vs-paper-element-paper-range}).
+
+\begin{keypoint}
+A formula that has learned nothing from these data has a lower median error at the peak than the published method: \val{phys-element-corrected}\,\% against
+\val{paper-element-corrected}\,\%. The formula should be the reference in any comparison of this kind.
+\end{keypoint}
+
+\section{The second score tells another story}
+On the logarithmic score, where the flanks count as much as the peak, the order changes.
+
+\begin{table}[H]\centering\small
+\caption{Median logarithmic error (root mean square of $\ln(\hat\sigma/\sigma)$), whole elements left out.}\label{tab:logscores}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\tableheadrow\tablehead{Model} & \tablehead{Error} & \tablehead{Corrected minus this model (95\,\% interval)}\\\midrule
+Direct trees & \val{ln-direct} & \val{ln-vs-direct} (\val{ln-vs-direct-range})\\
+Corrected version & \val{ln-corr} & \\
+Paper & \val{ln-paper} & \val{ln-vs-paper} (\val{ln-vs-paper-range})\\
+Nearest isotope & \val{ln-nearest} & \val{ln-vs-nearest} (\val{ln-vs-nearest-range})\\
+Formula & \val{ln-phys} & \val{ln-vs-phys} (\val{ln-vs-phys-range})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Here the corrected version is \emph{not} shown to be better than the paper, and direct trees are reliably better than the corrected version. The formula, good at the peak, comes last. Its tails are its weak part.
+
+So ``which model is best?'' depends on what the prediction is for. Someone who needs the total number of neutrons cares about the peak. Someone who needs reactions near the threshold cares about the
+flanks.
+
+\section{Is the neural network needed?}\label{sec:network}
+Direct trees skip the first stage altogether. They learn from the measured points and do at least as well. It is natural to conclude that the network adds nothing for unmeasured nuclei. That was our conclusion too, at
+first.
+
+\begin{diagnosis}[title={Why this comparison is not clean}]
+When we wrote down exactly what would \emph{prove} the statement, we listed every difference between the two models. There are three, not one:
+\begin{itemize}
+  \item the network, which is what we wanted to test;
+  \item the target of the trees, which has another form;
+  \item the averaging: the corrected version is the mean of 20 models, the direct trees are a single one.
+\end{itemize}
+A gain from the network could be cancelled by a loss from another difference. The existing runs can't tell. What we may say is: \emph{no gain has been seen}. A matched comparison, with the network as the only difference, has not been run
+yet.
+\end{diagnosis}
+
+The network keeps its use for the other task, a smooth curve through the data of a measured isotope (\cref{ch:curves}).
+
+\begin{discover}
+Take any result of the form ``A is as good as B, so X is not needed''. Write two columns with everything A and B consist of. Every row in which they differ is a possible explanation, and X is only one of
+them.
+\end{discover}
+
+\section{Where it works and where it doesn't}
+\begin{table}[H]\centering\small
+\caption[Median error by mass number.]{Median error in \% of the peak by mass number, whole elements left out.}\label{tab:mass}
+\rowcolors{2}{white}{IcyBlue!25}
+\input{generated/mass_regions}
+\end{table}
+
+The gain over the paper comes from nuclei with $70\le A<120$ and $170\le A<220$ (\cref{tab:mass}). Light nuclei and actinides are predicted poorly by every model. In both groups something competes with neutron emission
+that the formula leaves out: protons in light nuclei, fission in actinides.
+
+\section{What do the trees use?}
+To see what a model relies on, shuffle one kind of input among the hidden points and watch the error grow. Shuffling the photon energy raises it by \val{importance energy} points, the separation energies by \val{importance separation energies}, $Z$ and $N$ by
+\val{importance Z and N}, and the deformation by \val{importance deformation}.\measured
+
+This describes the \emph{model}, not nature. Deformation matters in nuclear physics; but the formula has already used it, so little is left for the trees.
+
+\begin{takeaway}
+Report the score you chose beforehand, and then the one that disagrees with it. The disagreement usually teaches more than the ranking.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item At the peak, the corrected version beats the paper, the formula and the nearest isotope.
+  \item On relative errors it doesn't beat the paper, and direct trees are best.
+  \item Whether the network helps has not been tested cleanly.
+  \item Below $A=70$ and above $A=220$, no model is good.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{overlap}
+In \cref{fig:scores} the intervals of the corrected version and the formula overlap. Yet \cref{tab:rivalscores} says ``better''. How can both be right?
+\end{exercise}
+\begin{exercise}{Apply}{fertiliser}
+Field A got a new fertiliser, more water and better seeds. It grew as much as field B. Somebody concludes that the fertiliser is useless. What is wrong, and which experiment would settle it?
+\end{exercise}
+\begin{exercise}{What if}{nearestwins}
+Suppose the nearest measured isotope had been the best model when \emph{single isotopes} are left out, and the worst when \emph{whole elements} are left out. What would that tell you?
+\end{exercise}

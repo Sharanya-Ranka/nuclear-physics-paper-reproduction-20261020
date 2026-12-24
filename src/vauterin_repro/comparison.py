@@ -7,6 +7,7 @@ No result is typed into the text. ``numbers.tex`` defines one name per value
 import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 from loguru import logger as log
@@ -16,6 +17,13 @@ from vauterin_repro.document import HEADER, write_static
 from vauterin_repro.evaluation import protocol
 from vauterin_repro.experiments import repeats
 from vauterin_repro.figures import compare as figures, libraries as library_figs
+from vauterin_repro.physics.baseline import baseline_inputs
+from vauterin_repro.physics.branching import (
+    evaporation_integral,
+    one_neutron_probability,
+    temperature,
+)
+from vauterin_repro.physics.gdr import mean_gdr_energy, trk_sum_rule
 from vauterin_repro.pipeline import _read, library_curves
 from vauterin_repro.registry.assumptions import tex_escape
 from vauterin_repro.training import ladder, nested
@@ -198,13 +206,45 @@ def shown_numbers(peaks: pd.DataFrame) -> dict[str, str]:
     return out
 
 
+def scored_points(folder: Path) -> pd.DataFrame:
+    """Points of the isotopes that have enough of them to be scored."""
+    isotopes = _read(folder / "isotopes.csv")
+    points = _read(folder / "exfor_points.parquet")
+    return points[points["label"].isin(isotopes.loc[isotopes["qualifies"], "label"])]
+
+
+def example_numbers(
+    points: pd.DataFrame, nuclides: pd.DataFrame, runs: pd.DataFrame, z: int = 82, a: int = 208
+) -> dict[str, str]:
+    """Size of the data, and the worked example of the physics chapter (Pb-208 at 16 MeV)."""
+    n = nuclides.set_index(["z", "a"]).loc[(z, a)]
+    energy, labels = 16.0, points["label"]
+    temp = float(temperature(energy, n["s_n"], a))
+    split = runs[runs["variant"] == "baseline"]["validation_rmse_mb"]
+    return {
+        "n-points": f"{len(points):,}",
+        "n-elements": str(labels.str.split("-").str[0].nunique()),
+        "median-points": f"{labels.value_counts().median():.0f}",
+        "ex-sn": f"{n['s_n']:.2f}",
+        "ex-s2n": f"{n['s_2n']:.2f}",
+        "ex-trk": f"{trk_sum_rule(z, a):,.0f}",
+        "ex-energy": f"{mean_gdr_energy(z, a):.1f}",
+        "ex-temperature": f"{temp:.2f}",
+        "ex-second": f"{float(evaporation_integral((energy - n['s_2n']) / temp)):.2f}",
+        "ex-p1n": f"{float(one_neutron_probability(energy, n['s_n'], n['s_2n'], a)):.2f}",
+        "split-min": f"{split.min():.1f}",
+        "split-max": f"{split.max():.1f}",
+    }
+
+
 def mass_table(numbers: dict[str, str]) -> str:
     """Median error per mass region, one column per model."""
     regions = sorted((k.removeprefix("mass-n-") for k in numbers if k.startswith("mass-n-")),
                      key=lambda r: int(r.split("-")[0]))  # fmt: skip
     keys = list(MODEL_KEYS.values())
     lines = [HEADER + r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule",
-             r"$A$ & Isotopes & Corrected & Paper & Direct & Nearest & Baseline \\ \midrule"]  # fmt: skip
+             r"\tableheadrow " + " & ".join(rf"\tablehead{{{h}}}" for h in ("$A$", "Isotopes", "Corrected",
+             "Paper", "Direct", "Nearest", "Formula")) + r" \\ \midrule"]  # fmt: skip
     for region in regions:
         cells = [numbers.get(f"mass-{k}-{region}", "") for k in keys]
         name = region.replace("-", "--")
@@ -221,12 +261,17 @@ def numbers_tex(numbers: dict[str, str]) -> str:
 def verdict_table(summary: pd.DataFrame) -> str:
     """All checks of the reproduction as a long table."""
     names = {"close": "close", "moderate": "moderate", "different": r"\textbf{different}"}
+    head = (
+        r"\toprule\tableheadrow \tablehead{Check} & \tablehead{Paper} & \tablehead{Reproduction} & "
+        r"\tablehead{Agreement} \\ \midrule "
+    )
     lines = [
-        HEADER + r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}"
-        r">{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}l@{}}",
+        HEADER + r"\rowcolors{2}{white}{IcyBlue!25}",
+        r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}"
+        r">{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}l@{}}",
         r"\caption{All checks of the reproduction.}\label{tab:verdicts}\\",
-        r"\toprule Check & Paper & Reproduction & Agreement \\ \midrule \endfirsthead",
-        r"\toprule Check & Paper & Reproduction & Agreement \\ \midrule \endhead",
+        head + r"\endfirsthead",
+        head + r"\endhead",
         r"\bottomrule \endfoot",
     ]
     for row in summary[summary["verdict"].isin(VERDICTS)].itertuples():
@@ -261,9 +306,12 @@ def _paper_curve(reference: Path, label: str) -> pd.DataFrame:
     return pd.DataFrame({"label": [], "energy_mev": [], "sigma_mb": []})
 
 
-def _draw(cfg: AppConfig, results: Path, tables: dict[str, pd.DataFrame], out: Path) -> None:
+def _draw(cfg: AppConfig, results: Path, tables: dict[str, Any], out: Path) -> None:
     library_figs.difference_figure(
-        _read(results / "paper/libraries/fig01_rmse.csv"), out / "libraries.pdf"
+        _read(results / "paper/libraries/fig01_rmse.csv"),
+        out / "libraries.pdf",
+        style=figures.STYLE,
+        figsize=(6.4, 2.8),
     )
     figures.model_scores(tables["scores"], out / "model_scores.pdf")
     figures.ladder_steps(tables["ladder"], [v.name for v in ladder.ADDED], out / "ladder.pdf")
@@ -283,6 +331,11 @@ def _draw(cfg: AppConfig, results: Path, tables: dict[str, pd.DataFrame], out: P
         measured = _read(Path("data/processed/paper/exfor_points.parquet"))
         figures.repeated_fits(("Y-89", "Am-241"), measured, fits, out / "repeats.pdf")
     points = _read(Path("data/processed/corrected/exfor_points.parquet"))
+    nuclides = baseline_inputs(_read(cfg.data.paths.interim / "nuclide_features.parquet"))
+    lead = nuclides[(nuclides["z"] == 82) & (nuclides["a"] == 208)].iloc[0]
+    figures.anatomy("Pb-208", points, lead, out / "anatomy.pdf")
+    figures.baseline_parts(("Pb-208", "Ta-181"), points, nuclides, out / "baseline.pdf")
+    figures.split_errors(*tables["splits"], out / "splits.pdf")
     libraries = library_curves(cfg.data.paths.interim / "library_curves.parquet")
     near = _read(results / "corrected/gbdt/applicability.csv")
     flagged = set(near.loc[near["flagged"], "label"])
@@ -320,6 +373,8 @@ def run(cfg: AppConfig) -> Path:
     paper_error = float(
         summary.set_index("check").loc["Fig. 9 final validation RMSE (mb)", "paper"]
     )
+    runs = _read(results / "sensitivity/runs.csv")
+    tables["splits"] = (runs[runs["variant"] == "baseline"]["validation_rmse_mb"], paper_error)
     pairs = _read(results / "corrected/gbdt/comparisons.csv")
     numbers = (
         score_numbers(tables["scores"], pairs)
@@ -340,7 +395,12 @@ def run(cfg: AppConfig) -> Path:
             _read(Path("data/processed/paper/exfor_points_with_reasons.parquet")),
             _read(cfg.data.paths.interim / "exfor_reaction_census.parquet"),
         )
-        | reproduction_numbers(summary, _read(results / "sensitivity/runs.csv"), paper_error)
+        | reproduction_numbers(summary, runs, paper_error)
+        | example_numbers(
+            scored_points(Path("data/processed/corrected")),
+            baseline_inputs(_read(cfg.data.paths.interim / "nuclide_features.parquet")),
+            runs,
+        )
     )
     generated = folder / "generated"
     generated.mkdir(parents=True, exist_ok=True)

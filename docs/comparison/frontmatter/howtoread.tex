@@ -1,0 +1,54 @@
+\chapter*{How to read this report}\markboth{How to read this report}{}
+
+This report follows one project: understanding, rebuilding and testing a published model that predicts how often a
+nucleus gives up a neutron when it is hit by a photon. It is written as a teacher would explain it: not only what was
+done, but what else was possible, why one option won, and how we know what we claim.
+
+If you have little time, read the results on the next page, then the \emph{Take-away} boxes and the summary at the end of each
+chapter. To find out whether it stuck, try the exercises before turning to \cref{app:answers}.
+
+You need no nuclear physics to start. Each term is explained where it first appears, and again in
+\cref{ch:glossary}. Some experience with fitting models to data helps.
+
+\subsection*{Three versions, three colours}
+\textcolor{cpaper}{\sffamily\bfseries The paper} is what its authors published~\cite{vauterin2025}.
+\textcolor{crepro}{\sffamily\bfseries The reproduction} is our attempt to do exactly the same.
+\textcolor{ccorr}{\sffamily\bfseries The corrected version} keeps the two stages of the method and changes what we think is
+wrong. The colours are the same in every figure.
+
+\subsection*{Three promises}
+\begin{enumerate}
+  \item \textbf{Scores come from the program.} It writes them into this document, and one that doesn't exist stops the
+    build. Typed by hand are only readings from the paper and a few side results from the project's records.
+  \item \textbf{Rejected options are shown.} A choice only makes sense next to its alternatives.
+  \item \textbf{What went wrong stays in.} That includes our own mistakes, and corrections that didn't help.
+\end{enumerate}
+
+\subsection*{The boxes}
+\begin{table}[H]\centering\small
+\caption{The boxes in this report.}\label{tab:boxes}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.35\linewidth} Y@{}}
+\toprule
+\tableheadrow\tablehead{Box} & \tablehead{What it holds} \\\midrule
+Decision & The options, the choice, and what would change our mind \\
+Experiment & Question, change, prediction, rule; then outcome and verdict \\
+Problem & Something wrong in the published analysis, and what we do instead \\
+Mistake & Something we got wrong ourselves, and how it could have been found \\
+Why it did not match & What we checked when a result surprised us \\
+How you could have found this & The steps you could have taken alone \\
+Take-away & The lesson, stated for any project \\
+Exercise & \emph{Check}: did you understand it? \emph{Apply}: use it somewhere new. \emph{What if}: suppose the result
+had been different \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Verdicts and evidence}
+{\RaggedRight\matched\ \ \partly\ \ \mismatched\ \ \pending\\[3pt]\unpredicted\par}
+
+Most experiments here carry the last one. The rules for judging the models were fixed before the first score, but nobody
+wrote down what outcome to expect. From \cref{ch:prospects} on, this is done first.
+
+Claims carry a label for how we know them: \measured\ we ran it; \inferred\ we worked it out from the figures or
+numbers of the paper; \judgement\ it is our reading of the evidence. Facts from the literature carry a reference.

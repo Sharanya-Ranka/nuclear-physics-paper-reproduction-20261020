@@ -1,0 +1,359 @@
+%% reportstyle.sty: style of the comparison document, a chaptered single-column report.
+%% All styling lives here: chapters define no colours, fonts or boxes of their own.
+%% Needs pdflatex only (no biber, no shell escape). The references are written by the program.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{reportstyle}[2026/12/24 v1.0 long-form report style]
+
+%% ---------------------------------------------------------------- Encoding, fonts, micro-typography
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{lmodern}
+\RequirePackage[final]{microtype}
+\RequirePackage{textcomp}
+\RequirePackage{pifont}            % \ding marks for misconception boxes
+\RequirePackage{ragged2e}       % \RaggedRight with hyphenation for narrow-column lists
+
+%% ---------------------------------------------------------------- Page geometry (single column, long form)
+\RequirePackage[a4paper,top=2.5cm,bottom=2.6cm,left=2.7cm,right=2.7cm,
+                headsep=0.6cm,footskip=1.1cm]{geometry}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em plus 0.1em minus 0.05em}
+\linespread{1.0}
+\emergencystretch=2em
+\tolerance=1200
+\widowpenalty=10000 \clubpenalty=10000
+\raggedbottom
+
+%% ---------------------------------------------------------------- Palette
+\RequirePackage[dvipsnames,table]{xcolor}
+% Base pastels (fills, rules, frames only: contrast with white is 1.4–1.9, unusable for text)
+\definecolor{Thistle}{HTML}{CDB4DB}
+\definecolor{PastelPetal}{HTML}{FFC8DD}
+\definecolor{BabyPink}{HTML}{FFAFCC}
+\definecolor{IcyBlue}{HTML}{BDE0FE}
+\definecolor{SkyBlue}{HTML}{A2D2FF}
+% Derived inks: same hue, lightness lowered to meet WCAG contrast on white
+% (Ink >= 4.5:1 for body-size text; Deep >= 7:1 for headings and titles)
+\definecolor{PlumInk}{HTML}{945EB2}
+\definecolor{PlumDeep}{HTML}{72438C}
+\definecolor{RoseInk}{HTML}{DF2166}
+\definecolor{RoseDeep}{HTML}{A7184C}
+\definecolor{AzureInk}{HTML}{1D76CA}
+\definecolor{AzureDeep}{HTML}{175891}
+% Pastels are fills only; Ink >= 4.5:1 and Deep >= 7:1 on white (computed).
+\definecolor{Mint}{HTML}{BFE8CF}
+\definecolor{Butter}{HTML}{FFE3A3}
+\definecolor{Mist}{HTML}{D5DAE3}
+\definecolor{LeafInk}{HTML}{2C7A4B}
+\definecolor{LeafDeep}{HTML}{1E5A36}
+\definecolor{AmberInk}{HTML}{9A5B00}
+\definecolor{AmberDeep}{HTML}{744400}
+\definecolor{AmberMark}{HTML}{B26B00}   % chart series only
+\definecolor{SlateDeep}{HTML}{3D4657}
+\definecolor{BodyText}{HTML}{1F1F24}
+\definecolor{MutedText}{HTML}{5A5A66}
+\color{BodyText}
+
+%% ---------------------------------------------------------------- Mathematics
+\RequirePackage{amsmath,amssymb,mathtools,bm}
+\RequirePackage{amsthm,thmtools}
+% LaTeX 2026-11-01 added \newcounteralias. thmtools v0.76 (2023) has already shared the counter by then, and
+% asks LaTeX to alias it to itself, which is an error. Skip only that case. Older LaTeX is unaffected.
+% Remove once a newer thmtools works without it.
+\ifdefined\newcounteralias
+  \let\rs@newcounteralias\newcounteralias
+  \renewcommand*{\newcounteralias}[2]{%
+    \edef\rs@aliasnew{#1}\edef\rs@aliasold{#2}%
+    \ifx\rs@aliasnew\rs@aliasold\else\rs@newcounteralias{#1}{#2}\fi}
+\fi
+\allowdisplaybreaks[2]
+% nuclear physics
+\newcommand{\gn}{$(\gamma,\mathrm{n})$}
+\newcommand{\gnp}{$(\gamma,\mathrm{np})$}
+\newcommand{\gnn}{$(\gamma,2\mathrm{n})$}
+\newcommand{\Sn}{S_{\mathrm n}}
+\newcommand{\Stn}{S_{2\mathrm n}}
+\newcommand{\sigphys}{\sigma_{\mathrm{phys}}}
+
+%% ---------------------------------------------------------------- Lists (dense, uniform)
+\RequirePackage{enumitem}
+\setlist{leftmargin=1.5em,itemsep=0.12em,parsep=0.05em,topsep=0.2em}
+\setlist[itemize,1]{label={\color{PlumInk}\small$\blacktriangleright$}}
+\setlist[itemize,2]{label={\color{AzureInk}\scriptsize$\bullet$},leftmargin=1.0em}
+\setlist[itemize,3]{label={\color{MutedText}\scriptsize--},leftmargin=0.9em}
+\setlist[enumerate,1]{label={\color{AzureDeep}\bfseries\arabic*.},leftmargin=1.8em}
+\setlist[enumerate,2]{label={\color{PlumDeep}(\alph*)},leftmargin=1.4em}
+\setlist[description]{font={\color{AzureDeep}\bfseries\sffamily},leftmargin=0.8em,style=nextline}
+
+%% ---------------------------------------------------------------- Headings
+\RequirePackage[explicit]{titlesec}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+\titleformat{\chapter}[display]{\normalfont\sffamily\bfseries\color{AzureDeep}}
+  {\large\mdseries\color{PlumDeep}\chaptertitlename\ \thechapter}
+  {0.25em}{\huge\RaggedRight #1}
+\titleformat{name=\chapter,numberless}[block]{\normalfont\sffamily\bfseries\color{AzureDeep}}
+  {}{0pt}{\huge #1}
+\titleformat{\section}{\normalfont\sffamily\Large\bfseries\color{AzureDeep}}
+  {\thesection}{0.6em}{\RaggedRight #1}
+\titleformat{\subsection}{\normalfont\sffamily\large\bfseries\color{PlumDeep}}
+  {\thesubsection}{0.5em}{\RaggedRight #1}
+\titleformat{\subsubsection}{\normalfont\sffamily\normalsize\bfseries\color{RoseDeep}}
+  {}{0pt}{\RaggedRight #1}
+\titlespacing*{\chapter}{0pt}{-0.6em}{0.9em}
+\titlespacing*{\section}{0pt}{1.2em plus 0.3em}{0.3em}
+\titlespacing*{\subsection}{0pt}{0.9em plus 0.2em}{0.2em}
+\titlespacing*{\subsubsection}{0pt}{0.7em plus 0.2em}{0.1em}
+% Contents: compact, so that it stays on one or two pages as chapters are added.
+\RequirePackage{titletoc}
+\RequirePackage{etoolbox}
+\titlecontents{part}[0pt]{\addvspace{0.7em}\sffamily\bfseries}{}{}{\hfill\contentspage}[\vspace{0.1em}]
+\titlecontents{chapter}[1.6em]{\addvspace{0.3em}\bfseries}{\contentslabel{1.6em}}{\hspace*{-1.6em}}{\hfill\contentspage}
+\titlecontents{section}[3.9em]{\small}{\contentslabel{2.3em}}{\hspace*{-2.3em}}{\titlerule*[0.7em]{.}\contentspage}
+\pretocmd{\tableofcontents}{\begingroup\parskip=0pt\relax}{}{}
+\apptocmd{\tableofcontents}{\endgroup}{}{}
+% Part pages: title and one paragraph, without decoration. Use \reportpart{Title}{One-paragraph description}.
+\newcommand{\reportpart}[2]{%
+  \cleardoublepage\refstepcounter{part}%
+  \addcontentsline{toc}{part}{Part~\thepart\quad #1}%
+  \thispagestyle{empty}\null\vspace{0.28\textheight}%
+  {\centering
+    {\sffamily\Large\color{PlumDeep}Part \thepart\par}\vspace{0.6em}
+    {\sffamily\bfseries\huge\color{AzureDeep}#1\par}\vspace{1.4em}
+    \parbox{0.72\linewidth}{\centering #2}\par}
+  \clearpage}
+% Keep headings with their content: demand room for the heading plus a few lines, else break first.
+\RequirePackage{needspace}
+\RequirePackage{etoolbox}
+\pretocmd{\section}{\needspace{5\baselineskip}}{}{}
+\pretocmd{\subsection}{\needspace{4\baselineskip}}{}{}
+\pretocmd{\subsubsection}{\needspace{3\baselineskip}}{}{}
+
+%% ---------------------------------------------------------------- Header, footer, column rule
+\RequirePackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\notes@shorttitle}{}
+\newcommand{\shorttitle}[1]{\renewcommand{\notes@shorttitle}{#1}}
+\fancyhead[L]{\sffamily\footnotesize\color{MutedText}\nouppercase{\leftmark}}
+\fancyhead[R]{\sffamily\footnotesize\color{AzureDeep}\bfseries\thepage}
+\fancyfoot[L]{\sffamily\scriptsize\color{MutedText}\notes@shorttitle}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter\enspace #1}{}}
+\renewcommand{\headrule}{\color{Thistle}\hrule height 0.6pt\vspace{0pt}}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\headheight}{14pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrule}{}%
+  \fancyfoot[C]{\sffamily\footnotesize\color{AzureDeep}\thepage}}
+
+%% ---------------------------------------------------------------- Floats, figures, tables
+\RequirePackage{graphicx,float,booktabs,tabularx,array,multirow}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18,
+  every axis/.append style={font=\sffamily\footnotesize,axis line style={MutedText},
+    tick style={MutedText},grid style={Thistle!45}},
+  axis lines=left,
+  every axis legend/.append style={draw=none,fill=none,font=\sffamily\footnotesize},
+  cycle list={{AzureInk,thick,mark=*},{RoseInk,thick,mark=square*},
+              {PlumInk,thick,mark=triangle*},{AmberMark,thick,mark=diamond*}}}
+% Colour order validated for colour-blind separation; add no fifth series (use small multiples).
+\RequirePackage[font={small},labelfont={bf,sf,color=PlumDeep},
+                labelsep=period,skip=6pt,justification=justified,singlelinecheck=true]{caption}
+\RequirePackage{subcaption}
+\arrayrulecolor{Thistle}
+\renewcommand{\arraystretch}{1.12}
+\RequirePackage{longtable}
+% Every table outside a decision box is a table environment with \caption and \label{tab:...}, placed with [H].
+\renewcommand{\thetable}{\ifnum\value{chapter}>0 \thechapter.\fi\arabic{table}}
+\newcommand{\tablehead}[1]{\textcolor{AzureDeep}{\sffamily\bfseries #1}}
+\newcommand{\tableheadrow}{\rowcolor{SkyBlue!40}}  % first command of the header row
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% Tables: \rowcolors{2}{white}{IcyBlue!25} before the tabular; header row starts with \tableheadrow.
+% Figure credit line, placed directly after \caption{...}:
+\newcommand{\figsource}[1]{\par\vspace{-1pt}{\scriptsize\color{MutedText}\textit{Source:} #1}}
+
+%% ---------------------------------------------------------------- Boxes
+\RequirePackage[most]{tcolorbox}
+\tcbset{notesbase/.style={enhanced,breakable,arc=2pt,boxrule=0.6pt,
+    left=8pt,right=8pt,top=4pt,bottom=4pt,before skip=7pt plus 2pt,after skip=7pt plus 2pt,
+    fonttitle=\sffamily\bfseries\small,coltitle=BodyText,colupper=BodyText,
+    parbox=false},
+  inlinetitle/.style={attach title to upper={\enspace}},
+  bandtitle/.style={colbacktitle=#1,titlerule=0pt,toptitle=1.5pt,bottomtitle=1.5pt,
+    lefttitle=5pt}}
+% Key point: the single most important statements. Use sparingly (<= ~1 per subsection).
+\newtcolorbox{keypoint}[1][]{notesbase,inlinetitle,colback=PastelPetal!35,colframe=BabyPink,
+  borderline west={2.5pt}{0pt}{RoseInk},title={\textcolor{RoseDeep}{Key point}},#1}
+% Example: short concrete instance.
+\newtcolorbox{example}[1][]{notesbase,inlinetitle,colback=Thistle!22,colframe=Thistle,
+  title={\textcolor{PlumDeep}{Example}},#1}
+% Intuition (only when it carries information the formal statement does not).
+\newtcolorbox{intuition}[1][]{notesbase,inlinetitle,colback=IcyBlue!20,colframe=IcyBlue,
+  title={\textcolor{AzureDeep}{Intuition}},#1}
+% Misconception: wrong belief, then correction.
+\newtcolorbox{misconception}[1][]{notesbase,inlinetitle,colback=PastelPetal!28,colframe=PastelPetal,
+  borderline west={2.5pt}{0pt}{BabyPink},title={\textcolor{RoseDeep}{\ding{55}\ Misconception}},#1}
+\newcommand{\correction}{\par\smallskip\textcolor{AzureDeep}{\sffamily\bfseries\ding{51}\ Correct:}\ }
+%% ================================================================ TEACHING BOXES (new in the report)
+% --- Lists: decisions, experiments, problems and mistakes each get their own list in the front matter
+% They follow each other on one page, and the contents don't list them.
+\newcommand{\listbox@title}[1]{\par\addvspace{1.4em}%
+  {\sffamily\Large\bfseries\color{AzureDeep}#1\par}\nobreak\vspace{0.3em}}
+\newcommand{\listofdecisions}{\listbox@title{List of decisions}{\parskip=0pt\@starttoc{dec}}}
+\newcommand{\listofexperiments}{\listbox@title{List of experiments}{\parskip=0pt\@starttoc{exper}}}
+\newcommand{\listofproblems}{\listbox@title{Problems found in the published analysis}{\parskip=0pt\@starttoc{prob}}}
+\newcommand{\listofmistakes}{\listbox@title{Our own mistakes}{\parskip=0pt\@starttoc{mist}}}
+\newcommand{\listofnumberedtables}{\listbox@title{List of tables}{\parskip=0pt\let\addvspace\@gobble\@starttoc{lot}}}
+\newcommand{\l@boxentry}{\@dottedtocline{1}{0em}{3.2em}}
+
+% --- Learning goals at the start of a chapter
+\newtcolorbox{goals}[1][]{notesbase,colback=IcyBlue!22,colframe=SkyBlue,bandtitle=SkyBlue!55,
+  coltitle=AzureDeep,title={What you should be able to do after this chapter},#1}
+% --- Where this step sits in the whole project
+\newtcolorbox{bigpicture}[1][]{notesbase,colback=Mist!25,colframe=Mist,bandtitle=Mist!70,
+  coltitle=SlateDeep,title={The bigger picture},#1}
+% --- How the reader could have found this alone
+\newtcolorbox{discover}[1][]{notesbase,colback=Butter!22,colframe=Butter,bandtitle=Butter!65,
+  coltitle=AmberDeep,title={How you could have found this yourself},#1}
+% --- The lesson, stated so that it applies outside this project
+\newtcolorbox{takeaway}[1][]{notesbase,colback=Mint!25,colframe=Mint,bandtitle=Mint!75,
+  borderline west={3pt}{0pt}{LeafInk},coltitle=LeafDeep,title={Take-away beyond this project},#1}
+% --- Exercise, with the answer directly below in muted type
+% Use: \begin{exercise}{Check|Apply|What if}{key} ... \end{exercise} in the chapter, and
+% \begin{answer}{key} ... \end{answer} in the appendix. A missing answer breaks the build.
+\newtcolorbox[auto counter,number within=chapter]{exercise}[2]{notesbase,colback=white,colframe=PlumInk!60,
+  bandtitle=Thistle!45,coltitle=PlumDeep,label={ex:#2},before skip=4pt plus 1pt,after skip=4pt plus 1pt,
+  title={Exercise~\thetcbcounter\enspace\normalfont\sffamily #1\hfill\footnotesize Answer: page~\pageref{ans:#2}}}
+\newenvironment{answer}[1]{\par\addvspace{0.7em}\phantomsection\label{ans:#1}%
+  {\sffamily\bfseries\color{PlumDeep}\hyperref[ex:#1]{Exercise~\ref*{ex:#1}}}\enspace\ignorespaces}{\par}
+
+% --- Decision: \begin{decision}[label=dec:key]{Question being decided} ... \end{decision}
+%     Inside: an optionstable, then \chosen{...}, \reason{...}, \revisit{...}
+\newtcolorbox[auto counter,number within=chapter]{decision}[2][]{notesbase,colback=white,colframe=AzureInk,
+  boxrule=0.8pt,bandtitle=AzureDeep,coltitle=white,title={Decision~\thetcbcounter\enspace\normalfont\sffamily #2},
+  phantom={\addcontentsline{dec}{boxentry}{\protect\numberline{\thetcbcounter}#2}},#1}
+\newcommand{\boxfield}[3]{\par\smallskip\textcolor{#1}{\sffamily\bfseries #2}\enspace #3}
+\newcommand{\chosen}[1]{\boxfield{LeafDeep}{\ding{51}\ Chosen.}{#1}}
+\newcommand{\reason}[1]{\boxfield{AzureDeep}{Why.}{#1}}
+\newcommand{\revisit}[1]{\boxfield{AmberDeep}{Revisit if.}{#1}}
+% Options: \begin{optionstable} \option{Name}{For}{Against} ... \end{optionstable}
+\newenvironment{optionstable}{\par\small\tabularx{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.23\linewidth} Y Y@{}}
+  \toprule\tablehead{Option} & \tablehead{For} & \tablehead{Against}\\\midrule}{\bottomrule\endtabularx\par}
+\newcommand{\option}[3]{#1 & #2 & #3\\\addlinespace[3pt]}
+
+% --- Experiment card: \begin{experiment}[label=exp:key]{E3.1}{Title}. Fill the first five fields BEFORE the run.
+\newtcolorbox{experiment}[3][]{notesbase,colback=white,colframe=PlumInk,boxrule=0.8pt,bandtitle=PlumDeep,
+  coltitle=white,title={Experiment #2\enspace\normalfont\sffamily #3},
+  phantom={\addcontentsline{exper}{boxentry}{\protect\numberline{#2}#3}},#1}
+\newcommand{\question}[1]{\boxfield{PlumDeep}{Question.}{#1}}
+\newcommand{\change}[1]{\boxfield{PlumDeep}{One change.}{#1}}
+\newcommand{\prediction}[1]{\boxfield{AzureDeep}{Predicted outcome.}{#1}}
+\newcommand{\alwayssay}[1]{\boxfield{MutedText}{Always stated with it.}{#1}}
+\newcommand{\known}[1]{\boxfield{MutedText}{Known when this was written.}{#1}}
+\newcommand{\decisionrule}[1]{\boxfield{AzureDeep}{Decision rule.}{#1}}
+\newcommand{\setup}[1]{\boxfield{MutedText}{Setup.}{#1}}
+\newcommand{\outcome}[1]{\par\smallskip{\color{Thistle}\hrule}\boxfield{RoseDeep}{Actual outcome.}{#1}}
+% Verdict badges carry an icon and a word, never colour alone
+\newcommand{\verdict@badge}[4]{\tcbox[on line,arc=3pt,boxrule=0.6pt,colback=#1,colframe=#2,left=4pt,right=4pt,
+  top=1.5pt,bottom=1.5pt,boxsep=0pt]{\textcolor{#2}{\sffamily\bfseries\footnotesize #3\ #4}}}
+\newcommand{\matched}{\verdict@badge{Mint!45}{LeafDeep}{\ding{51}}{As predicted}}
+\newcommand{\partly}{\verdict@badge{Butter!50}{AmberDeep}{\ensuremath{\approx}}{Partly as predicted}}
+\newcommand{\mismatched}{\verdict@badge{PastelPetal!50}{RoseDeep}{\ding{55}}{Not as predicted}}
+\newcommand{\pending}{\verdict@badge{Mist!45}{SlateDeep}{\ensuremath{\circ}}{Not run yet}}
+\newcommand{\unpredicted}{\verdict@badge{Mist!45}{SlateDeep}{?}{No prediction recorded}}
+\newcommand{\verdict}[2]{\par\medskip #1\enspace #2}
+% --- Diagnosis: required after every \partly or \mismatched verdict
+\newtcolorbox{diagnosis}[1][]{notesbase,colback=PastelPetal!16,colframe=BabyPink,bandtitle=PastelPetal!70,
+  coltitle=RoseDeep,title={Why it did not match, and how we found out},#1}
+% --- Our own mistake: \begin{mistake}[label=mis:key]{M1}{Title}; fields \symptom \cause \fix \caughtby \blindtest
+\newtcolorbox{mistake}[3][]{notesbase,colback=white,colframe=RoseInk,boxrule=0.8pt,bandtitle=RoseDeep,
+  coltitle=white,title={Mistake #2\enspace\normalfont\sffamily #3},
+  phantom={\addcontentsline{mist}{boxentry}{\protect\numberline{#2}#3}},#1}
+\newcommand{\symptom}[1]{\boxfield{RoseDeep}{Symptom.}{#1}}
+\newcommand{\cause}[1]{\boxfield{RoseDeep}{Cause.}{#1}}
+\newcommand{\fix}[1]{\boxfield{LeafDeep}{Fix.}{#1}}
+\newcommand{\caughtby}[1]{\boxfield{AzureDeep}{What catches it now.}{#1}}
+\newcommand{\blindtest}[1]{\boxfield{AmberDeep}{What would have found it blind.}{#1}}
+% --- Problem of the published analysis, written by the program from registry/issues.toml:
+%     \begin{issue}{number}{title}{severity}{status} \paperdoes \whywrong \ourfix \end{issue}
+\newtcolorbox{issue}[4]{notesbase,colback=white,colframe=AmberInk!70,boxrule=0.7pt,bandtitle=Butter!55,
+  coltitle=AmberDeep,label={prob:#1},title={Problem #1\enspace\normalfont\sffamily #2},
+  after title={\hfill\normalfont\sffamily\footnotesize #3, #4},
+  phantom={\addcontentsline{prob}{boxentry}{\protect\numberline{#1}#2}}}
+\newcommand{\paperdoes}{\par\textcolor{SlateDeep}{\sffamily\bfseries The paper.}\enspace}
+\newcommand{\whywrong}{\par\smallskip\textcolor{AmberDeep}{\sffamily\bfseries Why it is a problem.}\enspace}
+\newcommand{\ourfix}{\par\smallskip\textcolor{LeafDeep}{\sffamily\bfseries\ding{51}\ Corrected version.}\enspace}
+% --- Evidence labels for claims
+\newcommand{\evidence@tag}[2]{\textsuperscript{\textcolor{#1}{\sffamily\scriptsize[#2]}}}
+\newcommand{\measured}{\evidence@tag{LeafInk}{measured}}
+\newcommand{\inferred}{\evidence@tag{AzureInk}{inferred}}
+\newcommand{\judgement}{\evidence@tag{AmberInk}{judgement}}
+
+% Summary block for the final section.
+\newtcolorbox{summarybox}[2][]{notesbase,colback=IcyBlue!25,colframe=SkyBlue,
+  bandtitle=SkyBlue!55,coltitle=AzureDeep,title={#2},before upper=\RaggedRight,#1}
+
+%% ---------------------------------------------------------------- Theorem-like environments (cleveref-aware)
+\declaretheoremstyle[headfont=\sffamily\bfseries\color{AzureDeep},bodyfont=\normalfont,
+  spaceabove=0pt,spacebelow=0pt,headpunct={.},postheadspace=0.5em]{notesdef}
+\declaretheoremstyle[headfont=\sffamily\bfseries\color{PlumDeep},bodyfont=\itshape,
+  spaceabove=0pt,spacebelow=0pt,headpunct={.},postheadspace=0.5em]{notesthm}
+\declaretheorem[style=notesdef,name=Definition,numberwithin=chapter]{definition}
+\declaretheorem[style=notesthm,name=Theorem,sibling=definition]{theorem}
+\tcolorboxenvironment{definition}{notesbase,colback=IcyBlue!30,colframe=SkyBlue}
+\tcolorboxenvironment{theorem}{notesbase,colback=white,colframe=SkyBlue,borderline west={2.5pt}{0pt}{AzureInk}}
+
+\newcommand{\code}[1]{{\urlstyle{tt}\small\nolinkurl{#1}}}   % monospaced and breakable
+\newcommand{\term}[1]{\textbf{\textcolor{PlumDeep}{#1}}}      % first occurrence of a technical term
+
+%% ---------------------------------------------------------------- Results and claims
+% \val{name}: a measured or computed number, written by the program into generated/numbers.tex.
+% An unknown name stops the build. \claim{id} marks a statement of the claims register; prints nothing.
+\newcommand{\val}[1]{\@ifundefined{val@#1}{\errmessage{unknown number: #1}}{\csname val@#1\endcsname}}
+\newcommand{\setval}[2]{\expandafter\gdef\csname val@#1\endcsname{#2}}
+\newcommand{\claim}[1]{}
+% The three versions, in the same colours in every figure (also in figures/compare.py)
+\colorlet{cpaper}{SlateDeep}
+\colorlet{crepro}{AzureInk}
+\colorlet{ccorr}{RoseInk}
+\tikzset{stage/.style={draw,rounded corners=2pt,align=center,font=\sffamily\footnotesize,text width=2.9cm,
+    minimum height=1.6cm,inner sep=3pt},
+  flow/.style={-{Latex[length=2mm]},semithick}}
+% \docfigure{name}{width}: figure drawn by the program; a box where it has not been built
+\newcommand{\docfigure}[2]{\IfFileExists{../../results/comparison/figures/#1.pdf}%
+  {\includegraphics[width=#2]{#1.pdf}}%
+  {\fbox{\parbox[c][3cm][c]{0.8\linewidth}{\centering Figure not built. Run \texttt{vrepro compare}.}}}}
+
+%% ---------------------------------------------------------------- Title page
+\newcommand{\notes@sub}{}\newcommand{\notes@meta}{}
+\newcommand{\reportsubtitle}[1]{\renewcommand{\notes@sub}{#1}}
+\newcommand{\reportmeta}[1]{\renewcommand{\notes@meta}{#1}}
+\renewcommand{\maketitle}{%
+  \begin{titlepage}\centering\null\vspace{0.26\textheight}
+    {\sffamily\bfseries\Huge\color{AzureDeep}\@title\par}
+    \vspace{0.8em}{\sffamily\large\color{PlumDeep}\notes@sub\par}
+    \vspace{2.6em}{\large\color{BodyText}\@author\par}
+    \vspace{0.5em}{\small\color{MutedText}\notes@meta\par}
+  \end{titlepage}}
+
+%% ---------------------------------------------------------------- Bibliography
+% generated/references.tex holds a thebibliography, numbered in the order of first use.
+\AtBeginDocument{\renewcommand{\bibname}{References}}
+\apptocmd{\thebibliography}{\addcontentsline{toc}{chapter}{References}\small}{}{}
+
+%% ---------------------------------------------------------------- References and links (load last)
+\RequirePackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=AzureInk,citecolor=PlumInk,urlcolor=AzureInk,
+  }
+\RequirePackage[capitalise,noabbrev,nameinlink]{cleveref}
+\crefname{definition}{Definition}{Definitions}
+\crefname{theorem}{Theorem}{Theorems}
+\crefname{tcb@cnt@decision}{Decision}{Decisions}
+\crefname{tcb@cnt@exercise}{Exercise}{Exercises}
+\urlstyle{same}
+% Link targets of boxes counted within chapters: include the chapter, or links lead to the wrong box
+\providecommand{\theHtcb@cnt@decision}{}\renewcommand{\theHtcb@cnt@decision}{\theHchapter.\arabic{tcb@cnt@decision}}
+\providecommand{\theHtcb@cnt@exercise}{}\renewcommand{\theHtcb@cnt@exercise}{\theHchapter.\arabic{tcb@cnt@exercise}}
+\providecommand{\theHdefinition}{}\renewcommand{\theHdefinition}{\theHchapter.\arabic{definition}}
+\endinput

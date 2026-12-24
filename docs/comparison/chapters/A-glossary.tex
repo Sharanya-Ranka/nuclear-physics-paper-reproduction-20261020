@@ -1,0 +1,31 @@
+\chapter{Glossary}\label{ch:glossary}
+\begin{description}
+  \item[Ablation] An experiment that adds or removes one part of a method to see what it is worth.
+  \item[Actinides] The elements from actinium ($Z=89$) to lawrencium ($Z=103$), such as uranium. Many can split after absorbing a photon.
+  \item[Bootstrap interval] A range for a result, found by drawing the examples again at random, with repeats, many times.
+  \item[Coverage] The share of new measurements that fall inside an uncertainty band.
+  \item[Cross section $\sigma$] How often a reaction happens, given as the size of a target. Unit: millibarn (mb).
+  \item[Cross-validation] Hiding each part of the data in turn, training on the rest, and predicting the hidden part.
+  \item[Data set] One table of measurements from one experiment in EXFOR.
+  \item[Deformation $\beta_2$] How far a nucleus departs from a sphere. Zero means round.
+  \item[Direct trees] Our name for boosted trees trained on measured points, without a first stage.
+  \item[Evaluated library] A collection of complete curves, put together by experts from data and calculations.
+  \item[EXFOR] The international database of measured nuclear reactions.
+  \item[Exploratory] Found by looking at the data. It suggests a claim but can't confirm it.
+  \item[Fold] One round of cross-validation: what is hidden, and what is used for training.
+  \item[Formula, physics baseline] Our estimate of \gn{} from absorption and evaporation, without training (\cref{ch:formula}).
+  \item[Giant dipole resonance] The swinging of all protons against all neutrons in a nucleus. It causes the peak.
+  \item[\gn, \gnp, \gnn] A photon goes in, and what comes out is one neutron, a neutron and a proton, or two neutrons.
+  \item[Isotope] A nucleus with a given number of protons and of neutrons, such as Pb-208.
+  \item[Leakage] Information about the answer that reaches the model through its inputs or its training data.
+  \item[Logarithmic error] The root mean square of $\ln(\text{prediction}/\text{measurement})$. Counts relative errors.
+  \item[MeV] Megaelectronvolt, the unit of energy used here.
+  \item[MT number] The label under which a library stores a reaction. MT=5 is a collective entry.
+  \item[Partial cross section] Counts only the events that lead to one particular state of the product.
+  \item[Peak error] The root mean square error of an isotope divided by the height of its peak. The main score.
+  \item[PINN] Physics-informed neural network: trained on data and on rules from physics.
+  \item[RMSE] Root mean square error, a typical distance between prediction and target.
+  \item[Separation energy $\Sn$, $\Stn$] The energy needed to remove one neutron, or two.
+  \item[Target] In machine learning: the value that a model is trained to return.
+  \item[XGBoost] A program that trains boosted decision trees.
+\end{description}

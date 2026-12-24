@@ -1,0 +1,128 @@
+\chapter{A formula before any training}\label{ch:formula}
+\begin{goals}
+\begin{itemize}
+  \item Build an estimate of \gn{} from two ideas: absorption, and evaporation of neutrons.
+  \item Compute by hand the chance that exactly one neutron leaves.
+  \item Explain why a simple rival should exist before the clever model does.
+\end{itemize}
+\end{goals}
+
+\begin{bigpicture}
+Physicists have known for decades roughly what these curves look like. A model that learns from data should add something to that knowledge. To see whether it
+does, we need the knowledge as a formula. Later, the same formula becomes the starting point of the corrected model.
+\end{bigpicture}
+
+\begin{decision}[label=dec:baseline]{What should the model start from?}
+\begin{optionstable}
+\option{Nothing}{No assumptions}{Must learn thresholds and peak shapes from \val{n-element-corrected} examples}
+\option{A bell curve centred on the data}{Simple; what the paper does}{Needs measurements of the same nucleus; ignores the second neutron}
+\option{A short formula with global parameters}{Works for every nucleus; every part can be understood}{Leaves out protons and fission}
+\option{A full reaction code}{Most complete physics}{Many settings; hard to see which one causes an effect}
+\end{optionstable}
+\chosen{The short formula.}
+\reason{It needs no photonuclear measurement of the nucleus in question, and each part can be tested alone.}
+\revisit{Nuclei where protons or fission matter become the main interest.}
+\end{decision}
+
+\section{Step one: how many photons are absorbed}
+For a nucleus with $Z$ protons, mass number $A$ and deformation $\beta_2$ we write
+\begin{equation}\label{eq:sigphys}
+\sigphys(E)=\underbrace{\sigma_{\mathrm{abs}}(E)}_{\text{absorbed}}\;\times\;\underbrace{P_{1\mathrm n}(E)}_{\text{exactly one neutron}} .
+\end{equation}
+
+The absorption $\sigma_{\mathrm{abs}}$ is a peak of a known shape, the simplified modified Lorentzian. A round nucleus gets one peak, a deformed one gets two.
+Others have fitted energy, width and strength to many nuclei and expressed them by smooth functions of $Z$, $A$ and
+$\beta_2$\claim{gdr-systematics}~\cite{plujko2018}. We use those functions.
+
+The overall size comes from a law that hardly depends on details, the \term{Thomas--Reiche--Kuhn sum rule}\claim{trk}~\cite{berman1975}. The area under the
+absorption curve is about
+\begin{equation}\label{eq:trk}
+60\,\frac{NZ}{A}~\text{mb\,MeV}.
+\end{equation}
+
+\begin{example}
+For Pb-208: $60\cdot126\cdot82/208\approx\val{ex-trk}$~mb\,MeV. The formula places the peak at \val{ex-energy}~MeV. Look back at \cref{fig:anatomy}: that is where the
+measured peak is.
+\end{example}
+
+\section{Step two: how many neutrons come out}
+Most excited nuclei behave like a hot drop. The energy spreads over all particles, and now and then a neutron at the surface has enough of it to evaporate\claim{evaporation}~\cite{berman1975}.
+
+The neutron leaves with some kinetic energy $\varepsilon$. Small values are most common, distributed as $\varepsilon\,e^{-\varepsilon/T}$, where $T$ is the
+\term{temperature} of the nucleus that remains. That nucleus keeps the energy $E-\Sn-\varepsilon$. If this is enough for a second neutron, one follows.
+This happens exactly if $\varepsilon<E-\Stn$: the first neutron was slow and left much behind.
+
+So we need the share of slow first neutrons. With
+\begin{equation}\label{eq:F}
+F(x)=1-\Bigl(1+\frac{x}{T}\Bigr)e^{-x/T},
+\end{equation}
+which is the share of the distribution below $x$, the chance of exactly one neutron would be $1-F(E-\Stn)/F(E-\Sn)$.
+
+One thing is still missing. In a few cases the photon kicks a neutron out directly. It takes most of the energy along, and no second one follows. For medium and heavy nuclei this happens typically in 10 to
+15\,\% of all cases\claim{nonstatistical-decay}~\cite{berman1975}. We use $d=0.125$, the middle. Together, for $E>\Stn$:
+\begin{equation}\label{eq:p1n}
+P_{1\mathrm n}(E)=d+(1-d)\left[1-\frac{F(E-\Stn)}{F(E-\Sn)}\right],\qquad T=\sqrt{\frac{E-\Sn}{A/10}} .
+\end{equation}
+Between $\Sn$ and $\Stn$ only one neutron can leave, so $P_{1\mathrm n}=1$. Energies are in MeV.
+
+\begin{example}
+Pb-208 has $\Sn=\val{ex-sn}$ and $\Stn=\val{ex-s2n}$~MeV. At $E=16$~MeV the temperature is
+$T=\sqrt{(16-\val{ex-sn})/20.8}\approx\val{ex-temperature}$~MeV. The energy above the second threshold is $x=16-\val{ex-s2n}$~MeV, almost three times $T$, so
+$F(E-\Stn)\approx\val{ex-second}$. And $F(E-\Sn)\approx1$. This gives
+$P_{1\mathrm n}\approx0.125+0.875\cdot(1-\val{ex-second})\approx\val{ex-p1n}$. Two MeV above the second threshold, only about a third of the events
+still count as \gn.
+\end{example}
+
+\begin{misconception}
+The 12.5\,\% of direct neutrons is a small correction that could be left out.
+\correction Near the peak, yes. A few MeV above $\Stn$ the evaporation part has almost vanished, and the direct neutrons are nearly all that is left. Without them, the
+formula would be too small there by a factor of 10 to 1,000.
+\end{misconception}
+
+\section{How good is it?}
+\begin{figure}[htb]\centering
+\docfigure{baseline}{\linewidth}
+\caption{The formula for a round nucleus (left) and a deformed one (right). Dashed: all absorbed photons. Red: exactly one neutron. The two part at $\Stn$. Nothing here was
+adjusted to the grey points of these nuclei.}\label{fig:baseline}
+\end{figure}
+
+\Cref{fig:baseline} shows two examples. Over all \val{n-element-corrected} isotopes, the median error is \val{phys-element-corrected}\,\% of the
+peak.\measured\ Remember this number. It is what you get \emph{before} any machine learning.
+
+The formula has clear gaps. It leaves out protons, alpha particles and fission, so it is too high for actinides and some light nuclei.
+
+\begin{keypoint}
+No data of the nucleus in question enter the formula. But its global parameters were fitted by others to \emph{many} nuclei, and ours may be among them. Until this has been
+tested, the formula is not proven to be a fully independent rival (\cref{sec:shown}).
+\end{keypoint}
+
+\begin{discover}
+You can build such a rival in any field. Ask what an expert would sketch on paper without a computer. Write it down as a formula, test it on the same examples as your model, and put
+the two numbers side by side.
+\end{discover}
+
+\begin{takeaway}
+Build the simplest sensible rival \emph{first}. If a complex model can't beat it, you learn that in an afternoon and not after a year.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item \gn{} is absorption times the chance that exactly one neutron leaves.
+  \item Both follow from known physics and a few global parameters.
+  \item The untrained formula reaches \val{phys-element-corrected}\,\%. Every trained model has to be compared with that.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{trk-y}
+Compute the area \cref{eq:trk} for Y-89, with 39 protons. Why is it smaller than for Pb-208?
+\end{exercise}
+\begin{exercise}{Check}{limits}
+What does \cref{eq:p1n} give just above $\Stn$, and what far above it? Do both make sense?
+\end{exercise}
+\begin{exercise}{Apply}{sales}
+A shop wants a neural network to forecast tomorrow's sales. What is the untrained rival? What if the network beats it by 1\,\%?
+\end{exercise}
+\begin{exercise}{What if}{formula-wins}
+Suppose the formula had been better than every trained model. Would machine learning be useless for this problem?
+\end{exercise}

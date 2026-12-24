@@ -411,3 +411,42 @@ sources = ["chadwick1991"]
 status = "verified"
 location = "Sec. I"
 checked = "read, 2026-12-23"
+
+# ---------------------------------------------------------------- protocol and publication
+[source.bengio2004]
+citation = "Y. Bengio and Y. Grandvalet, J. Mach. Learn. Res. 5, 1089 (2004)"
+kind = "journal"
+url = "https://www.jmlr.org/papers/v5/grandvalet04a.html"
+
+[source.elsevierai]
+citation = "Elsevier, Generative AI policies for journals (updated December 2026)"
+kind = "manual"
+url = "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals"
+
+[source.springerai]
+citation = "Springer Nature, AI use in manuscript preparation (read 24 December 2026)"
+kind = "manual"
+url = "https://www.springernature.com/gp/policies/editorial-policies/ai-manuscript-preparation"
+
+[source.edpai]
+citation = "EDP Sciences, Publishing policy and ethics (AI section updated October 2025)"
+kind = "manual"
+url = "https://www.edpsciences.org/fr/politique-de-publication-et-ethique"
+
+[[claim]]
+id = "cv-variance"
+statement = "There is no universal unbiased estimator of the variance of K-fold cross-validation; ignoring the overlap of the training sets can grossly underestimate it."
+kind = "ml"
+sources = ["bengio2004"]
+status = "verified"
+location = "Abstract; Sec. 9"
+checked = "read, 2026-12-24"
+
+[[claim]]
+id = "ai-rules"
+statement = "Elsevier allows AI in code and analysis if described in Methods; Springer Nature allows it with human review and does not permit AI to generate scientific claims or interpretations; EDP Sciences does not permit AI-assisted figures except as part of the research method."
+kind = "data"
+sources = ["elsevierai", "springerai", "edpai"]
+status = "verified"
+location = "author sections of the three pages"
+checked = "pages read, 2026-12-24; to be read again before a submission"

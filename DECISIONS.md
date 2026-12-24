@@ -261,3 +261,22 @@ change:
 - negatives → `Scope.drop_nonpositive_for_training`;
 - the feature sources (§2), the early-stopping patience and the CI procedure → `GbdtConfig`;
 - what Fig. 6's "raw" fit omits.
+
+---
+
+## 7. Analysis protocol, version 2 (24 December 2026)
+
+The text is `registry/protocol.toml`; the program reads it, and the comparison document prints it. The
+rules are code in `evaluation/decisions.py`. A test compares the checksum of the text, so it cannot
+change unnoticed. Later changes are added as dated amendments that say whether results were known.
+
+| Decision | Why |
+|---|---|
+| Everything on the 114 isotopes is called exploratory | their scores had been seen; repeating the project does not undo this |
+| Main range 70 ≤ A < 220 (85 isotopes, 35 elements), full range always beside it | the baseline leaves out protons and fission; the limit was chosen after the scores were seen |
+| Whole elements are resampled | on synthetic data with similar isotopes per element, resampling isotopes misses the truth far too often (`tests/unit/test_decisions.py`) |
+| C1, C2, C4 share one error rate: 98.3 % intervals | three chances to be wrong; dividing the rate by three is the simplest safe rule |
+| "No useful gain" needs an interval that excludes a gain of 1 point of the peak (0.03 in the log score) | an interval around zero can also mean too little data. The limits are a choice, made when the unmatched results were known |
+| C2 needs a new, matched comparison | corrected version and direct trees also differ in target form and averaging; the ladder's `- first stage` exchanges the network, it does not remove it |
+| The published method is also run with our tuning | otherwise the rival is handicapped |
+| New data on Y-89, V-51, I-127, Bi-209 stay unread | the test can be made once; it belongs to the final models |

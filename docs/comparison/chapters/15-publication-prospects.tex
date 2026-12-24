@@ -1,0 +1,118 @@
+\chapter{Publication prospects}\label{ch:prospects}
+\begin{goals}
+\begin{itemize}
+  \item Turn a pile of results into claims that could turn out wrong.
+  \item Explain why a second look at the same data can't confirm anything.
+  \item Know what a journal expects if an AI model has helped.
+\end{itemize}
+\end{goals}
+
+This chapter records the way from these results to a possible publication. Like the rest of the report, it was written with the help of an AI model. A paper would be written by the authors
+themselves, from their own check of the results, and no text from here would go into it.
+
+\section{What could a paper say?}
+\begin{decision}[label=dec:paper]{Which question could carry a paper?}
+\begin{optionstable}
+\option{``We reproduced it''}{Finished}{Useful, but small; much rests on our guesses}
+\option{``We have a better model''}{Attractive}{Better on one score only; it became better through a formula that others made}
+\option{``Do such predictions survive a strict test?''}{Matters for everyone who uses them; interesting whichever way it ends}{Needs a stricter analysis, and more published methods}
+\end{optionstable}
+\chosen{The third: do published machine-learning predictions of \gn{} cross sections hold up under a strict test?}
+\reason{The answer is useful even if it is unwelcome.}
+\revisit{The claims below fail. Then ``no paper'' is an acceptable outcome.}
+\end{decision}
+
+A sister project by the same author predicts \gn{} for unmeasured lanthanides with corrections to the reaction code TALYS. It shares data and part of its code with this one. The two are kept apart: the test of published
+methods belongs here, the prediction of lanthanides and the study of TALYS there.
+
+\section{Why the results so far don't count as proof}
+We have seen the scores of all models on all \val{n-element-corrected} isotopes. If we now chose the claims that fit and ``tested'' them on the same isotopes, they would pass. They were chosen because they pass. Such results are called
+\term{exploratory}.
+
+\begin{misconception}
+If we redo the whole project from the beginning, with new code, the results are fresh again.
+\correction The code is new, but the data are the same and we remember how they came out. Only measurements that nobody has used can \term{confirm} a claim.
+\end{misconception}
+
+What can still be done honestly is to fix the rules now, before the next analysis, and to keep a few measurements untouched for the end.
+
+\section{Rules fixed before any further score}\label{sec:rules}
+The following was written down on 24~December 2026. A test fails if the text changes. Later changes are added with a date, a reason, and whether the results were known.
+
+\begin{description}
+  \item[Range] $70\le A<220$, where the formula is meant to work. We chose this after seeing the scores, so $30\le A\le250$ is always reported next to it.
+  \item[Scores] Error in \% of the peak and logarithmic error, always both.
+  \item[Intervals] Whole \emph{elements} are drawn, not single isotopes. The second stage is repeated with five seeds.
+  \item[Several claims] Three claims are decided by intervals. Three chances to be wrong are more than one, so they share an error rate of 5\,\%, and each needs a 98.3\,\% interval.
+  \item[``No gain'' must be shown] An interval that includes zero is not enough. It must exclude every gain that would matter: 1 point of the peak, or 0.03 on the logarithmic score. Both limits are our choice.\judgement
+  \item[New measurements] Y-89, V-51, I-127 and Bi-209 have been measured again since our data were fixed. We have not looked at the values. This test can be made only once, so it waits for the final models.
+\end{description}
+
+\begin{example}
+Suppose the network changes the error by $-0.2$ points, with an interval from $-0.7$ to $+0.4$. Negative means better. The largest gain that is still possible is 0.7 points, less than 1. Then ``no useful gain'' \emph{holds}. With an interval from $-1.8$ to $+1.4$ the same
+$-0.2$ would prove nothing.
+\end{example}
+
+\section{The five claims}
+Each card states when the claim holds. The outcome is empty on purpose.
+
+\input{generated/protocol}
+
+\section{What writing the rules has already shown}
+\begin{itemize}
+  \item \textbf{The effect of the network has not been isolated.} We found this only when we had to write down what would decide claim C2 (\cref{sec:network}).
+\end{itemize}
+
+\phantomsection\label{sec:shown}
+\begin{itemize}
+  \item \textbf{The formula may not be independent of the test nuclei.} Its global parameters were fitted by others to many nuclei, possibly including ours. Until they have been fitted again without the element in question, C4 is
+        provisional.
+\end{itemize}
+
+\begin{discover}
+Try this with any result you believe in. Write one sentence: ``I would give up this claim if \dots''. If nothing comes to mind, it isn't a claim yet. If something does, you often notice that nobody has checked it.
+\end{discover}
+
+\section{What journals ask about AI}
+An AI model helped with the code, the analysis and this report. A paper has to say so in full. The rules differ\claim{ai-rules}~\cite{elsevierai,springerai,edpai}:
+
+\begin{table}[H]\centering\small
+\caption[Rules of publishers on the use of AI.]{Rules of publishers on the use of AI, read on 24 December 2026. They change often and must be read again before a submission.}\label{tab:airules}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.30\linewidth} Y@{}}
+\toprule
+\tableheadrow\tablehead{Publisher} & \tablehead{What it says}\\\midrule
+Elsevier (for example NIM~B) & Allowed in code and analysis if the Methods section describes it so that it can be repeated \\
+Springer Nature (for example EPJ~A) & Requires human review and validation. AI may not generate scientific claims or interpretations \\
+EDP Sciences (for example EPJ~N) & No figures made with AI, unless this is part of the research method. For plots drawn by AI-written code, the editor would have to be asked \\
+APS, IOP & Not yet read in the original \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{keypoint}
+Writing the text themselves is not enough. The authors must verify the analysis and decide on their own what it means. An AI model that checks the work of an AI model is not a second opinion.
+\end{keypoint}
+
+\begin{takeaway}
+Decide what would change your mind \emph{before} you look. Afterwards, almost any result can be explained, and that is exactly the problem.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The promising question is whether published predictions survive a strict test.
+  \item Everything on the known isotopes is exploratory. A few new measurements are kept for one final test.
+  \item Five claims have fixed rules. None has been decided.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{nogain}
+Decide with the 1-point limit whether ``no useful gain'' holds, is open, or is contradicted. Negative means that the network helps. (a) $-0.9$ to $+3.0$, (b) $-2.5$ to $-1.2$, (c) $-1.4$ to $+0.2$, (d) $-0.6$ to $-0.1$.
+\end{exercise}
+\begin{exercise}{Apply}{family}
+You test 20 useless food supplements, each with a 5\,\% chance of a false alarm. How many ``effects'' do you expect? What would sharing the error rate, as in \cref{sec:rules}, change?
+\end{exercise}
+\begin{exercise}{What if}{newdata}
+Suppose the final models fail on the four new isotopes, although all five claims hold on the old ones. What would you publish?
+\end{exercise}

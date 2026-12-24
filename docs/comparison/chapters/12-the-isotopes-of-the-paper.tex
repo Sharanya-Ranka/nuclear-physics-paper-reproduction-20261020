@@ -1,0 +1,100 @@
+\chapter{The isotopes shown in the paper}\label{ch:shownisotopes}
+\begin{goals}
+\begin{itemize}
+  \item Read a prediction plot with a critical eye.
+  \item Tell a prediction from a guess.
+  \item Check whether an uncertainty band keeps its promise.
+\end{itemize}
+\end{goals}
+
+Medians hide individual cases. This chapter looks at the 18 isotopes of the paper's Figs.~12 to 16. In our two versions, the isotope shown was always left out of the training. The green area spans the evaluated
+libraries. They are context and not truth, because their authors knew the measurements.
+
+\section{Nuclei that have been measured}
+\begin{figure}[htb]\centering
+\docfigure{shown_measured}{0.97\linewidth}
+\caption{Measured isotopes (Fig.~12 of the paper).}\label{fig:shownmeasured}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Cu-65.} Two of the three data sets peak 1.9 and 2.6 times higher than the third. All predictions follow the lowest one. If you saw only the points, would you know which laboratory to believe?
+  \item \textbf{Pb-208.} The paper's peak of \val{peak-Pb-208-paper}~mb lies below the measurements. The corrected version comes closer.
+\end{itemize}
+
+\section{Yttrium}
+\begin{figure}[htb]\centering
+\docfigure{shown_yttrium}{0.97\linewidth}
+\caption{Yttrium (Fig.~13 of the paper). Only Y-89 has been measured.}\label{fig:shownyttrium}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{From one isotope to the next,} the paper's curves change shape abruptly, and those for Y-87 and Y-92 are far from the libraries. One more neutron shouldn't change a nucleus that much. The corrected curves
+        change smoothly, because the formula does.
+  \item \textbf{For Y-89,} the only one that can be checked, the corrected peak is still too low.
+  \item \textbf{The tails.} For several isotopes our reproduction stays at 10 to 40~mb up to 30~MeV, where the cross section should almost vanish. The formula prevents this in the corrected version.
+\end{itemize}
+
+\section{Actinides and nuclei far from all data}
+\begin{figure}[htb]\centering
+\docfigure{shown_actinides}{0.97\linewidth}
+\caption{Actinides (Figs.~14 and 15 of the paper).}\label{fig:shownactinides}
+\end{figure}
+
+For actinides the libraries themselves differ, by up to a factor of 3.5 for Am-243 and Cm-247. No prediction can be confirmed there, ours included.
+
+\begin{figure}[htb]\centering
+\docfigure{shown_exotic}{0.97\linewidth}
+\caption{Neutron-rich nuclei without measurements (Fig.~16 of the paper).}\label{fig:shownexotic}
+\end{figure}
+
+Rb-94 and I-137 are further from the measured isotopes than these usually are from each other\claim{applicability}~\cite{meyer2021}. The corrected version marks such predictions. We advise against using
+them, whichever model they come from.
+
+\begin{keypoint}
+A smooth curve with a narrow band looks trustworthy. Neither the smoothness nor the band says whether the model has ever seen anything similar.
+\end{keypoint}
+
+\section{Are the bands honest?}\label{sec:bands}
+\begin{experiment}[label=exp:bands,breakable=false]{T3}{Do the bands contain what they promise?}
+\question{What share of the hidden measurements lies inside the 68\,\% and 95\,\% bands of the corrected version?}
+\change{None. This is a check, not a comparison.}
+\prediction{68\,\% and 95\,\%, by the meaning of the bands.}
+\setup{Whole elements left out; bands scaled on isotopes inside the training part.}
+\outcome{\val{cover-68-element}\,\% and \val{cover-95-element}\,\%.\measured}
+\verdict{\partly}{The inner band is about right. The outer one is too wide.}
+\end{experiment}
+
+\begin{figure}[htb]\centering
+\docfigure{coverage}{0.78\linewidth}
+\caption{Share of hidden measurements inside the bands of the corrected version.}\label{fig:coverage}
+\end{figure}
+
+\begin{diagnosis}
+A band that is too wide is safe, but wastes information. We haven't looked into the cause. One candidate: the outer band is scaled by the few worst isotopes set aside, and with few isotopes, that value is
+uncertain.\judgement
+
+The paper's band can't be checked this way, since it makes no statement about measurements. It shows how much its model changes between random selections of the training isotopes.
+\end{diagnosis}
+
+\begin{takeaway}
+Never show a band without its \emph{coverage}: the share of new measurements that really fell inside. It is one number, and it separates a promise from a decoration.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The corrected curves vary smoothly from isotope to isotope and vanish at high energy.
+  \item For actinides and very neutron-rich nuclei, no prediction can be trusted.
+  \item The 68\,\% band is about right, the 95\,\% band is too wide.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{coverage}
+A 95\,\% band contains 80\,\% of new measurements. Is it too wide or too narrow? What should the user expect to go wrong?
+\end{exercise}
+\begin{exercise}{Apply}{weather}
+A weather app says ``70\,\% chance of rain''. How would you find out whether its percentages are honest?
+\end{exercise}
+\begin{exercise}{What if}{agree}
+Suppose the paper, our version and all libraries agreed on Rb-94. Would that make the prediction trustworthy?
+\end{exercise}

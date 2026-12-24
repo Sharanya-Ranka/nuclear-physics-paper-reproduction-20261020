@@ -1,0 +1,27 @@
+\chapter*{The results on one page}\markboth{The results on one page}{}
+Errors are medians over isotopes, in per cent of the height of the cross-section peak, for measured points of elements
+that the model has never seen. All of them come from data we have already looked at, so they are \emph{exploratory}:
+they suggest answers, but don't confirm them (\cref{ch:prospects}).
+
+\begin{enumerate}
+  \item \textbf{The paper can mostly be reproduced.} Of \val{n-checks} checks, \val{n-close} are close,
+        \val{n-moderate} moderately different and \val{n-different} different. The yttrium predictions are the
+        largest unexplained difference (\cref{ch:reproduction}).
+  \item \textbf{Its reported accuracy depends on one favourable split.} With other random splits of the same isotopes,
+        the validation error is \val{split-low} to \val{split-high}~mb. The paper reports
+        \val{paper-validation}~mb (\cref{sec:luck}).
+  \item \textbf{The corrected version predicts unmeasured elements better:}
+        \val{corr-element-corrected}\,\% error against \val{paper-element-corrected}\,\% for the paper's method. A
+        physics formula without any training on these data already reaches \val{phys-element-corrected}\,\%
+        (\cref{ch:results}).
+  \item \textbf{We see no gain from the neural network for this prediction.} Trees trained directly on the measured
+        points reach \val{direct-element-corrected}\,\%. The two also differ in other ways, so a clean comparison is still
+        missing (\cref{sec:network}).
+  \item \textbf{The gain comes from the physics formula,} first in the network and then in the trees. Cleaner data and
+        better statistics are right in principle, but don't lower this error by themselves (\cref{ch:ladder}).
+  \item \textbf{Actinides, light nuclei and very neutron-rich nuclei stay unreliable} in every version. For $A\ge 220$ the
+        corrected version is no better than the paper's (\val{mass-corr-220-250}\,\% against
+        \val{mass-paper-220-250}\,\%).
+  \item \textbf{Evaluated libraries disagree less than the paper says.} Most of the difference in its Fig.~1 comes from
+        comparing entries with different contents (\cref{ch:libraries}).
+\end{enumerate}

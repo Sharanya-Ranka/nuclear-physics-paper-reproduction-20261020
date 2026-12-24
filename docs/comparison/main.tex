@@ -1,28 +1,62 @@
-% Comparison of the published model, its reproduction and a corrected version.
-% Build: latexmk -pdf main.tex   (or: uv run vrepro compare)
-\documentclass[11pt,a4paper]{article}
-\input{preamble}
+% The project's report: the published model, its reproduction, a corrected version, and what they are worth.
+% Build: latexmk -pdf main.tex   (or: uv run vrepro compare, which also writes numbers, tables and figures)
+\documentclass[11pt,oneside]{report}
+\usepackage{style/reportstyle}   % the only source of styling
+\graphicspath{{../../results/comparison/figures/}}
 \input{generated/numbers}
 
-\title{Predicting photoneutron cross sections with a PINN and boosted trees:\\
-the published model, its reproduction and a corrected version}
-\author{Danish Mohammad \and Sharanya Ranka \and Faraaz Shaikh}
-\date{\today}
+\title{Predicting Photoneutron\\[0.15em] Cross Sections}
+\reportsubtitle{What a published model does, how far it can be reproduced, and what survives a strict test}
+\author{Danish Mohammad \textbullet\ Sharanya Ranka \textbullet\ Faraaz Shaikh}
+\reportmeta{Living document for the authors' own use \textbullet\ Built \today\\
+  Covers up to: rules fixed for the second analysis (24 December 2026)}
+\shorttitle{Predicting Photoneutron Cross Sections}
 
 \begin{document}
+\pagenumbering{roman}
 \maketitle
-\input{sections/00_guide}
+\input{frontmatter/howtoread}
+\input{frontmatter/summary}
 \tableofcontents
-\input{sections/01_summary}
-\input{sections/02_method}
-\input{sections/03_reproduction}
-\input{sections/04_corrections}
-\input{sections/05_corrected_method}
-\input{sections/06_first_stage}
-\input{sections/07_second_stage}
-\input{sections/07b_shown}
-\input{sections/08_libraries}
-\input{sections/09_limits}
-\input{sections/10_assumptions}
+\listofdecisions
+\listofexperiments
+\listofproblems
+\listofmistakes
+\listofnumberedtables
+\clearpage
+\pagenumbering{arabic}
+
+\reportpart{Where we start}{The physics, the published model, and an honest attempt to build it again from its
+description. Nothing in this part improves anything.}
+\input{chapters/01-the-problem}
+\input{chapters/02-the-published-model}
+\input{chapters/03-filling-the-gaps}
+\input{chapters/04-how-well-it-reproduces}
+
+\reportpart{Building a corrected version}{What is wrong with the published analysis, and what we do instead: first a
+formula, then a curve for each isotope, then one model for all of them.}
+\input{chapters/05-what-is-wrong}
+\input{chapters/06-a-formula-first}
+\input{chapters/07-one-curve-per-isotope}
+\input{chapters/08-one-model-for-all}
+
+\reportpart{What the test shows}{The rules of a fair test, the results, and the parts of them that we did not expect.}
+\input{chapters/09-a-fair-test}
+\input{chapters/10-unmeasured-elements}
+\input{chapters/11-which-correction-helps}
+\input{chapters/12-the-isotopes-of-the-paper}
+\input{chapters/13-evaluated-libraries}
+
+\reportpart{What it is worth}{What is still open, and what could be claimed in public.}
+\input{chapters/14-what-remains-open}
+\input{chapters/15-publication-prospects}
+
+% New chapters start from templates/chapter.tex: one file each, and an \input line above.
+
+\appendix
+\input{chapters/A-glossary}
+\input{chapters/B-all-checks}
+\input{chapters/C-all-assumptions}
+\input{chapters/D-answers}
 \input{generated/references}
 \end{document}

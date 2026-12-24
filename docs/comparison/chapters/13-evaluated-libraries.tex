@@ -1,0 +1,84 @@
+\chapter{The evaluated libraries}\label{ch:libraries}
+\begin{goals}
+\begin{itemize}
+  \item Check a motivation as carefully as a result.
+  \item Recognise when two tables with the same name hold different things.
+\end{itemize}
+\end{goals}
+
+\section{A disagreement that motivates a paper}
+An \term{evaluated library} gives complete curves for many nuclei, put together by experts from measurements and calculations. The paper compares several of them in its Fig.~1, finds large differences, and concludes that a
+new method is needed. Is the premise right?
+
+Our counts of isotopes agree exactly with the paper's Table~1 for ENDF/B-VIII.1, JENDL-5 and IAEA-2019. (TENDL-2023 we fetched only for the isotopes compared here.) Our version of Fig.~1 shows the same outliers between ENDF/B-VIII.1 and
+JENDL-5. The pairs with TENDL-2023 are also far apart. In the paper, however, their marks scatter much more than ours, and we don't know why.
+
+\section{Same number, different contents}
+Libraries store reactions under numbers, called MT. A library can store \gn{} under its own number, MT=4. Or it can put it into MT=5, a collective entry for ``everything else'', together with other reactions. The choice is up to
+each library.
+
+The paper compares MT=5. Where one library lumps and the other doesn't, it compares the whole cross section with a leftover.
+
+\begin{example}
+Two shops report their takings under ``other''. Shop A puts everything there. Shop B lists food, clothes and books separately, and ``other'' holds the rest. The numbers differ enormously, and yet both shops may earn the same.
+\end{example}
+
+\begin{experiment}[label=exp:libraries]{L1}{The same comparison for the same reaction}
+\question{How much of the disagreement is left if \gn{} is compared with \gn?}
+\change{The quantity: \gn{} instead of MT=5. Where a library only gives MT=5, \gn{} is extracted with the yields it also provides.}
+\prediction{Not recorded.}
+\setup{All nuclei common to each pair of libraries, 5 to 30~MeV. ``Large'' means a difference of more than 40~mb (root mean square).}
+\outcome{\Cref{tab:libraries,fig:libraries}.\measured}
+\verdict{\unpredicted}{Most large differences disappear.}
+\end{experiment}
+
+\begin{table}[H]\centering\small
+\caption{Isotopes with large differences between two libraries, and the median difference.}\label{tab:libraries}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\tableheadrow\tablehead{Pair} & \tablehead{Isotopes} & \multicolumn{2}{c}{\tablehead{Large differences}} & \multicolumn{2}{c}{\tablehead{Median (mb)}}\\
+\tableheadrow & & \tablehead{MT=5} & \tablehead{\gn} & \tablehead{MT=5} & \tablehead{\gn}\\\midrule
+ENDF/B-VIII.1, JENDL-5 & \val{lib-endf-jendl-n} & \val{lib-endf-jendl-mt5-large} & \val{lib-endf-jendl-gn-large} & \val{lib-endf-jendl-mt5} & \val{lib-endf-jendl-gn}\\
+ENDF/B-VIII.1, TENDL-2023 & \val{lib-endf-tendl-n} & \val{lib-endf-tendl-mt5-large} & \val{lib-endf-tendl-gn-large} & \val{lib-endf-tendl-mt5} & \val{lib-endf-tendl-gn}\\
+JENDL-5, TENDL-2023 & \val{lib-jendl-tendl-n} & \val{lib-jendl-tendl-mt5-large} & \val{lib-jendl-tendl-gn-large} & \val{lib-jendl-tendl-mt5} & \val{lib-jendl-tendl-gn}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htb]\centering
+\docfigure{libraries}{\linewidth}
+\caption{Difference between two libraries, one mark per isotope. Left: MT=5, as in the paper. Right: the reaction \gn{} for the same libraries.}\label{fig:libraries}
+\end{figure}
+
+The authors' next paper explains the collective entry and extracts \gn{} with the yields, as we do\claim{mt5-lumped}~\cite{alkhouri2026}. What is ours is only the effect on Fig.~1 of the first paper.
+
+\begin{misconception}
+ENDF/B and JENDL agree, so both must be right.
+\correction For \val{lib-endf-jendl-same}\,\% of their common isotopes, the two contain the \emph{same} \gn{} curve. That is one opinion, printed twice. Agreement only counts between independent sources.
+\end{misconception}
+
+Real differences remain, mostly for heavy nuclei. The need for better predictions is smaller than Fig.~1 suggests, but it doesn't disappear.
+
+\begin{takeaway}
+Before explaining a surprising difference, check that both sides measure the same thing. The dull explanation (another unit, another definition, another filing system) is right surprisingly often.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The paper compares a collective entry that each library fills differently.
+  \item For the same reaction, most large differences vanish.
+  \item Libraries partly copy each other, so their agreement proves little.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{mt}
+Library A stores all of \gn{} in MT=5. Library B stores it in MT=4 and leaves only rare reactions in MT=5. For which of them is MT=5 close to zero near the peak? What does the paper's comparison show for this isotope?
+\end{exercise}
+\begin{exercise}{Apply}{unemployment}
+Country X reports 4\,\% unemployment and country Y reports 9\,\%. List three dull explanations to rule out before you look for economic ones.
+\end{exercise}
+\begin{exercise}{What if}{stillbig}
+Suppose the large differences had stayed after comparing \gn{} with \gn. What would that have meant for the paper, and for our criticism of it?
+\end{exercise}
