@@ -1,6 +1,7 @@
 {
   "amdc/mass_1.mas20.txt": "e8599c6d7f724fac91934e59f1b9de8fb8f63e820f4b39456b790665ed2a3307",
   "amdc/nubase_4.mas20.txt": "1585a5eea86c5e17e90307c7e6e786d060049c4039e392a261ff6db977df9859",
+  "ripl4/gamma/gdr_parameters&errors_exp_smlo.dat": "53e9d0baca655a3827a85140690e067967eeb6cec968d8a849f54b996dc143f8",
   "ripl4/masses/Density-bskg3/z008.dat": "47d9f3cd8d48cef15014c31bca4fa1d54721b9991f0356d03ee760d0a98f26f3",
   "ripl4/masses/Density-bskg3/z009.dat": "17a2e332f2583d5513337fd5179935bda46084816dfd0204553fad0ef4a2d89c",
   "ripl4/masses/Density-bskg3/z010.dat": "afcede912867591f1c48944543eb1b0122e060c9573f5fded4951564707d9cdb",
@@ -94,6 +95,7 @@
   "ripl4/masses/Density-bskg3/z098.dat": "32e2ecc4072c880ee0be292e05f1ce4dd4ac12cff790637843ee14aafe093501",
   "ripl4/masses/Density-bskg3/z099.dat": "b1a92beff77b995c8c311455800964a86a6a0aa800afa7bc3350537810e8ad8f",
   "ripl4/masses/Density-bskg3/z100.dat": "c2514ba78eb37826b87ad71bd1416eb43a5e03d3a1c17e2f068ce60cea73ca12",
+  "ripl4/masses/abundance.dat": "86c7aff643a5002694029ba5d97ff9d2a6be9004554329243eec65504cdc1f5e",
   "ripl4/masses/mass-bskg3.dat": "346801504c0e59ba18ebc2ba4990e3312b05f618a8f3d40c7ce1f38f04a01dbb",
   "ripl4/masses/mass-frdm12.dat": "585e4875bebad3d70babe11d441756c54985c1e4f498bfe726b0c44197a9594f"
 }

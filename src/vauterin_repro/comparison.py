@@ -15,7 +15,7 @@ from loguru import logger as log
 from vauterin_repro.config.app_config import AppConfig
 from vauterin_repro.document import HEADER, write_static
 from vauterin_repro.evaluation import protocol
-from vauterin_repro.experiments import repeats
+from vauterin_repro.experiments import independence, repeats
 from vauterin_repro.figures import compare as figures, libraries as library_figs
 from vauterin_repro.physics.baseline import baseline_inputs
 from vauterin_repro.physics.branching import (
@@ -237,6 +237,42 @@ def example_numbers(
     }
 
 
+def independence_numbers(
+    summary: pd.DataFrame, coefficients: pd.DataFrame, readings: pd.DataFrame
+) -> dict[str, str]:
+    """The formula fitted again without the tested element: coefficients, scores, intervals."""
+    names = {"published": "pub", "all": "all", "left out": "out"}
+    whats = {"formula": "formula", "trees": "trees", "trees - formula": "vs-formula",
+             "trees - paper": "vs-paper", "paper - formula": "paper-vs-formula",
+             "formula - all": "vs-all", "trees - published trees": "trees-vs-pub"}  # fmt: skip
+    out = {}
+    for row in summary[summary["what"].isin(whats)].itertuples():
+        key = f"ind-{names[row.formula]}-{whats[row.what]}-{row.score}-{row.scope}"
+        difference = " - " in row.what
+        if row.score == "peak":
+            show = (lambda x: f"${100 * x:+.2f}$") if difference else _percent
+        else:
+            show = (lambda x: f"${x:+.3f}$") if difference else (lambda x: f"{x:.3f}")
+        out[key] = show(row.median)
+        low, high = (row.low_deciding, row.high_deciding) if difference else (row.low, row.high)
+        out[f"{key}-range"] = f"{show(low)} to {show(high)}"
+        out[f"ind-n-{row.scope}"] = str(row.n)
+    for scope in ("main", "full"):
+        result = independence.verdict(summary, scope)
+        out[f"ind-change-{scope}"] = f"${100 * result['change']:+.2f}$"
+    digits = {"e1": 1, "e2": 2, "width_c": 2, "width_d": 2, "total_strength": 2}
+    left = coefficients[coefficients["formula"] == "left out"]
+    for name, d in digits.items():
+        for formula in ("published", "all"):
+            value = coefficients.loc[coefficients["formula"] == formula, name].iloc[0]
+            out[f"ind-{names[formula]}-{name}"] = f"{value:.{d}f}"
+        out[f"ind-out-{name}"] = f"{left[name].min():.{d}f} to {left[name].max():.{d}f}"
+    for scope in ("main", "full"):
+        other = readings[f"peak_{scope}"]
+        out[f"ind-readings-{scope}"] = f"{_percent(other.min())} to {_percent(other.max())}"
+    return out
+
+
 def mass_table(numbers: dict[str, str]) -> str:
     """Median error per mass region, one column per model."""
     regions = sorted((k.removeprefix("mass-n-") for k in numbers if k.startswith("mass-n-")),
@@ -394,6 +430,12 @@ def run(cfg: AppConfig) -> Path:
             pd.read_csv(followup.LIST, comment="#"),
             _read(Path("data/processed/paper/exfor_points_with_reasons.parquet")),
             _read(cfg.data.paths.interim / "exfor_reaction_census.parquet"),
+        )
+        | independence_numbers(
+            *(
+                _read(independence.OUT / f"{name}.csv")
+                for name in ("summary", "coefficients", "readings")
+            )
         )
         | reproduction_numbers(summary, runs, paper_error)
         | example_numbers(

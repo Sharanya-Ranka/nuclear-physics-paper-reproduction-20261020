@@ -4,9 +4,9 @@
 
 sigma_abs is the SMLO photoabsorption cross section with the *global* systematics of
 Plujko et al. (2018), P_1n the evaporation branching of ``physics.branching``. The inputs
-are Z, A, the ground-state deformation and the separation energies. Nothing is taken from
-photonuclear data of the nucleus itself, so the baseline can be used for a nucleus that is
-held out or was never measured.
+are Z, A, the ground-state deformation and the separation energies. The published global
+coefficients were fitted to measured resonances, also of nuclei held out here. How much that
+matters is measured in ``experiments/independence.py`` with other ``coefficients``.
 """
 
 import numpy as np
@@ -14,7 +14,11 @@ import numpy.typing as npt
 import pandas as pd
 
 from vauterin_repro.physics.branching import LEVEL_DENSITY_DIVISOR, one_neutron_probability
-from vauterin_repro.physics.gdr import gdr_systematics, photoabsorption_cross_section
+from vauterin_repro.physics.gdr import (
+    SystematicsCoefficients,
+    gdr_systematics,
+    photoabsorption_cross_section,
+)
 
 
 def sigma_phys(
@@ -25,10 +29,13 @@ def sigma_phys(
     s_n: float,
     s_2n: float,
     divisor: float = LEVEL_DENSITY_DIVISOR,
+    coefficients: SystematicsCoefficients | None = None,
 ) -> npt.NDArray[np.float64]:
     """Baseline (gamma,n) cross section in mb; exactly 0 at and below S_n."""
     e = np.asarray(energy, float)
-    absorption = photoabsorption_cross_section(e, gdr_systematics(z, a, beta2))
+    absorption = photoabsorption_cross_section(
+        e, gdr_systematics(z, a, beta2, coefficients=coefficients)
+    )
     return absorption * one_neutron_probability(e, s_n, s_2n, a, divisor)
 
 

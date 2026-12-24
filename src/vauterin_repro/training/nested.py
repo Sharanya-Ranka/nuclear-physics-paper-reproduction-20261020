@@ -28,6 +28,7 @@ from vauterin_repro.evaluation.protocol import isotope_folds, isotope_scores
 from vauterin_repro.models import corrected_gbdt as cg, gbdt as paper_gbdt
 from vauterin_repro.models.corrected_pinn import point_weights
 from vauterin_repro.physics.baseline import sigma_phys
+from vauterin_repro.physics.gdr import SystematicsCoefficients
 from vauterin_repro.training.left_out import region
 
 # columns of the evaluation points kept with the predictions
@@ -59,7 +60,11 @@ class Tables:
 
 
 def evaluation_points(
-    points: pd.DataFrame, nuclides: pd.DataFrame, config: CorrectedPinnConfig, name: str
+    points: pd.DataFrame,
+    nuclides: pd.DataFrame,
+    config: CorrectedPinnConfig,
+    name: str,
+    coefficients: SystematicsCoefficients | None = None,
 ) -> pd.DataFrame:
     """Measured points with their features, baseline, uncertainty and weight."""
     rows = nuclides.set_index(["z", "a"], drop=False)
@@ -72,8 +77,12 @@ def evaluation_points(
         energy = g["energy_mev"].to_numpy(float)
         codes = pd.factorize(g["dataset_id"])[0]
         top = g.groupby("dataset_id")["sigma_mb"].transform(lambda s: s.abs().max())
-        phys = sigma_phys(energy, z, a, nuclide["beta2"], nuclide["s_n"], nuclide["s_2n"])
-        part = pd.DataFrame(cg.feature_matrix(energy, nuclide), columns=cg.FEATURES)
+        phys = sigma_phys(
+            energy, z, a, nuclide["beta2"], nuclide["s_n"], nuclide["s_2n"],
+            coefficients=coefficients,
+        )  # fmt: skip
+        features = cg.feature_matrix(energy, nuclide, coefficients)
+        part = pd.DataFrame(features, columns=cg.FEATURES)
         part["set"], part["label"], part["a"] = name, g["label"].iloc[0], a
         part["energy_region"] = region(energy, nuclide["s_n"], nuclide["s_2n"])
         part["energy_mev"], part["phys_mb"] = energy, phys

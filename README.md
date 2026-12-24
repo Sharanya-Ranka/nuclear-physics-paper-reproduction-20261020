@@ -77,7 +77,7 @@ afterwards to improve these numbers.
 
 ### Where to read more
 
-- **Comparison document** (85 pages): explains the whole project from the beginning, with exercises. Source
+- **Comparison document** (87 pages): explains the whole project from the beginning, with exercises. Source
   in `docs/comparison/`, PDF from `vrepro compare`. The PDF is not in git.
 - **[DECISIONS.md](DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
   from the original reproduction (this repository before commit `8ceea1d`).
@@ -128,11 +128,12 @@ with an RTX 4060 GPU, partly with other programs running.
 | `reproduce` | `all`, `libraries` and `assumptions` | |
 | `assumptions` | prints every assumption, its basis and its effect | seconds |
 | `sensitivity` | changes one assumption at a time, over many random splits | ~50 min |
+| `independence` | fits the physics formula again without each tested element and scores it again (after `correct`; run `fetch` first if the data are older) | ~15 min on 12 cores |
 | `correct` | both stages of the corrected version, and the scores of all models | 40 min |
 | `ablate` | from the paper to the corrected version, one step at a time | 50 min |
 | `compare` | numbers, figures and PDF of the comparison document | 10 s |
 
-`ablate` needs the results of `correct`. `compare` needs the results of `reproduce`, `sensitivity`,
+`ablate` needs the results of `correct`. `compare` needs the results of `reproduce`, `sensitivity`, `independence`,
 `correct` and `ablate`. A failing command exits with status 1, and the traceback is in
 `logs/vauterin_repro.log`.
 
@@ -273,6 +274,7 @@ Start with the two orchestration files, then follow one stage at a time.
 | | `corrected_pipeline.py` | runs all of this |
 | ablate | `training/ladder.py`, `ablation.py` | the steps from the paper to the corrected version |
 | sensitivity | `experiments/sensitivity.py`, `experiments/repeats.py` | effect of each assumption; what changes when the reproduction is run again |
+| independence | `experiments/independence.py`, `physics/systematics.py` | the physics formula fitted again without each tested element |
 | assumptions | `registry/` | assumptions, literature claims and the 24 issues, as TOML files with checks |
 | compare | `comparison.py`, `document.py`, `figures/compare.py` | numbers, tables and figures of the document |
 | parallel runs | `training/shares.py` | `--share` and `--join` |
@@ -313,7 +315,7 @@ nuclear-physics-paper-reproduction-20261020/
 ├── results/                     (git-ignored) everything the models produce
 │   ├── paper/                   figures/data/, pinn/, gbdt/, libraries/, verification/
 │   ├── corrected/               pinn/, gbdt/
-│   ├── ablation/, sensitivity/  scores of the variants
+│   ├── ablation/, sensitivity/, independence/   scores of the variants
 │   ├── comparison/              figures/, main.pdf
 │   └── <run>/manifest_<stage>.json    configuration, code revision and inputs of a run
 └── logs/                        vauterin_repro.log (rotating)
@@ -389,6 +391,7 @@ nuclear-physics-paper-reproduction-20261020/
 
 ### `ablate`, `sensitivity`, `compare`
 - `results/ablation/scores.csv`, `steps.csv`: error after each correction and the change it brings.
+- `results/independence/summary.csv`, `coefficients.csv`: the formula without the tested element.
 - `results/sensitivity/runs.csv`, `effects.csv`: every split of every variant, and the summary.
 - `results/comparison/main.pdf`: the document. Its numbers are written by the program into
   `docs/comparison/generated/`; an unknown number stops the build.

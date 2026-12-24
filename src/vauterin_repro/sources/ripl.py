@@ -20,6 +20,7 @@ Formats (from the RIPL ``*.readme`` files, Fortran notation):
 
 import math
 from pathlib import Path
+from urllib.parse import quote
 
 import numpy as np
 import pandas as pd
@@ -36,7 +37,9 @@ def ripl4_files(config: DataConfig) -> list[str]:
     densities = [
         src.density_template.format(z=z) for z in range(src.density_z_min, src.density_z_max + 1)
     ]
-    return [src.frdm_file, src.bskg3_file, *densities]
+    return [
+        src.frdm_file, src.bskg3_file, src.resonance_file, src.abundance_file, *densities,
+    ]  # fmt: skip
 
 
 def fetch_ripl4(config: DataConfig, lock: LockFile) -> Path:
@@ -48,7 +51,7 @@ def fetch_ripl4(config: DataConfig, lock: LockFile) -> Path:
     )
     for i, rel in enumerate(files, 1):
         download_file(
-            f"{src.raw_base_url}/{src.commit}/{rel}",
+            f"{src.raw_base_url}/{src.commit}/{quote(rel)}",
             root / rel,
             lock=lock,
             key=f"ripl4/{rel}",
@@ -56,6 +59,43 @@ def fetch_ripl4(config: DataConfig, lock: LockFile) -> Path:
         )
         log.trace("RIPL-4 file {}/{}: {}", i, len(files), rel)
     return root
+
+
+RESONANCE_COLUMNS = ("e1", "w1", "s1", "peak1", "e2", "w2", "s2", "peak2", "s")
+
+
+def _resonance_values(line: str) -> list[float]:
+    """Nine fields of width 8; stars mean that the number is too large to be printed."""
+    fields = [line[15 + 8 * i : 23 + 8 * i].strip() for i in range(9)]
+    return [math.inf if "*" in f else float(f) if f else math.nan for f in fields]
+
+
+def read_resonances(config: DataConfig) -> pd.DataFrame:
+    """Recommended measured resonance parameters with errors (``d_...``), one row per nuclide.
+
+    ``a`` is 0 for a natural element; ``mass`` is then its mean mass number. Format
+    ``(2I4,1X,A2,A3,1X,9F8.3,A22,/,15X,9F8.3)``: the errors are in the second line.
+    """
+    root = config.paths.ripl4_dir
+    text = (root / config.ripl4.resonance_file).read_text(encoding="latin-1")
+    lines = [s for s in text.splitlines() if s.strip() and not s.startswith("#")]
+    rows = [
+        (int(top[:4]), int(top[4:8]), *_resonance_values(top), *_resonance_values(below))
+        for top, below in zip(lines[::2], lines[1::2], strict=True)
+    ]
+    errors = [f"d_{c}" for c in RESONANCE_COLUMNS]
+    table = pd.DataFrame(rows, columns=["z", "a", *RESONANCE_COLUMNS, *errors])
+    table = table.groupby(["z", "a"], sort=False).head(1).reset_index(drop=True)
+    text = (root / config.ripl4.abundance_file).read_text(encoding="utf-8")
+    cells = [s.split() for s in text.splitlines() if s.strip() and not s.startswith("#")]
+    shares = pd.DataFrame(
+        [(int(c[0]), int(c[1]), float(c[3])) for c in cells], columns=["z", "a", "share"]
+    )
+    mean = (shares["a"] * shares["share"]).groupby(shares["z"]).sum()
+    mean = mean / shares.groupby("z")["share"].sum()
+    table["mass"] = table["a"].astype(float).where(table["a"] > 0, table["z"].map(mean))
+    log.info("RIPL-4 resonances: {} nuclides and natural elements", len(table))
+    return table
 
 
 def _fixed(line: str, start: int, end: int) -> float | None:

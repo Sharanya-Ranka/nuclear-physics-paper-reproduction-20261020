@@ -151,3 +151,26 @@ def test_explaining_figures_are_drawn(tmp_path):
         figures.split_errors(pd.Series([14.0, 22.0]), 13.8, tmp_path / "c.pdf"),
     ]
     assert all(p.stat().st_size > 1000 for p in written)
+
+
+def test_differences_get_signs_and_the_deciding_interval():
+    rows = []
+    for formula, median in (("published", 0.0937), ("all", 0.0994), ("left out", 0.0995)):
+        for scope in ("main", "full"):
+            base = {"scope": scope, "score": "peak", "formula": formula, "n": 85,
+                    "low": 0.08, "high": 0.11, "low_deciding": -0.02, "high_deciding": -0.005}  # fmt: skip
+            rows.append(base | {"what": "formula", "median": median})
+            for score in ("peak", "log"):
+                for what in ("trees - formula", "trees - paper"):
+                    rows.append(base | {"score": score, "what": what, "median": -0.0183})
+    names = ["formula", "e1", "e2", "width_c", "width_d", "total_strength"]
+    fits = [("published", 128, 8.5, 0.42, 0.9, 1.2), ("all", 127, 8, 0.5, 0.8, 1.2),
+            ("left out", 126, 8, 0.5, 0.8, 1.2), ("left out", 129, 8, 0.5, 0.8, 1.2)]  # fmt: skip
+    readings = pd.DataFrame({"peak_main": [0.088, 0.101], "peak_full": [0.106, 0.112]})
+    n = c.independence_numbers(pd.DataFrame(rows), pd.DataFrame(fits, columns=names), readings)
+    assert n["ind-change-main"] == "$+0.58$"
+    assert n["ind-out-vs-formula-peak-main"] == "$-1.83$"
+    assert n["ind-out-vs-formula-peak-main-range"] == "$-2.00$ to $-0.50$"
+    assert n["ind-out-vs-formula-log-main"] == "$-0.018$"
+    assert n["ind-out-e1"] == "126.0 to 129.0"
+    assert n["ind-readings-main"] == "8.8 to 10.1"

@@ -23,6 +23,11 @@ citation = "V. A. Plujko et al., At. Data Nucl. Data Tables 123-124, 1 (2018)"
 kind = "journal"
 doi = "10.1016/j.adt.2018.03.002"
 
+[source.ripl4gdr]
+citation = "V. A. Plujko, O. M. Gorbachenko, K. M. Solodovnyk, Giant dipole resonance parameters of ground-state photoabsorption: experimental values and systematics, readme file of RIPL-4 (IAEA, 2018)"
+kind = "manual"
+url = "https://github.com/IAEA-NDS/RIPL-4"
+
 [source.danos1958]
 citation = "M. Danos, Nucl. Phys. 5, 23 (1958)"
 kind = "journal"
@@ -212,6 +217,15 @@ sources = ["plujko2018", "danos1958", "okamoto1958"]
 status = "verified"
 location = "Plujko: systematics; Danos and Okamoto: axis-ratio splitting"
 checked = "implemented formulas reproduce all 8,845 systematics rows of the RIPL-4 table (sister repository, 2026-11-24)"
+
+[[claim]]
+id = "systematics-fit"
+statement = "The coefficients of the global systematics were obtained by least-squares fits to the recommended experimental resonance parameters, in spherical nuclei and in deformed nuclei with 150<A<190 and 220<A<253."
+kind = "data"
+sources = ["ripl4gdr"]
+status = "verified"
+location = "Comment 2"
+checked = "read (gamma/gdr-parameters_exp&systematics_slo&smlo.readme at commit 9fab0be), 2026-12-24"
 
 [[claim]]
 id = "trk"

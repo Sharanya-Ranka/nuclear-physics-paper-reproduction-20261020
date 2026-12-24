@@ -56,6 +56,10 @@ class Ripl4Source:
     commit: str = "9fab0be31484d5c920e243524153b8f565b03693"  # 2026-11-13
     frdm_file: str = "masses/mass-frdm12.dat"
     bskg3_file: str = "masses/mass-bskg3.dat"
+    # measured resonances (first entry of a nuclide = recommended one), and the abundances that
+    # give natural elements a mean mass number: only to fit the global formula again
+    resonance_file: str = "gamma/gdr_parameters&errors_exp_smlo.dat"
+    abundance_file: str = "masses/abundance.dat"
     density_template: str = "masses/Density-bskg3/z{z:03d}.dat"
     # densities are needed for every Z that can appear as a target or a daughter:
     # the PINN scope (A >= 30 means Z >= ~12) up to the heaviest prediction (Cm, Z = 96)

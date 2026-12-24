@@ -58,20 +58,87 @@ Each card states when the claim holds. The outcome is empty on purpose.
 
 \input{generated/protocol}
 
-\section{What writing the rules has already shown}
+\section{What writing the rules has already shown}\label{sec:shown}
 \begin{itemize}
   \item \textbf{The effect of the network has not been isolated.} We found this only when we had to write down what would decide claim C2 (\cref{sec:network}).
-\end{itemize}
-
-\phantomsection\label{sec:shown}
-\begin{itemize}
-  \item \textbf{The formula may not be independent of the test nuclei.} Its global parameters were fitted by others to many nuclei, possibly including ours. Until they have been fitted again without the element in question, C4 is
-        provisional.
+  \item \textbf{The formula had seen the test nuclei.} We had called it independent. Its parameters were fitted by others to measured resonances, also of most of our nuclei. The next section tests whether that matters.
 \end{itemize}
 
 \begin{discover}
 Try this with any result you believe in. Write one sentence: ``I would give up this claim if \dots''. If nothing comes to mind, it isn't a claim yet. If something does, you often notice that nobody has checked it.
 \end{discover}
+
+\section{First check: a formula that has not seen the answer}\label{sec:independence}
+The formula has five global parameters: two for the energy of the peak, two for its width, one for its strength. Their authors describe how they fitted them to a table of measured
+resonances\claim{systematics-fit}~\cite{ripl4gdr}. The table is public, so we can repeat the fit and leave out the element that is to be predicted. This is done once for each element.
+
+The description leaves some details open, for example which light nuclei were used. We chose them by comparing the \emph{parameters} with the published ones, before looking at any score.
+
+\begin{table}[H]\centering\small
+\caption{Parameters of the formula: published, and fitted again.}\label{tab:refit}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\tableheadrow\tablehead{Parameter} & \tablehead{Published} & \tablehead{Our fit, all elements} & \tablehead{One element left out}\\\midrule
+Energy, $e_1$ & \val{ind-pub-e1} & \val{ind-all-e1} & \val{ind-out-e1}\\
+Energy, $e_2$ & \val{ind-pub-e2} & \val{ind-all-e2} & \val{ind-out-e2}\\
+Width, $c$ & \val{ind-pub-width_c} & \val{ind-all-width_c} & \val{ind-out-width_c}\\
+Width, $d$ & \val{ind-pub-width_d} & \val{ind-all-width_d} & \val{ind-out-width_d}\\
+Strength & \val{ind-pub-total_strength} & \val{ind-all-total_strength} & \val{ind-out-total_strength}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$c$ and $d$ look less stable than they are: when one rises the other falls, and the width itself changes little.
+
+\begin{experiment}[label=exp:independence]{P1}{Does the formula need to have seen the element?}
+\question{How much worse is the formula if the element to be predicted is absent from its fit?}
+\change{The five global parameters. Points, scores and splits stay the same.}
+\decisionrule{Independence is shown if the median error of the formula changes by less than 0.5 points \emph{and} C4 still holds. Otherwise the new formula replaces the old one everywhere.}
+\setup{\val{ind-n-main} isotopes with $70\le A<220$; whole elements left out; trees repeated with five seeds.}
+\outcome{The error of the formula goes from \val{ind-pub-formula-peak-main}\,\% to \val{ind-out-formula-peak-main}\,\%, a change of \val{ind-change-main} points.\measured}
+\verdict{\unpredicted}{The rule is \emph{not} met: the change is above 0.5. The new formula has to replace the old one.}
+\end{experiment}
+
+\begin{diagnosis}
+The obvious suspect is memory: the old formula knew the answers. A control says otherwise. Our own fit to \emph{all} elements has seen the answers too, and its error is \val{ind-all-formula-peak-main}\,\%. Between
+it and the fits without the element, the median difference is only \val{ind-out-vs-all-peak-main} points (\val{ind-out-vs-all-peak-main-range}).\measured
+
+So nearly all of the change comes from \emph{how} we fit, not from \emph{what} was left out. Other readings of the description give errors from \val{ind-readings-main}\,\%.
+Some of them would have passed the rule. Changing to one of them now, with the scores known, would be choosing the result. On the full range the change is \val{ind-change-full} points and would have passed too, but the
+rule was written for the main range.
+
+Still unknown: what exactly the authors of the formula did differently.
+\end{diagnosis}
+
+\begin{table}[H]\centering\small
+\caption[The claims about the formula, with the new formula.]{Differences with the old and the new formula, for $70\le A<220$, with 98.3\,\% intervals. Negative: the first model is better.}\label{tab:newformula}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\tableheadrow\tablehead{Comparison} & \tablehead{Published formula} & \tablehead{Element left out}\\\midrule
+Trees $-$ formula, peak & \val{ind-pub-vs-formula-peak-main} (\val{ind-pub-vs-formula-peak-main-range}) & \val{ind-out-vs-formula-peak-main} (\val{ind-out-vs-formula-peak-main-range})\\
+Trees $-$ paper, peak & \val{ind-pub-vs-paper-peak-main} (\val{ind-pub-vs-paper-peak-main-range}) & \val{ind-out-vs-paper-peak-main} (\val{ind-out-vs-paper-peak-main-range})\\
+Trees $-$ formula, log & \val{ind-pub-vs-formula-log-main} (\val{ind-pub-vs-formula-log-main-range}) & \val{ind-out-vs-formula-log-main} (\val{ind-out-vs-formula-log-main-range})\\
+Trees $-$ paper, log & \val{ind-pub-vs-paper-log-main} (\val{ind-pub-vs-paper-log-main-range}) & \val{ind-out-vs-paper-log-main} (\val{ind-out-vs-paper-log-main-range})\\
+Paper $-$ formula, peak & \val{ind-pub-paper-vs-formula-peak-main} (\val{ind-pub-paper-vs-formula-peak-main-range}) & \val{ind-out-paper-vs-formula-peak-main} (\val{ind-out-paper-vs-formula-peak-main-range})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+What this means for the claims so far:
+\begin{itemize}
+  \item \textbf{C4, the trees.} All four parts that can be tested hold with the new formula. The trees hardly notice the exchange: their error changes by \val{ind-out-trees-vs-pub-peak-main} points. The third rival, the paper's method with our
+        tuning, has not been run. C4 is not decided.
+  \item \textbf{C1, the formula against the paper.} With the old formula, the paper's method was clearly worse at the peak. With the new one, that is no longer shown. The claim only says that the paper's method is not \emph{better} by 1 point or more. That still holds
+        in the main range, but on the full range the interval, \val{ind-out-paper-vs-formula-peak-full-range}, no longer excludes it.
+\end{itemize}
+
+All scores of the formula in the earlier chapters still use the published parameters. They have to be computed again.
+
+\begin{takeaway}
+Add a control that has seen everything but is otherwise treated the same. Without it, we would have blamed memory for a difference that came from our own fit.
+\end{takeaway}
 
 \section{What journals ask about AI}
 An AI model helped with the code, the analysis and this report. A paper has to say so in full. The rules differ\claim{ai-rules}~\cite{elsevierai,springerai,edpai}:
@@ -103,6 +170,7 @@ Decide what would change your mind \emph{before} you look. Afterwards, almost an
   \item The promising question is whether published predictions survive a strict test.
   \item Everything on the known isotopes is exploratory. A few new measurements are kept for one final test.
   \item Five claims have fixed rules. None has been decided.
+  \item The formula had seen most test nuclei. Memory hardly matters, but our fit differs from the published one, so the rule requires the new formula everywhere.
 \end{enumerate}
 \end{summarybox}
 

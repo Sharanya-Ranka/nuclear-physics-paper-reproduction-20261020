@@ -9,9 +9,7 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Not committed yet
 
-Branch `danish/prospecting` (all further work happens there): this file; step 5.1: `registry/protocol.toml`, `registry/protocol.py`, `evaluation/decisions.py`, `tests/unit/test_decisions.py`, and edits to `claims.toml`, DECISIONS.md section 7.
-
-Also not committed: **the PDF was rewritten in the style of the user's other report** (2026-12-24). `docs/comparison/` now has `style/reportstyle.sty`, `frontmatter/`, `chapters/`, `templates/chapter.tex`; `sections/` and `preamble.tex` are gone. Changed with it: `.gitignore`, `document.py`, `comparison.py`, `figures/compare.py`, `figures/libraries.py`, `registry/{issues,assumptions,protocol}.py`, their tests, README. `docs/report_other_project` is no longer needed; the user deletes it.
+Branch `danish/prospecting` (all further work happens there). Everything up to the new PDF is committed (cf52a1e). Step 6.1 is not: new `physics/systematics.py`, `experiments/independence.py`, `tests/unit/test_independence.py`; edits to `physics/{gdr,baseline}.py`, `models/corrected_gbdt.py`, `training/nested.py`, `config/data.py`, `sources/ripl.py`, `cli.py`, `comparison.py`, `claims.toml`, `data/sources.lock.json`, chapters 6, 10, 15 and the summary of the PDF, README, DECISIONS.md section 7, `tests/unit/test_comparison.py`.
 
 **Rules for the PDF:** a new result gets a chapter or section from the template. Fill in an experiment's prediction and rule *before* the run and never edit them. A result that surprises gets a `diagnosis` box, our own error a `mistake` box. Every score comes from the program (`\val`); typed numbers are readings from the paper or side results in DECISIONS.md. Every exercise has an answer, in the same order (tested). No code listings. When a claim C1-C5 is decided, its card needs an outcome and a verdict: extend `registry/protocol.py`, do not touch the protocol text.
 
@@ -20,7 +18,7 @@ Also not committed: **the PDF was rewritten in the style of the user's other rep
 ### Start here next
 
 1. All sources are read; no corrigendum exists (2026-12-23). The next paper (Al Khouri 2026) confirms D2 and D4, not D3 (evaluated tables; kept because the first paper's figures show them). No result changed.
-2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is written and tested. **The user commits it before 6.1 starts**, so that the date is on record. Then 6.1; 5.2 (reading) alongside. The paper itself is written by the authors only.
+2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. **Stop here and discuss with the user** how to redo the network stage (refit per element: 5 h or more; or once with the all-element fit, labelled as such). (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
 3. No release from this repository is planned any more.
 4. Deleting this file and its `.gitignore` line now waits for the end of Part II, and for the record of AI use (9.2). The user may delete the git backup folder next to the repository.
 
@@ -66,14 +64,15 @@ Also not committed: **the PDF was rewritten in the style of the user's other rep
 | 3.4 ladder | done | uncommitted | real run done, see the results above |
 | 3.5 figures | done | uncommitted | isotopes of Figs. 12-16; the other figures of the paper have no corrected twin |
 | 4 document | done | uncommitted | all sections written, every page inspected |
-| 5.1 protocol 2 | done | uncommitted | `test_decisions.py`; waits for the user's commit |
+| 5.1 protocol 2 | done | cf52a1e | `test_decisions.py` |
+| 6.1 formula independent? | run 2026-12-24; **rule not met**; waits for the user's decision | uncommitted | `test_independence.py`; formula 9.37 -> 9.95 % (+0.58, limit 0.5), main range; all testable parts of C4 hold; leaving out itself costs 0.04; do not change the recipe |
 | 5.2 literature | partly |  | Bengio 2004 read for the claim used; rivals not yet read in full; Dag 2026 missing |
 | 6 statistics, independence of the formula, new data | open |  | go / no-go gate |
 | 7 answers to referees, other published methods | open |  |  |
 | 8 rigour audit, evidence package | open |  | 8.4 (extensions) only after asking the user |
 | 9 human verification, disclosure, PDF section | open |  | the authors write the paper |
 
-Last full test run (2026-12-24, after the new PDF): 294 passed (unit and integration, data tests included); ruff clean; PDF built and new pages inspected.
+Last full test run (2026-12-24, after the new PDF): 304 passed (unit and integration, data tests included); ruff clean; PDF built and new pages inspected.
 
 ### Waiting for the user
 

@@ -280,3 +280,17 @@ change unnoticed. Later changes are added as dated amendments that say whether r
 | C2 needs a new, matched comparison | corrected version and direct trees also differ in target form and averaging; the ladder's `- first stage` exchanges the network, it does not remove it |
 | The published method is also run with our tuning | otherwise the rival is handicapped |
 | New data on Y-89, V-51, I-127, Bi-209 stay unread | the test can be made once; it belongs to the final models |
+
+### First check: the formula without the tested element (24 December 2026)
+
+`vrepro independence` fits the five global coefficients of the baseline again, without the element that is
+held out (`physics/systematics.py`), to the resonance table of RIPL-4. By our reading of the recipe, 82
+of the 114 isotopes are in the published fit.
+
+| Decision | Why |
+|---|---|
+| Entries used: recommended ones, natural elements included, A ≥ 20, two-peak fits only for 150<A<190 and 220<A<253; weighted by their errors; widths fitted at the energies of the formula | the readme of RIPL-4 states the table, the ranges and the energies for the widths; the rest is *inferred* by comparing coefficients, before any score was seen |
+| Result: median error of the formula 9.37 % → 9.95 % (+0.58 points, main range). **Rule not met** (limit 0.5), so the refitted formula has to replace the published one | the protocol was fixed before |
+| The recipe is not changed now, although other readings would pass (8.8 to 10.1 %) | the scores are known; it would be choosing the result |
+| Control: fit to all elements, 9.94 %; leaving the element out costs 0.04 points | the change comes from our way of fitting, not from the formula knowing the answers |
+| No microscopic strength (D1M+QRPA) as second opinion | its width and energy shift were adjusted to photoabsorption data (Martini et al., arXiv:1607.08483) |
