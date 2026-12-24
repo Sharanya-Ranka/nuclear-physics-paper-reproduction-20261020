@@ -9,7 +9,9 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Not committed yet
 
-Branch `danish/prospecting` (all further work happens there). Everything up to the new PDF is committed (cf52a1e). Step 6.1 is not: new `physics/systematics.py`, `experiments/independence.py`, `tests/unit/test_independence.py`; edits to `physics/{gdr,baseline}.py`, `models/corrected_gbdt.py`, `training/nested.py`, `config/data.py`, `sources/ripl.py`, `cli.py`, `comparison.py`, `claims.toml`, `data/sources.lock.json`, chapters 6, 10, 15 and the summary of the PDF, README, DECISIONS.md section 7, `tests/unit/test_comparison.py`.
+Everything up to the refitted formula is committed (a19071e). Uncommitted: the new folder layout of 2026-12-24 (`DECISIONS.md`, `explanation.md`, `smlo.md` and `figures/` moved into `docs/`; papers in `docs/sources/<author><year>/`; critique, doubts note and letters in `docs/notes/`) with its references, and this file.
+
+**Snapshot:** all files outside git, as they were before the move, are in the release `snapshot-2026-12-24` (tag on a19071e): encrypted `.7z` (the user has the password), JENDL-5, checksums, and a description with restore steps. Checked on 2026-12-24: checksums on GitHub equal the local ones. Afterwards 1,142 files without further use were deleted (saved folds and source copy of the rerun, `*-quick`, `pinn-subset`, LaTeX by-products, 10 unused images, two old letter versions); all are in the snapshot or in a19071e.
 
 **Rules for the PDF:** a new result gets a chapter or section from the template. Fill in an experiment's prediction and rule *before* the run and never edit them. A result that surprises gets a `diagnosis` box, our own error a `mistake` box. Every score comes from the program (`\val`); typed numbers are readings from the paper or side results in DECISIONS.md. Every exercise has an answer, in the same order (tested). No code listings. When a claim C1-C5 is decided, its card needs an outcome and a verdict: extend `registry/protocol.py`, do not touch the protocol text.
 
@@ -17,7 +19,12 @@ Branch `danish/prospecting` (all further work happens there). Everything up to t
 
 ### Rerun with the refitted formula: done (2026-12-24, 16:56)
 
-One fit to all elements (user's decision on 6.1). The computer shut down at about 15:31; trees and ladder were run again. All results, the PDF, README and DECISIONS.md section 7 use it; the results with the published formula are in `results/published-formula/` (not in git). `results/rerun-refitted/` holds the script with one file per finished fold and a guard that pauses the job at 85 deg C: reuse both for long runs, 4 workers at most. That folder can be deleted when no longer wanted.
+One fit to all elements (user's decision on 6.1). The computer shut down at about 15:31; trees and ladder were run again. All results, the PDF, README and DECISIONS.md section 7 use it; the results with the published formula are in `results/published-formula/` (not in git). `results/rerun-refitted/` holds `redo.py` (saves every finished fold) and `guard.py` (pauses the job at 85 deg C): the pattern for long runs, 4 workers at most.
+
+### Rules for long runs (user, 2026-12-24)
+
+1. **Ask the user to turn up the fans and wait for the answer before starting any long run** (`sudo ~/scripts/fan_control.sh --enable --speed 220`). Say when they can be turned down again.
+2. At most 4 workers, on 4 cores, with the temperature guard and one saved file per fold (pattern: `results/rerun-refitted/`).
 
 ### Start here next
 
@@ -85,7 +92,7 @@ Last full test run (2026-12-24, after the rerun): 306 passed (unit and integrati
 
 - **Commit and push:** see `git status`. CI passed on 6727923 (the push run hung while installing LaTeX; time limits added to `ci.yml`).
 - **Libraries:** all present since 2026-12-23 17:04 (ENDF/B-VIII.1 supplied by the user from a backup; checked: 222 materials, NSUB=0, ENDF-6). Table 1 counts match exactly. TENDL-2023 only for the 159 compared nuclides.
-- **Papers:** all supplied and read (`docs/references_wanted.md`).
+- **Papers:** all supplied and read (`docs/sources/references_wanted.md`).
 - **Authors of the document:** Danish Mohammad, Sharanya Ranka, Faraaz Shaikh; no affiliations.
 
 ### Good to know
@@ -102,7 +109,7 @@ On approval, the first action is to save this file as `docs/llm_plan.md`. It is 
 We re-implemented Besnard-Vauterin et al., NIM B 566, 165771 (2025). The authors have not replied, and we assume they never will. Three outcomes are wanted:
 
 1. **Reproduction closed.** One command gives the best possible reproduction, mistakes included, and every assumption is easy to see.
-2. **Corrected version.** The same goal and the same two stages (PINN, then GBDT), with each fixable issue in `docs/0434_paper_critique.tex` fixed. Also one command.
+2. **Corrected version.** The same goal and the same two stages (PINN, then GBDT), with each fixable issue in `docs/notes/0434_paper_critique.tex` fixed. Also one command.
 3. **Comparison document.** A LaTeX document that grows with each phase and covers assumptions, corrections and explained differences.
 
 **Decisions made**
@@ -165,7 +172,7 @@ Existing commands and flags keep working. Each command has a `--quick` mode for 
 - A claim is `verified` only after the passage has been read. A test fails if the document uses an unverified claim or an unregistered citation.
 - Entries already verified in the NNXS `docs/references.md` are imported with their evidence and spot-checked.
 
-**Sources I cannot get.** `docs/references_wanted.md` (local, not in git) lists every paper or document I wanted to cite but could not read: full citation, DOI, the claim it should support, where I looked, date, what is used meanwhile, and status (*wanted / supplied / read / dropped*).
+**Sources I cannot get.** `docs/sources/references_wanted.md` (local, not in git) lists every paper or document I wanted to cite but could not read: full citation, DOI, the claim it should support, where I looked, date, what is used meanwhile, and status (*wanted / supplied / read / dropped*).
 - I tell you about new entries as they come up and list all open ones at every gate, so you can try to get them. Supplied files go in `docs/sources/` (also local).
 - Work continues in the meantime, but the claim stays `unverified` and out of the document until the source is read. When one arrives, the claim is checked against it and the text and code are updated if needed.
 
@@ -183,7 +190,7 @@ Existing commands and flags keep working. Each command has a `--quick` mode for 
 
 | Step | Work | Test |
 |---|---|---|
-| 0.1 | Save this plan. Create `docs/references_wanted.md` from the **C** rows below that cannot be read, and save your two working preferences (track missing sources; no plan references) to memory. Change `.gitignore` to ignore `docs/*` except `docs/llm_plan.md` and `docs/comparison/**/*.tex`. | `git check-ignore` test: PDFs, letters and the paper stay ignored |
+| 0.1 | Save this plan. Create `docs/sources/references_wanted.md` from the **C** rows below that cannot be read, and save your two working preferences (track missing sources; no plan references) to memory. Change `.gitignore` to ignore `docs/*` except `docs/llm_plan.md` and `docs/comparison/**/*.tex`. | `git check-ignore` test: PDFs, letters and the paper stay ignored |
 | 0.2 | Fix the paths in R5. | Test that every path named in the config and docs exists |
 | 0.3 | `ci.yml`: lint, format, unit tests in parallel, plus a job that fetches the pinned data (cached on the lock file) and runs the `data` tests. Triggered by pushes to `danish/**` and by pull requests, because manual triggers only work once a workflow is on `main`. | First green run |
 | 0.4 | Claims registry and its checker. | Fails on a missing DOI, an unknown key and an unverified claim |
@@ -329,7 +336,7 @@ Diagrams: both pipelines side by side, and the correction ladder.
 
 README, DECISIONS.md and `explanation.md` are updated to match, and `smlo.md` is marked as superseded.
 
-**Close-out:** go through `docs/references_wanted.md` with you one last time. Then, with your go-ahead, delete `docs/llm_plan.md` and its `.gitignore` exception, and confirm by search that nothing refers to it.
+**Close-out:** go through `docs/sources/references_wanted.md` with you one last time. Then, with your go-ahead, delete `docs/llm_plan.md` and its `.gitignore` exception, and confirm by search that nothing refers to it.
 
 **Gate 4:** a fresh clone reproduces the numbers within the stated tolerances. The PDF and a results bundle are then ready for a release, once you say so.
 
@@ -367,7 +374,7 @@ A document test checks that all 24 are covered.
 | The physics baseline is poor for actinides and N ≈ Z nuclei | Free amplitude; separate scores for these groups |
 | Scale factors cannot be determined with one data set (37 isotopes) | The prior keeps them near 1; uncertainty widened |
 | Library downloads large or no longer available | Check size first; keep the compact table; record any gap |
-| A cited source cannot be read | Added to `docs/references_wanted.md` and raised with you. Until it is read, the claim is left out or supported by another source, never cited from memory. |
+| A cited source cannot be read | Added to `docs/sources/references_wanted.md` and raised with you. Until it is read, the claim is left out or supported by another source, never cited from memory. |
 
 ## Starting reference list
 
@@ -472,7 +479,7 @@ Original sketch: written into the code configuration and DECISIONS.md, and commi
 | C4 | Formula x trees beats both the formula and the published method | fails with the independent formula (6.1) or on new data (6.6) |
 | C5 | Much of the disagreement in the paper's Fig. 1 comes from comparing MT=5 | recount with a second parser differs |
 
-**5.2 Literature review.** Start: the table below. Method: written search terms, databases and dates; forward and backward citations of the target paper, Sun 2025, Bai 2021 and Kawano 2020; every kept source read in full and entered in `claims.toml`; missing ones in `docs/references_wanted.md`. The register of the sister project is reused, but a passage counts here only after it has been re-read here.
+**5.2 Literature review.** Start: the table below. Method: written search terms, databases and dates; forward and backward citations of the target paper, Sun 2025, Bai 2021 and Kawano 2020; every kept source read in full and entered in `claims.toml`; missing ones in `docs/sources/references_wanted.md`. The register of the sister project is reused, but a passage counts here only after it has been re-read here.
 - *Output:* a comparison table of prior work: data, target, how the test set was held out, physics baseline yes/no, uncertainty checked yes/no.
 - *Humans:* the authors read every source the paper will cite. IOP does not allow AI-made reference lists, and Elsevier requires AI-selected references to be declared.
 

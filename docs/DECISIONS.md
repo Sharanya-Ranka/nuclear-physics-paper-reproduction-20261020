@@ -5,7 +5,7 @@ This file records **every choice** made in this rewrite. For each one it gives:
 - what the original reproduction (this repository before commit `8ceea1d`, called "the old code" below) did;
 - what this code does, and why.
 
-The evidence behind several decisions is in `docs/0434_doubts_resolved.pdf` (a local note, not in git) and its scripts in `figures/scripts/`.
+The evidence behind several decisions is in `docs/notes/0434_doubts_resolved.pdf` (a local note, not in git) and its scripts in `docs/notes/scripts/`.
 
 "The lanthanides project" is the sister repository `neural-network-nuclear-cross-section-personal`
 (package `nn_nuclear_xs`), by the same author.
@@ -30,7 +30,7 @@ Every setting named here lives in `src/vauterin_repro/config/`. Each one is mark
 
 The rules come from reconstructing the data clouds of the paper's Figs. 3 and 4 point for
 point: Ni-60 425 points, U-233 36, Pb-208 935 + 322 `PAR`. The details are in
-`docs/0434_doubts_resolved.pdf`, §1. Each rule is a field of `ExforSelection`.
+`docs/notes/0434_doubts_resolved.pdf`, §1. Each rule is a field of `ExforSelection`.
 
 | Rule | Paper profile | Clean profile | Old code |
 |---|---|---|---|
@@ -249,7 +249,7 @@ Code reused from the lanthanides project:
 
 ## 6. Still open (questions for the authors)
 
-These are the points of `docs/0434_sharanya_mail_main.pdf` and its supplement that this code had to settle by inference
+These are the points of `docs/notes/letters/0434_sharanya_mail_main.pdf` and its supplement that this code had to settle by inference
 or choice. Each one is a single setting, so an answer from the authors becomes a one-line
 change:
 - E₀ and the Lorentz evaluation points → `PinnConfig.peak_smoothing_points`,

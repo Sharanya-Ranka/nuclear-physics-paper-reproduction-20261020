@@ -208,9 +208,7 @@ class DataPaths:
     # reference material taken from the paper (committed): extracted figures, digitised
     # curves, and the numbers quoted in the text
     reference: Path = Path("reference")
-    paper_pdf: Path = Path(
-        "docs/2025-vauterin-data-driven-model-n-pred-of-xs-c-NN-n-grad-boost-dt.pdf"
-    )
+    paper_pdf: Path = Path("docs/sources/vauterin2025/vauterin2025.pdf")
 
     @classmethod
     def for_profile(cls, profile: "SelectionProfile") -> "DataPaths":

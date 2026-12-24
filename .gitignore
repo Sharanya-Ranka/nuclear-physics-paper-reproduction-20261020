@@ -15,7 +15,11 @@ logs/
 !/data/libraries.lock.json
 /results/
 /docs/*
-!/docs/llm_plan.md
+!/docs/*.md
+!/docs/notes/
+/docs/notes/*
+!/docs/notes/figures/
+!/docs/notes/scripts/
 !/docs/comparison/
 /docs/comparison/**
 !/docs/comparison/**/

@@ -79,9 +79,9 @@ afterwards to improve these numbers.
 
 - **Comparison document** (87 pages): explains the whole project from the beginning, with exercises. Source
   in `docs/comparison/`, PDF from `vrepro compare`. The PDF is not in git.
-- **[DECISIONS.md](DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
+- **[DECISIONS.md](docs/DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
   from the original reproduction (this repository before commit `8ceea1d`).
-- **[explanation.md](explanation.md)**: a reader's guide to the reproduction (paper → code map,
+- **[explanation.md](docs/explanation.md)**: a reader's guide to the reproduction (paper → code map,
   file-by-file walkthrough, self-check questions). It does not cover the corrected version.
 
 ---
@@ -284,9 +284,7 @@ Start with the two orchestration files, then follow one stage at a time.
 
 ```
 nuclear-physics-paper-reproduction-20261020/
-├── README.md, DECISIONS.md      this file; every choice and change, with reasons
-├── explanation.md               reader's guide to the reproduction, with self-check questions
-├── smlo.md                      note on the extra option `--prior smlo`
+├── README.md                    this file
 ├── pyproject.toml, uv.lock      environment (exclude-newer pinned, CPU-only torch by default)
 ├── main.py                      = `vrepro`
 ├── src/vauterin_repro/          the package (see the table above)
@@ -299,13 +297,18 @@ nuclear-physics-paper-reproduction-20261020/
 │   ├── digitized/               digitised curves/markers (CSV) + check_*.png overlays
 │   ├── repeats.json             how much the reproduction moves when it is run again
 │   └── followup_2026_exfor.csv  EXFOR tables named in the authors' next paper
-├── figures/                     figures of earlier notes, with their scripts
-├── docs/comparison/             LaTeX source of the comparison document
-│   ├── main.tex                 order of the chapters
-│   ├── style/reportstyle.sty    all styling: colours, fonts, boxes
-│   ├── frontmatter/, chapters/  the text, one file per chapter
-│   ├── templates/chapter.tex    starting point for a new chapter, with every box
-│   └── generated/               numbers, tables, references: written by the program
+├── docs/
+│   ├── DECISIONS.md             every choice and change, with reasons
+│   ├── explanation.md           reader's guide to the reproduction, with self-check questions
+│   ├── smlo.md                  note on the extra option `--prior smlo`
+│   ├── comparison/              LaTeX source of the comparison document
+│   │   ├── main.tex             order of the chapters
+│   │   ├── style/reportstyle.sty    all styling: colours, fonts, boxes
+│   │   ├── frontmatter/, chapters/  the text, one file per chapter
+│   │   ├── templates/chapter.tex    starting point for a new chapter, with every box
+│   │   └── generated/           numbers, tables, references: written by the program
+│   ├── notes/                   figures/ and scripts/ of earlier notes; the notes and letters/ are git-ignored
+│   └── sources/                 (git-ignored) papers, one folder each: <first author><year>/
 ├── .github/workflows/           ci, document, full-run
 ├── data/                        (git-ignored except the *.lock.json files)
 │   ├── sources.lock.json, libraries.lock.json    SHA-256 of the downloaded files

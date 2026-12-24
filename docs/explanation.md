@@ -216,8 +216,8 @@ difference: the median curve differs by 0.8 % of its peak, the worst by 5 %.
 ```
 nuclear-physics-paper-reproduction-20261020/
 ├── README.md              quick start, outputs, verification, provenance
-├── DECISIONS.md           every choice + every change from the old code, with evidence
-├── explanation.md         this guide
+├── docs/                  DECISIONS.md (every choice + every change from the old code, with evidence),
+│                          explanation.md (this guide)
 ├── pyproject.toml, uv.lock, .python-version
 ├── main.py                = `vrepro`
 ├── src/vauterin_repro/
@@ -287,7 +287,7 @@ nuclear-physics-paper-reproduction-20261020/
 | 17 | `verification/paper_figures.py`, `digitize.py`, `paper_reference.py`, `report.py`, `comparison_table.py` | how closeness is measured | 40 min |
 | 18 | `utils/*.py` | logging and data-sample plumbing; optional | 10 min |
 | 19 | `tests/unit/*.py` | the executable specification of the tricky parts | 20 min |
-| 20 | `docs/0434_doubts_resolved.pdf`, `docs/0434_paper_critique.pdf` | the *why*, and the limits of the method | 60 min |
+| 20 | `docs/notes/0434_doubts_resolved.pdf`, `docs/notes/0434_paper_critique.pdf` | the *why*, and the limits of the method | 60 min |
 
 **Tip.** Run `uv run vrepro build` early and open the files below in a notebook while reading
 steps 7–14. Seeing the actual rows helps a lot.
@@ -597,12 +597,12 @@ itself, in three forms:
 
 ## 10. The documents around the code
 
-| File (in `docs/`, local, unless a folder is given) | Audience | Contents |
+| File (in `docs/notes/`, local, unless a folder is given) | Audience | Contents |
 |---|---|---|
 | `0434_doubts_resolved.pdf` | us | each doubt, what we could settle, the evidence, what the rewrite added, and an appendix "verification at a glance" (generated tables) |
-| `0434_sharanya_mail_main.pdf`, `0434_sharanya_mail_supplement.pdf` | the authors | the remaining questions, with evidence, and an appendix table of every assumption |
+| `letters/0434_sharanya_mail_main.pdf`, `letters/0434_sharanya_mail_supplement.pdf` | the authors | the remaining questions, with evidence, and an appendix table of every assumption |
 | `0434_paper_critique.pdf` | us | 24 places where the paper does B although logic, ML theory, physics or experiment indicate A, with severity and fixes |
-| `figures/scripts/` | us | the scripts behind the doubts note (census, subsets, epoch-0 check) |
+| `docs/notes/scripts/` | us | the scripts behind the doubts note (census, subsets, epoch-0 check) |
 | `explanation.md` of the sister repository `neural-network-nuclear-cross-section-personal` | – | the companion guide for the sister project, whose structure this one copies |
 
 ---
@@ -676,7 +676,7 @@ itself, in three forms:
 ## 13. Next steps
 
 The physics fixes, tests on held-out elements, many random splits and the evaluated libraries, once
-listed here, are done: see "The corrected version" and "Results" in [README.md](README.md). Still open:
+listed here, are done: see "The corrected version" and "Results" in [README.md](../README.md). Still open:
 
 - **If the authors answer:** each answer maps to one setting in `config/`. Re-run `pinn`, `gbdt` and
   `verify`, and compare the verdict counts.
