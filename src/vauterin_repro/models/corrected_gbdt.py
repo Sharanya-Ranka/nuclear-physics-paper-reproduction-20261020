@@ -20,7 +20,8 @@ import pandas as pd
 import xgboost as xgb
 
 from vauterin_repro.config.corrected import CorrectedGbdtConfig
-from vauterin_repro.physics.gdr import mean_gdr_energy
+from vauterin_repro.physics.baseline import REFITTED
+from vauterin_repro.physics.gdr import SystematicsCoefficients, mean_gdr_energy
 
 FEATURES = (
     "z", "n", "s_n", "s_2n", "s_p", "beta2", "e_minus_s_n", "e_minus_s_2n", "e_over_e_gdr",
@@ -37,12 +38,15 @@ class Settings:
     n_trees: int
 
 
-def feature_matrix(energy: np.ndarray, nuclide: pd.Series) -> np.ndarray:
+def feature_matrix(
+    energy: np.ndarray, nuclide: pd.Series, coefficients: SystematicsCoefficients = REFITTED
+) -> np.ndarray:
     """(n, 9) features at photon energies of one nuclide (a row of ``baseline_inputs``)."""
     z, a = int(nuclide["z"]), int(nuclide["a"])
     fixed = [z, a - z, *(float(nuclide[k]) for k in ("s_n", "s_2n", "s_p", "beta2"))]
     e = np.asarray(energy, float)
-    moving = [e - nuclide["s_n"], e - nuclide["s_2n"], e / mean_gdr_energy(z, a)]
+    resonance = mean_gdr_energy(z, a, coefficients=coefficients)
+    moving = [e - nuclide["s_n"], e - nuclide["s_2n"], e / resonance]
     return np.column_stack([np.tile(fixed, (len(e), 1)), *moving])
 
 
@@ -51,6 +55,7 @@ def build_targets(
     points: pd.DataFrame,
     nuclides: pd.DataFrame,
     config: CorrectedGbdtConfig,
+    coefficients: SystematicsCoefficients = REFITTED,
 ) -> pd.DataFrame:
     """Training table: one row per isotope and energy inside the measured range.
 
@@ -71,7 +76,8 @@ def build_targets(
         y = np.log(inside.to_numpy() / phys.loc[inside.index].to_numpy()[:, None])
         weight = 1.0 / (y.var(axis=1, ddof=1) + config.target_floor**2)
         part = pd.DataFrame(
-            feature_matrix(inside.index.to_numpy(), rows.loc[(z, a)]), columns=FEATURES
+            feature_matrix(inside.index.to_numpy(), rows.loc[(z, a)], coefficients),
+            columns=FEATURES,
         )
         part.insert(0, "label", label)
         part["y"], part["weight"] = y.mean(axis=1), weight / weight.sum()

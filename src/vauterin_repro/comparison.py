@@ -7,6 +7,7 @@ No result is typed into the text. ``numbers.tex`` defines one name per value
 import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 from loguru import logger as log
@@ -14,8 +15,15 @@ from loguru import logger as log
 from vauterin_repro.config.app_config import AppConfig
 from vauterin_repro.document import HEADER, write_static
 from vauterin_repro.evaluation import protocol
-from vauterin_repro.experiments import repeats
+from vauterin_repro.experiments import independence, repeats, rivals
 from vauterin_repro.figures import compare as figures, libraries as library_figs
+from vauterin_repro.physics.baseline import REFITTED, baseline_inputs
+from vauterin_repro.physics.branching import (
+    evaporation_integral,
+    one_neutron_probability,
+    temperature,
+)
+from vauterin_repro.physics.gdr import mean_gdr_energy, trk_sum_rule
 from vauterin_repro.pipeline import _read, library_curves
 from vauterin_repro.registry.assumptions import tex_escape
 from vauterin_repro.training import ladder, nested
@@ -198,13 +206,138 @@ def shown_numbers(peaks: pd.DataFrame) -> dict[str, str]:
     return out
 
 
+def scored_points(folder: Path) -> pd.DataFrame:
+    """Points of the isotopes that have enough of them to be scored."""
+    isotopes = _read(folder / "isotopes.csv")
+    points = _read(folder / "exfor_points.parquet")
+    return points[points["label"].isin(isotopes.loc[isotopes["qualifies"], "label"])]
+
+
+def example_numbers(
+    points: pd.DataFrame, nuclides: pd.DataFrame, runs: pd.DataFrame, z: int = 82, a: int = 208
+) -> dict[str, str]:
+    """Size of the data, and the worked example of the physics chapter (Pb-208 at 16 MeV)."""
+    n = nuclides.set_index(["z", "a"]).loc[(z, a)]
+    energy, labels = 16.0, points["label"]
+    temp = float(temperature(energy, n["s_n"], a))
+    split = runs[runs["variant"] == "baseline"]["validation_rmse_mb"]
+    return {
+        "n-points": f"{len(points):,}",
+        "n-elements": str(labels.str.split("-").str[0].nunique()),
+        "median-points": f"{labels.value_counts().median():.0f}",
+        "ex-sn": f"{n['s_n']:.2f}",
+        "ex-s2n": f"{n['s_2n']:.2f}",
+        "ex-trk": f"{trk_sum_rule(z, a):,.0f}",
+        "ex-energy": f"{mean_gdr_energy(z, a, coefficients=REFITTED):.1f}",
+        "ex-temperature": f"{temp:.2f}",
+        "ex-second": f"{float(evaporation_integral((energy - n['s_2n']) / temp)):.2f}",
+        "ex-p1n": f"{float(one_neutron_probability(energy, n['s_n'], n['s_2n'], a)):.2f}",
+        "split-min": f"{split.min():.1f}",
+        "split-max": f"{split.max():.1f}",
+    }
+
+
+def independence_numbers(
+    summary: pd.DataFrame, coefficients: pd.DataFrame, readings: pd.DataFrame
+) -> dict[str, str]:
+    """The formula fitted again without the tested element: coefficients, scores, intervals."""
+    names = {"published": "pub", "all": "all", "left out": "out"}
+    whats = {"formula": "formula", "trees": "trees", "trees - formula": "vs-formula",
+             "trees - paper": "vs-paper", "paper - formula": "paper-vs-formula",
+             "formula - all": "vs-all", "trees - published trees": "trees-vs-pub"}  # fmt: skip
+    out = {}
+    for row in summary[summary["what"].isin(whats)].itertuples():
+        key = f"ind-{names[row.formula]}-{whats[row.what]}-{row.score}-{row.scope}"
+        difference = " - " in row.what
+        if row.score == "peak":
+            show = (lambda x: f"${100 * x:+.2f}$") if difference else _percent
+        else:
+            show = (lambda x: f"${x:+.3f}$") if difference else (lambda x: f"{x:.3f}")
+        out[key] = show(row.median)
+        low, high = (row.low_deciding, row.high_deciding) if difference else (row.low, row.high)
+        out[f"{key}-range"] = f"{show(low)} to {show(high)}"
+        out[f"ind-n-{row.scope}"] = str(row.n)
+    for scope in ("main", "full"):
+        result = independence.verdict(summary, scope)
+        out[f"ind-change-{scope}"] = f"${100 * result['change']:+.2f}$"
+    digits = {"e1": 1, "e2": 2, "width_c": 2, "width_d": 2, "total_strength": 2}
+    left = coefficients[coefficients["formula"] == "left out"]
+    for name, d in digits.items():
+        for formula in ("published", "all"):
+            value = coefficients.loc[coefficients["formula"] == formula, name].iloc[0]
+            out[f"ind-{names[formula]}-{name}"] = f"{value:.{d}f}"
+        out[f"ind-out-{name}"] = f"{left[name].min():.{d}f} to {left[name].max():.{d}f}"
+    for scope in ("main", "full"):
+        other = readings[f"peak_{scope}"]
+        out[f"ind-readings-{scope}"] = f"{_percent(other.min())} to {_percent(other.max())}"
+    return out
+
+
+def _show(score: str, x: float, *, signed: bool) -> str:
+    """Points of the peak with one decimal, or the log score with three."""
+    value = 100 * x if score == "peak" else x
+    digits = 1 if score == "peak" else 3
+    return f"${value:+.{digits}f}$" if signed else f"{value:.{digits}f}"
+
+
+def rival_numbers(
+    medians: pd.DataFrame, differences: pd.DataFrame, seeds: pd.DataFrame
+) -> dict[str, str]:
+    """All models on the same points: medians, paired differences, spread between seeds."""
+    out = {}
+    for m in medians.to_dict("records"):
+        key = f"riv {m['model']} {m['scope']}"
+        out[f"{key} n"] = str(m["n"])
+        for score in independence.METRICS:
+            low, high = (_show(score, m[f"{score}_{k}"], signed=False) for k in ("low", "high"))
+            out[f"{key} {score}"] = _show(score, m[score], signed=False)
+            out[f"{key} {score} range"] = f"{low} to {high}"
+    # a pair can serve two claims with different rules; its numbers are the same
+    for d in differences.to_dict("records"):
+        key = f"riv {d['first']} - {d['second']} {d['score']} {d['scope']} {d['unit']}"
+        out[key] = _show(d["score"], d["median"], signed=True)
+        low, high = (_show(d["score"], d[f"{k}_deciding"], signed=True) for k in ("low", "high"))
+        out[f"{key} range"] = f"{low} to {high}"
+    for model, group in seeds.groupby("model"):
+        for score in independence.METRICS:
+            low, high = (_show(score, f(group[score]), signed=False) for f in (min, max))
+            out[f"riv {model} seeds {score}"] = f"{low} to {high}"
+    return out
+
+
+def claim_outcomes(differences: pd.DataFrame) -> dict[str, tuple[str, str]]:
+    """Result and verdict of every claim that the rivals decide, for the protocol's cards."""
+    use = differences[(differences["scope"] == "main") & (differences["unit"] == "element")]
+    names = {"peak": "at the peak", "log": "on the logarithmic score"}
+    found = rivals.verdicts(differences)
+    full = rivals.verdicts(differences, scope="full")
+    out = {}
+    for claim, verdict in found.items():
+        parts = []
+        for d in use[use["claim"] == claim].to_dict("records"):
+            middle, low, high = (
+                _show(d["score"], d[k], signed=True)
+                for k in ("median", "low_deciding", "high_deciding")
+            )
+            parts.append(
+                f"against {d['second']} {names[d['score']]} {middle} ({low} to {high}), {d['verdict']}"
+            )
+        first = differences.loc[differences["claim"] == claim, "first"].iloc[0]
+        text = f"{first[0].upper()}{first[1:]}: {'; '.join(parts)}."
+        # the protocol asks for the full range next to every decision
+        text += rf"\measured{{}} On the full range of masses: {full[claim]}."
+        out[claim] = (text, verdict)
+    return out
+
+
 def mass_table(numbers: dict[str, str]) -> str:
     """Median error per mass region, one column per model."""
     regions = sorted((k.removeprefix("mass-n-") for k in numbers if k.startswith("mass-n-")),
                      key=lambda r: int(r.split("-")[0]))  # fmt: skip
     keys = list(MODEL_KEYS.values())
     lines = [HEADER + r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule",
-             r"$A$ & Isotopes & Corrected & Paper & Direct & Nearest & Baseline \\ \midrule"]  # fmt: skip
+             r"\tableheadrow " + " & ".join(rf"\tablehead{{{h}}}" for h in ("$A$", "Isotopes", "Corrected",
+             "Paper", "Direct", "Nearest", "Formula")) + r" \\ \midrule"]  # fmt: skip
     for region in regions:
         cells = [numbers.get(f"mass-{k}-{region}", "") for k in keys]
         name = region.replace("-", "--")
@@ -221,12 +354,17 @@ def numbers_tex(numbers: dict[str, str]) -> str:
 def verdict_table(summary: pd.DataFrame) -> str:
     """All checks of the reproduction as a long table."""
     names = {"close": "close", "moderate": "moderate", "different": r"\textbf{different}"}
+    head = (
+        r"\toprule\tableheadrow \tablehead{Check} & \tablehead{Paper} & \tablehead{Reproduction} & "
+        r"\tablehead{Agreement} \\ \midrule "
+    )
     lines = [
-        HEADER + r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}"
-        r">{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}l@{}}",
+        HEADER + r"\rowcolors{2}{white}{IcyBlue!25}",
+        r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}"
+        r">{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}l@{}}",
         r"\caption{All checks of the reproduction.}\label{tab:verdicts}\\",
-        r"\toprule Check & Paper & Reproduction & Agreement \\ \midrule \endfirsthead",
-        r"\toprule Check & Paper & Reproduction & Agreement \\ \midrule \endhead",
+        head + r"\endfirsthead",
+        head + r"\endhead",
         r"\bottomrule \endfoot",
     ]
     for row in summary[summary["verdict"].isin(VERDICTS)].itertuples():
@@ -261,9 +399,12 @@ def _paper_curve(reference: Path, label: str) -> pd.DataFrame:
     return pd.DataFrame({"label": [], "energy_mev": [], "sigma_mb": []})
 
 
-def _draw(cfg: AppConfig, results: Path, tables: dict[str, pd.DataFrame], out: Path) -> None:
+def _draw(cfg: AppConfig, results: Path, tables: dict[str, Any], out: Path) -> None:
     library_figs.difference_figure(
-        _read(results / "paper/libraries/fig01_rmse.csv"), out / "libraries.pdf"
+        _read(results / "paper/libraries/fig01_rmse.csv"),
+        out / "libraries.pdf",
+        style=figures.STYLE,
+        figsize=(6.4, 2.8),
     )
     figures.model_scores(tables["scores"], out / "model_scores.pdf")
     figures.ladder_steps(tables["ladder"], [v.name for v in ladder.ADDED], out / "ladder.pdf")
@@ -283,6 +424,11 @@ def _draw(cfg: AppConfig, results: Path, tables: dict[str, pd.DataFrame], out: P
         measured = _read(Path("data/processed/paper/exfor_points.parquet"))
         figures.repeated_fits(("Y-89", "Am-241"), measured, fits, out / "repeats.pdf")
     points = _read(Path("data/processed/corrected/exfor_points.parquet"))
+    nuclides = baseline_inputs(_read(cfg.data.paths.interim / "nuclide_features.parquet"))
+    lead = nuclides[(nuclides["z"] == 82) & (nuclides["a"] == 208)].iloc[0]
+    figures.anatomy("Pb-208", points, lead, out / "anatomy.pdf")
+    figures.baseline_parts(("Pb-208", "Ta-181"), points, nuclides, out / "baseline.pdf")
+    figures.split_errors(*tables["splits"], out / "splits.pdf")
     libraries = library_curves(cfg.data.paths.interim / "library_curves.parquet")
     near = _read(results / "corrected/gbdt/applicability.csv")
     flagged = set(near.loc[near["flagged"], "label"])
@@ -320,7 +466,13 @@ def run(cfg: AppConfig) -> Path:
     paper_error = float(
         summary.set_index("check").loc["Fig. 9 final validation RMSE (mb)", "paper"]
     )
+    runs = _read(results / "sensitivity/runs.csv")
+    tables["splits"] = (runs[runs["variant"] == "baseline"]["validation_rmse_mb"], paper_error)
     pairs = _read(results / "corrected/gbdt/comparisons.csv")
+    # the rivals are a separate, long run; until it is finished its claims stay undecided
+    finished = (rivals.OUT / "differences.csv").is_file()
+    names = ("medians", "differences", "seeds") if finished else ()
+    rival_tables = [_read(rivals.OUT / f"{name}.csv") for name in names]
     numbers = (
         score_numbers(tables["scores"], pairs)
         | detail_numbers(
@@ -340,7 +492,19 @@ def run(cfg: AppConfig) -> Path:
             _read(Path("data/processed/paper/exfor_points_with_reasons.parquet")),
             _read(cfg.data.paths.interim / "exfor_reaction_census.parquet"),
         )
-        | reproduction_numbers(summary, _read(results / "sensitivity/runs.csv"), paper_error)
+        | independence_numbers(
+            *(
+                _read(independence.OUT / f"{name}.csv")
+                for name in ("summary", "coefficients", "readings")
+            )
+        )
+        | (rival_numbers(*rival_tables) if rival_tables else {})
+        | reproduction_numbers(summary, runs, paper_error)
+        | example_numbers(
+            scored_points(Path("data/processed/corrected")),
+            baseline_inputs(_read(cfg.data.paths.interim / "nuclide_features.parquet")),
+            runs,
+        )
     )
     generated = folder / "generated"
     generated.mkdir(parents=True, exist_ok=True)
@@ -348,7 +512,8 @@ def run(cfg: AppConfig) -> Path:
     (generated / "verdicts.tex").write_text(verdict_table(summary), encoding="utf-8")
     (generated / "mass_regions.tex").write_text(mass_table(numbers), encoding="utf-8")
     effects = json.loads((results / "sensitivity/effects.json").read_text(encoding="utf-8"))
-    write_static(folder, effects)
+    outcomes = claim_outcomes(rival_tables[1]) if rival_tables else {}
+    write_static(folder, effects, outcomes)
     _draw(cfg, results, tables, results / "comparison" / "figures")
     pdf = compile_pdf(folder, results / "comparison")
     log.success("Comparison document: {}", pdf)

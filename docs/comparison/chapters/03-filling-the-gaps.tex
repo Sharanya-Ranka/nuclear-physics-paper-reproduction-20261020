@@ -1,0 +1,150 @@
+\chapter{Filling the gaps}\label{ch:gaps}
+\begin{goals}
+\begin{itemize}
+  \item Turn a missing detail in a paper into a question that its figures can answer.
+  \item Decide what to do when the text and the figures disagree.
+  \item Know which assumptions carry a result, and which hardly matter.
+\end{itemize}
+\end{goals}
+
+\begin{bigpicture}
+The code of the paper is not public, and our questions to its authors were not answered. So the reproduction starts with
+detective work. If it later disagrees with the paper, the reason may be a wrong guess \emph{here}, not an error \emph{there}.
+That is why every guess is written down.
+\end{bigpicture}
+
+\section{A paper is not a recipe}
+The paper names its inputs, but not their sources. It gives the terms of the loss, but not their weights. It describes the data in a
+few lines. We resolved each open choice from the figures and numbers where that was possible, and otherwise took the
+simplest option. \Cref{app:assumptions} lists them all, each with its basis and with what happens to the result when it
+is changed alone.
+
+\begin{definition}[Three kinds of basis]
+A choice is \emph{stated} if the text gives it, \emph{inferred} if the figures or numbers of the paper single it out,
+and \emph{our choice} if neither does.
+\end{definition}
+
+\section{Reading a number off the first step}\label{sec:width}
+The resonance shape in \cref{eq:paperloss} has a width $\Gamma$, ``typically 0.1~MeV'' according to the text:
+\begin{equation}\label{eq:cauchy}
+L(E)=\frac{\Gamma^2}{(E-E_0)^2+\Gamma^2}.
+\end{equation}
+A width of 0.1~MeV would be strange, since real resonances are several MeV wide. But energies are also rescaled to run from 0 to 1. Could the 0.1 be
+in those units?
+
+The paper's Fig.~5 decides it. It plots the loss from the very first training step, when an untrained network returns
+values close to zero. The mismatch with $L(E)$ is then simply the average of $L(E)^2$, which can be computed for both readings
+without training anything.
+
+\begin{table}[H]\centering\small
+\caption{Two readings of ``0.1'', tested against the first point of the paper's Fig.~5 (isotope V-51).}\label{tab:width}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\tableheadrow\tablehead{Reading} & \tablehead{Expected starting value} & \tablehead{Fig. 5 of the paper}\\\midrule
+0.1~MeV, as written & about 0.01 & about 0.18 \\
+0.1 of the measured energy range & about 0.18 & about 0.18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+So the width is 0.1 of the measured range, which is 1.3 to 2.3~MeV for the isotopes shown.\inferred
+
+\begin{discover}
+The start of training is a gift: nothing has been learned yet, so you can calculate what a curve must look like.
+\begin{enumerate}
+  \item Find a quantity that the paper plots and that you can compute without the full model.
+  \item Compute it for each possible reading.
+  \item If only one fits, you have your answer. If several do, look for another quantity.
+\end{enumerate}
+\end{discover}
+
+\section{Which data?}
+\begin{decision}[label=dec:data]{Which tables does the reproduction use?}
+\begin{optionstable}
+\option{Clean \gn{} tables only}{What the text suggests}{The clouds of points in the figures can't be reproduced}
+\option{Everything the figures show}{Matches the figures point for point}{Mixes different quantities: partial cross sections, sums and evaluations}
+\option{Ask the authors}{The only certain way}{No answer}
+\end{optionstable}
+\chosen{Everything the figures show.}
+\reason{For Ni-60 our selection gives 425 points and for U-233 it gives 36, exactly the clouds in the figures.\inferred\ A reproduction
+should repeat what was done, not what should have been done. That is the job of \cref{ch:wrong}.}
+\revisit{The authors publish their list of tables. In 2026 they did so for six isotopes of another paper; \cref{sec:nextpaper} compares it with ours.}
+\end{decision}
+
+\begin{mistake}[label=mis:sums]{M1}{Most of the classic data were missing}
+\symptom{Our first version had no data at all for V-51 and Si-30. The paper shows fits for both.}
+\cause{Livermore and Saclay, the two large laboratories, often couldn't separate \gn{} from \gnp. Their tables are coded as the sum of
+both. One tool we used dropped tables coded this way, and another doesn't contain them.}
+\fix{Read the database itself, at a fixed version, and interpret the reaction code including sums.}
+\caughtby{A test feeds one example of each kind of code to the reader, sums included, and checks how it is classified.}
+\blindtest{Compare lists. Which isotopes appear in the paper's figures, and which of those are missing here?}
+\end{mistake}
+
+\section{When text and figures disagree}
+\begin{decision}[label=dec:text]{Follow the text or the figures?}
+\begin{optionstable}
+\option{The text}{It is what the authors meant to say}{The numbers in the paper don't come from the text}
+\option{The figures}{They show what the program did}{Reading them is less exact}
+\end{optionstable}
+\chosen{The figures, whenever they are clear. Each contradiction is recorded.}
+\reason{We compare our results with the published results, and those come from the program.}
+\revisit{A figure turns out to belong to an older version of the work.}
+\end{decision}
+
+Two cases matter most:
+\begin{itemize}
+  \item \textbf{Light nuclei.} The text says $30\le A\le250$. The figures contain isotopes down to Li-6.
+  \item \textbf{Column subsampling.} The text gives one number, 0.18236, for the share of rows \emph{and} columns that each tree
+        may use. Taken literally, the training error stays at 19~mb. The paper's Fig.~9 shows 4.3~mb. Applied to rows only, we
+        get about 3~mb.\inferred
+\end{itemize}
+
+\section{An input that knew the answer}
+\begin{mistake}[label=mis:leak]{M2}{Three inputs were computed from the answer}
+\symptom{None. The scores of our first version simply looked good.}
+\cause{Among the inputs of the trees were the measured energy, height and width of the resonance, taken from a reference table. That table
+was made by fitting the same photonuclear data that we wanted to predict. The paper's list of inputs doesn't contain them.}
+\fix{Use only inputs that exist without any photonuclear measurement: masses, separation energies, spins, and deformations from
+nuclear-structure models.}
+\caughtby{No automatic test. A leaked number looks like any other number. Every input now has a recorded source.}
+\blindtest{Ask of each input: could I know this for a nucleus that nobody has measured? Here the reference table had gaps, and exactly
+those nuclei had been dropped without a message.}
+\end{mistake}
+
+This is called \term{target leakage}. It is hard to see because it never causes an error. It only makes results better than
+they should be, and a good result is rarely questioned.
+
+\begin{mistake}[label=mis:blocks]{M3}{A manual with the columns the wrong way round}
+\symptom{None. The computed radii of the proton and neutron distributions looked reasonable.}
+\cause{The description of a file says that the neutron density comes first. In the file, the protons do.}
+\fix{Add up each density over the whole nucleus. One gives exactly $Z$, the other $N$, and that identifies them.}
+\caughtby{The program makes this check for every nucleus and picks the block by its sum, not by its position.}
+\blindtest{Whenever a column has a total that you know, compute it.}
+\end{mistake}
+
+\begin{takeaway}
+Keep a register of assumptions from the first day: what the source says, what you chose, why, and what changes if you are wrong. It
+costs minutes per entry. Without it, a disagreement months later can't be traced to anything.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item Figures often contain more information than the text around them, above all at the start of training.
+  \item A reproduction follows what was done. Improvements come later and separately.
+  \item Leaked inputs give no error message. Each input needs a source that is independent of the answer.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{basis}
+The paper says ``early stopping based on validation RMSE'', but not how long to wait before stopping. Fig.~9 shows all 1,200 rounds. Which kind
+of basis does a choice of 100 rounds have? How much can it matter?
+\end{exercise}
+\begin{exercise}{Apply}{churn}
+A model predicts which customers will cancel their contract next month. One input is ``number of calls to the cancellation
+hotline''. Is this leakage? What do you need to know to decide?
+\end{exercise}
+\begin{exercise}{What if}{both-fit}
+Suppose both rows of \cref{tab:width} had given 0.18. What would you have done?
+\end{exercise}

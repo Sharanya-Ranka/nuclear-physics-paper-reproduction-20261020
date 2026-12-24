@@ -6,15 +6,17 @@ MT=5, and ENDF/B-VIII.1 does so for a few nuclides. Fig. 1 therefore gets a seco
 compares the same reaction, (gamma,n), for the same nuclides.
 """
 
+from collections.abc import Mapping
 from itertools import combinations
 from pathlib import Path
+from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from loguru import logger as log
 
-from vauterin_repro.utils.plotting import apply_style, save
+from vauterin_repro.utils.plotting import PAPER_STYLE, apply_style, save
 
 # paper, Table 1: isotopes and per cent with MT=50, MT=4, MT=5
 PAPER_TABLE1 = {
@@ -63,27 +65,34 @@ def differences(curves: pd.DataFrame) -> pd.DataFrame:
 
 # the pairs of the paper's Fig. 1
 PAIRS = {
-    "ENDF/B-VIII.1 / TENDL-2023": ("#8A8A8A", "^", "ENDF/B / TENDL"),
-    "JENDL-5 / TENDL-2023": ("#257DE0", ".", "JENDL / TENDL"),
-    "ENDF/B-VIII.1 / JENDL-5": ("#C43C1E", "x", "ENDF/B / JENDL"),
+    "ENDF/B-VIII.1 / TENDL-2023": ("#9AA0AC", "^", "ENDF/B / TENDL"),
+    "JENDL-5 / TENDL-2023": ("#1D76CA", ".", "JENDL / TENDL"),
+    "ENDF/B-VIII.1 / JENDL-5": ("#DF2166", "x", "ENDF/B / JENDL"),
 }
 
 
-def difference_figure(table: pd.DataFrame, path: Path) -> Path:
+def difference_figure(
+    table: pd.DataFrame,
+    path: Path,
+    style: Mapping[str, Any] = PAPER_STYLE,
+    figsize: tuple[float, float] = (11, 4),
+) -> Path:
     """Fig. 1 as in the paper (MT=5), and the same for (gamma,n)."""
-    apply_style()
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
     panels = {"mt5_rmse_mb": "MT=5, as in the paper", "gamma_n_rmse_mb": "Same reaction: (γ,n)"}
-    for ax, (column, title) in zip(axes, panels.items(), strict=True):
-        for pair, (colour, marker, name) in PAIRS.items():
-            part = table[table["pair"] == pair]
-            if len(part):
-                ax.scatter(part["a"], part[column], s=24, marker=marker, color=colour, label=name)
-        ax.set(title=title, xlabel="Nucleon number A")
-    axes[0].set_ylabel("RMSE between libraries, 5-30 MeV (mb)")
-    axes[0].legend(loc="upper left")
-    fig.tight_layout()
-    return save(fig, path)
+    with plt.rc_context(dict(style)):
+        fig, axes = plt.subplots(1, 2, figsize=figsize, sharey=True)
+        for ax, (column, title) in zip(axes, panels.items(), strict=True):
+            for pair, (colour, marker, name) in PAIRS.items():
+                part = table[table["pair"] == pair]
+                if len(part):
+                    ax.scatter(
+                        part["a"], part[column], s=16, marker=marker, color=colour, label=name
+                    )
+            ax.set(title=title, xlabel="Nucleon number A")
+        axes[0].set_ylabel("Difference, 5-30 MeV (RMS, mb)")
+        axes[0].legend(loc="upper left")
+        fig.tight_layout()
+        return save(fig, path)
 
 
 def library_report(curves: pd.DataFrame, coverage: pd.DataFrame, out: Path) -> None:

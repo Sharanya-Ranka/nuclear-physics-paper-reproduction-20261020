@@ -1,6 +1,6 @@
 """Figures of the comparison document: paper, reproduction and corrected version together.
 
-Each version keeps its colour in every figure (the same as in the document's preamble), and
+Each version keeps its colour in every figure (the same as in the document's style file), and
 a second mark (dashes, marker or label), so that nothing depends on colour alone.
 """
 
@@ -12,15 +12,19 @@ import numpy as np
 import pandas as pd
 from matplotlib.ticker import FixedLocator, NullLocator, ScalarFormatter
 
+from vauterin_repro.physics.baseline import REFITTED, sigma_phys
+from vauterin_repro.physics.gdr import gdr_systematics, photoabsorption_cross_section
 from vauterin_repro.utils.plotting import save
 
-PAPER, REPRODUCTION, CORRECTED = "#4D4D4D", "#257DE0", "#F47230"
-OTHER = "#9A9A9A"
+PAPER, REPRODUCTION, CORRECTED = "#3D4657", "#1D76CA", "#DF2166"
+OTHER, LIBRARY, MARK = "#9AA0AC", "#2C7A4B", "#945EB2"
 STYLE = {
-    "font.family": "serif", "font.size": 9, "axes.titlesize": 9.5, "axes.grid": True,
-    "grid.color": "#E4E4E4", "grid.linestyle": "-", "grid.linewidth": 0.6,
+    "font.family": "sans-serif", "font.size": 8, "axes.titlesize": 8.5, "axes.grid": True,
+    "axes.edgecolor": "#5A5A66", "xtick.color": "#5A5A66", "ytick.color": "#5A5A66",
+    "xtick.labelcolor": "#1F1F24", "ytick.labelcolor": "#1F1F24", "text.color": "#1F1F24",
+    "mathtext.fontset": "dejavusans", "grid.color": "#EDE3F1", "grid.linestyle": "-", "grid.linewidth": 0.6,
     "axes.axisbelow": True, "axes.spines.top": False, "axes.spines.right": False,
-    "legend.frameon": False, "legend.fontsize": 8, "savefig.bbox": "tight",
+    "legend.frameon": False, "legend.fontsize": 7.5, "savefig.bbox": "tight",
 }  # fmt: skip
 MODEL_NAMES = {
     "corrected": "Corrected version",
@@ -43,6 +47,79 @@ def _intervals(ax: plt.Axes, table: pd.DataFrame, colours: Sequence[str]) -> Non
     ax.set_yticks(y)
     ax.set_ylim(-0.6, len(table) - 0.3)
     ax.grid(axis="y", visible=False)
+
+
+def anatomy(label: str, points: pd.DataFrame, nuclide: pd.Series, path: Path) -> Path:
+    """One measured isotope with the words used for its parts."""
+    own = points[(points["label"] == label) & points["energy_mev"].between(5, 25)]
+    peak = own.loc[own["sigma_mb"].idxmax()]
+    with plt.rc_context(STYLE):
+        fig, ax = plt.subplots(figsize=(5.8, 2.9))
+        for i, (_, part) in enumerate(own.groupby("dataset_id")):
+            ax.plot(part["energy_mev"], part["sigma_mb"], ".", ms=4, alpha=0.7,
+                    color=(REPRODUCTION, MARK, OTHER, LIBRARY)[i % 4])  # fmt: skip
+        top = float(peak["sigma_mb"])
+        ax.set(xlim=(5, 25), ylim=(-0.03 * top, 1.2 * top), title=label,
+               xlabel="Photon energy (MeV)", ylabel=r"$\sigma(\gamma,\mathrm{n})$ (mb)")  # fmt: skip
+        names = {"s_n": "$S_n$: one neutron\ncan leave", "s_2n": "$S_{2n}$: two can\nleave"}
+        for key, name in names.items():
+            ax.axvline(nuclide[key], color=PAPER, lw=1, ls="--")
+            ax.annotate(
+                name, (nuclide[key], 1.17 * top), (4, 0), textcoords="offset points", va="top"
+            )
+        ax.annotate("largest single point", (peak["energy_mev"], top), (-10, -4),
+                    textcoords="offset points", ha="right", va="top")  # fmt: skip
+        ax.plot(peak["energy_mev"], top, "o", ms=8, mfc="none", mec=CORRECTED, mew=1.4)
+        fig.tight_layout()
+        return save(fig, path)
+
+
+def baseline_parts(
+    labels: Sequence[str], points: pd.DataFrame, nuclides: pd.DataFrame, path: Path
+) -> Path:
+    """Absorption, one-neutron probability and their product, next to the measurements."""
+    energy = np.arange(5.0, 25.01, 0.05)
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(1, len(labels), figsize=(6.4, 2.8))
+        for ax, label in zip(axes, labels, strict=True):
+            own = points[points["label"] == label]
+            n = nuclides.set_index(["z", "a"]).loc[(own["z"].iloc[0], own["a"].iloc[0])]
+            z, a = n.name
+            absorbed = photoabsorption_cross_section(
+                energy, gdr_systematics(z, a, n["beta2"], coefficients=REFITTED)
+            )
+            product = sigma_phys(energy, z, a, n["beta2"], n["s_n"], n["s_2n"])
+            ax.plot(own["energy_mev"], own["sigma_mb"], ".", ms=3, color=OTHER, label="Measured")
+            ax.plot(energy, absorbed, "--", color=PAPER, lw=1.3, label="Absorbed")
+            ax.plot(energy, product, color=CORRECTED, lw=1.8, label="Formula: exactly one neutron")
+            ax.axvline(n["s_2n"], color=MARK, lw=1, ls=":")
+            top = max(float(own["sigma_mb"].quantile(0.995)), float(absorbed.max()))
+            ax.annotate("$S_{2n}$", (n["s_2n"], 1.12 * top), (3, 0), textcoords="offset points")
+            ax.set(xlim=(5, 25), ylim=(0, 1.22 * top), xlabel="Photon energy (MeV)",
+                   title=f"{label} (deformation {n['beta2']:.2f})")  # fmt: skip
+        axes[0].set_ylabel(r"Cross section (mb)")
+        fig.tight_layout(rect=(0, 0, 1, 0.92))
+        fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=3)
+        return save(fig, path)
+
+
+def split_errors(errors: pd.Series, paper_mb: float, path: Path) -> Path:
+    """Validation error of the same method on many random splits."""
+    with plt.rc_context(STYLE):
+        fig, ax = plt.subplots(figsize=(5.4, 2.3))
+        ax.hist(
+            errors,
+            bins=np.arange(10, 54, 4),
+            color=REPRODUCTION,
+            edgecolor="white",
+            label="Our repeats",
+        )
+        ax.axvline(paper_mb, color=PAPER, lw=1.6, ls="--", label="Reported in the paper")
+        ax.set(xlabel="Validation error (mb)", ylabel="Number of random splits", xlim=(8, 54))
+        ax.grid(axis="x", visible=False)
+        ax.legend(loc="upper right")
+        fig.tight_layout()
+        return save(fig, path)
 
 
 def model_scores(scores: pd.DataFrame, path: Path) -> Path:
@@ -127,7 +204,7 @@ def repeated_fits(
                         alpha=0.75, zorder=4,
                         label=f"{len(fits)} fits" if i == 0 else None)  # fmt: skip
             ax.set(title=label, xlim=(5, 30), xlabel="Photon energy (MeV)")
-            ax.set_ylim(bottom=0)
+            ax.set_ylim(0, 1.35 * ax.get_ylim()[1])
             ax.legend(loc="upper right")
         axes[0].set_ylabel(r"$\sigma(\gamma,\mathrm{n})$ (mb)")
         fig.tight_layout()
@@ -180,12 +257,12 @@ def shown_isotopes(
         for ax, label in zip(axes.flat, labels, strict=False):
             top = 0.0
             own = points[points["label"] == label]
-            ax.plot(own["energy_mev"], own["sigma_mb"], ".", color="#B5B5B5", ms=3.5,
+            ax.plot(own["energy_mev"], own["sigma_mb"], ".", color=OTHER, ms=3.5,
                     label="EXFOR, totals only", zorder=1)  # fmt: skip
             known = libraries[libraries["label"] == label].dropna(subset=["gamma_n_mb"])
             if len(known):
                 span = known.groupby("energy_mev")["gamma_n_mb"].agg(["min", "max"])
-                ax.fill_between(span.index, span["min"], span["max"], color="#1F8A4C", alpha=0.3,
+                ax.fill_between(span.index, span["min"], span["max"], color=LIBRARY, alpha=0.3,
                                 lw=1.2, label="Evaluated libraries, range")  # fmt: skip
                 top = max(top, span["max"].max())
             for key, (colour, dash, name) in styles.items():

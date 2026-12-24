@@ -1,0 +1,81 @@
+\chapter{What is wrong with the published analysis}\label{ch:wrong}
+\begin{goals}
+\begin{itemize}
+  \item Read a method section critically, without knowing the answer beforehand.
+  \item Separate errors that change results from errors that only look bad.
+  \item Say for each problem what the right choice would be.
+\end{itemize}
+\end{goals}
+
+We found 24 problems. This chapter lists all of them, each with what the paper does, why that is a problem, and what the corrected
+version does instead. The label at the right of each box gives the severity and whether the corrected version solves it.
+
+\begin{bigpicture}
+A list of problems is not a result. Being wrong in principle and doing harm in practice are different things. Which of these corrections actually
+improve predictions is measured in \cref{ch:ladder}, and the answer surprised us: most of them don't.
+\end{bigpicture}
+
+\section{How to look for problems}
+Nobody finds 24 problems by staring at a paper. It helps to follow the data on its way through the method, and to ask the same questions
+at each station.
+
+\begin{table}[H]\centering\small
+\caption{Six questions for any data analysis, and the problems here that they lead to.}\label{tab:sixquestions}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.33\linewidth} Y >{\raggedright\arraybackslash}p{0.17\linewidth}@{}}
+\toprule
+\tableheadrow\tablehead{Question} & \tablehead{What it looks like here} & \tablehead{Points to}\\\midrule
+1. Do all numbers measure the same thing? & Totals, partials, sums and evaluations in one fit; libraries that file reactions differently & 1, 2, 3, 23\\
+2. What was removed, and does that lean to one side? & Only negative values are deleted & 5, 6\\
+3. Would a constant of nature change if I measured differently? & The width of the resonance depends on the measured range & 7, 8, 9, 10, 12\\
+4. Where does the model invent? & Curves beyond the last point become training data & 11, 19, 22\\
+5. What is the score compared with, and on whom? & Fits judged on their own points; trees judged against fits & 13, 14, 17, 18\\
+6. Does a quantity mean what it is said to mean? & Spread of retrainings called a confidence interval & 4, 15, 16, 20, 21, 24\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The last column was filled in afterwards. It shows what the questions \emph{can} find, not that we found everything this
+way.\judgement
+
+\section{Two examples in slow motion}
+\begin{example}[title={\textcolor{PlumDeep}{Why deleting negative values is not harmless}}]
+Suppose the true cross section at some energy is 0. Four measurements give $-3$, $-1$, $+1$ and $+3$~mb. Their average is 0, as it should be. Delete the
+values that are ``impossible'', and the average becomes $+2$~mb. The deleted values were not wrong. They were the other half of the noise.
+\end{example}
+
+\begin{example}[title={\textcolor{PlumDeep}{Why squared errors reward the outlier}}]
+Nine points lie at 100~mb and one at 200~mb. The value that minimises the \emph{squared} errors is the mean, 110~mb. It misses all ten points. The one that minimises
+the \emph{absolute} errors is the median, 100~mb. The paper says that its loss gives inconsistent data less weight. A squared error does the
+opposite.
+\end{example}
+
+The full list follows, in the order in which data move through the method.
+
+\input{generated/issues}
+
+\begin{takeaway}
+Criticism is only useful if it says what to do instead. For each problem, write the better choice next to it. If you can't think of one, you may have found a
+limit of the field, not an error of the authors.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The major problems are of three kinds: different quantities mixed together, a prior that is not physics, and tests that can't fail.
+  \item Most have a simple alternative.
+  \item Whether an alternative improves the predictions is a separate question that needs its own test.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{training-error}
+A network with 16,833 parameters passes through all its 145 training points. The authors conclude that it doesn't overfit, since the error is small. What
+is wrong with this, and what would be a real test?
+\end{exercise}
+\begin{exercise}{Apply}{thermometer}
+A cold store is monitored by a cheap sensor. Readings below $-30\,^{\circ}$C are ``impossible'' and deleted automatically. The store is kept at
+$-28\,^{\circ}$C. What happens to the reported average?
+\end{exercise}
+\begin{exercise}{What if}{nofix}
+Suppose the corrected version had turned out \emph{worse} than the paper's. Would the 24 problems have been wrong? What would you do?
+\end{exercise}

@@ -24,10 +24,11 @@ from loguru import logger as log
 from vauterin_repro.config.corrected import CorrectedGbdtConfig, CorrectedPinnConfig
 from vauterin_repro.config.models import GbdtConfig
 from vauterin_repro.evaluation.calibration import conformal_scale, nucleus_scores
-from vauterin_repro.evaluation.protocol import isotope_folds, isotope_scores
+from vauterin_repro.evaluation.protocol import PRIMARY_SPLIT, isotope_folds, isotope_scores
 from vauterin_repro.models import corrected_gbdt as cg, gbdt as paper_gbdt
 from vauterin_repro.models.corrected_pinn import point_weights
-from vauterin_repro.physics.baseline import sigma_phys
+from vauterin_repro.physics.baseline import REFITTED, sigma_phys
+from vauterin_repro.physics.gdr import SystematicsCoefficients
 from vauterin_repro.training.left_out import region
 
 # columns of the evaluation points kept with the predictions
@@ -59,7 +60,11 @@ class Tables:
 
 
 def evaluation_points(
-    points: pd.DataFrame, nuclides: pd.DataFrame, config: CorrectedPinnConfig, name: str
+    points: pd.DataFrame,
+    nuclides: pd.DataFrame,
+    config: CorrectedPinnConfig,
+    name: str,
+    coefficients: SystematicsCoefficients = REFITTED,
 ) -> pd.DataFrame:
     """Measured points with their features, baseline, uncertainty and weight."""
     rows = nuclides.set_index(["z", "a"], drop=False)
@@ -72,8 +77,12 @@ def evaluation_points(
         energy = g["energy_mev"].to_numpy(float)
         codes = pd.factorize(g["dataset_id"])[0]
         top = g.groupby("dataset_id")["sigma_mb"].transform(lambda s: s.abs().max())
-        phys = sigma_phys(energy, z, a, nuclide["beta2"], nuclide["s_n"], nuclide["s_2n"])
-        part = pd.DataFrame(cg.feature_matrix(energy, nuclide), columns=cg.FEATURES)
+        phys = sigma_phys(
+            energy, z, a, nuclide["beta2"], nuclide["s_n"], nuclide["s_2n"],
+            coefficients=coefficients,
+        )  # fmt: skip
+        features = cg.feature_matrix(energy, nuclide, coefficients)
+        part = pd.DataFrame(features, columns=cg.FEATURES)
         part["set"], part["label"], part["a"] = name, g["label"].iloc[0], a
         part["energy_region"] = region(energy, nuclide["s_n"], nuclide["s_2n"])
         part["energy_mev"], part["phys_mb"] = energy, phys
@@ -229,6 +238,7 @@ def paper_predictions(
     """The paper's second stage, unchanged, trained without the held-out isotopes.
 
     It uses the paper's PINN curves of all other isotopes, its 34 features and its settings.
+    If whole elements are held out, isotopes that only the paper's selection has go with them.
     """
     table = paper_gbdt.training_table(paper_curves, features)
     by_label = table.drop_duplicates("label").set_index("label")[["z", "a"]]
@@ -239,6 +249,8 @@ def paper_predictions(
         for i, held in enumerate(folds):
             test = _with_labels(tables.points, held)
             exclude = set(zip(test["z"].astype(int), test["a"].astype(int), strict=True))
+            if name == PRIMARY_SPLIT:
+                exclude |= {(z, a) for z, a in everyone if z in {k[0] for k in exclude}}
             split = paper_gbdt.split_isotopes(everyone, config, config.seed + i, exclude)
             split = replace(split, test=[])
             model, _ = paper_gbdt.fit(table, split, config, config.seed + i)

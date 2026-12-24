@@ -1,0 +1,141 @@
+\chapter{One curve per isotope}\label{ch:curves}
+\begin{goals}
+\begin{itemize}
+  \item Build physical limits into a model instead of punishing violations.
+  \item Combine laboratories that disagree without letting the loudest one win.
+  \item Test a fit in a way that it can fail.
+\end{itemize}
+\end{goals}
+
+\section{Correct the formula, don't replace it}
+The corrected first stage doesn't draw the curve itself. It learns by which \emph{factor} the formula is wrong at each energy:
+\begin{equation}\label{eq:stage1}
+\sigma(E)=\sigphys(E)\,\exp\bigl(a+f(E)\bigr).
+\end{equation}
+The number $a$ makes the whole curve higher or lower. The function $f$ is a small neural network that changes its shape. If both are zero, the formula
+remains. A value of $f=0.1$ means ``about 10\,\% higher here''.
+
+Two rules of physics now hold automatically. An exponential is never negative, so neither is the curve. And $\sigphys$ is zero below $\Sn$, so the curve is
+too.
+
+\begin{decision}[label=dec:constraint]{How should the curve be kept physical?}
+\begin{optionstable}
+\option{Penalties in the loss}{Easy to add}{Can be violated; each one needs a weight}
+\option{Repair afterwards}{Simple}{Leaves jumps, for example at $\Sn$; hides a poor fit}
+\option{Build it into the form}{Can't be violated; nothing to tune}{Needs a suitable form}
+\end{optionstable}
+\chosen{Build in what is certain: positive, and zero below the threshold. Use penalties only for what is merely likely: smoothness, and a limit on the
+total area.}
+\reason{The paper uses penalties and repairs its curves afterwards. The threshold penalty then competes with the data although there is nothing to
+negotiate.}
+\revisit{A certain rule can't be written into the form.}
+\end{decision}
+
+\section{Laboratories that disagree}
+Suppose laboratory A finds a peak of 200~mb and B finds 240~mb, each with small errors on every point. The \emph{shapes} agree and the \emph{scales} don't. That happens when, for example, the number of incoming photons was misjudged. All points of a data set are then off by the same factor.
+
+\begin{decision}[label=dec:labs]{What do we do with laboratories that disagree?}
+\begin{optionstable}
+\option{Treat all points alike}{Nothing to decide}{Whoever published most points wins}
+\option{Choose the better laboratory}{Clean data}{We can't tell which one is right}
+\option{One scale factor per data set}{Respects how such errors arise}{Can't repair differences in shape}
+\end{optionstable}
+\chosen{One scale factor per data set. It is expected to be within about 5\,\% of 1 for laser-Compton sources and 15\,\% for others.}
+\reason{Between Saclay and Livermore, the ratio is 1.07 on average, but it varies from 0.76 to 1.34 between nuclei\claim{lab-discrepancy}~\cite{kawano2020}. No
+single correction factor can fix that.}
+\revisit{A physical test shows which laboratory is right for a given nucleus. Such tests exist (\cref{sec:open}).}
+\end{decision}
+
+There is a trap here. It seems equivalent to scale the \emph{data} towards each other or to scale the \emph{model} towards each data set. It isn't.
+
+\begin{example}
+Scaling data down also makes their errors smaller, and so a lower curve seems to fit better. The fit then creeps below all the data\claim{dagostini-bias}~\cite{dagostini1994}.
+We attach the factor to the model.
+\end{example}
+
+\section{Outliers}
+Some points are simply wrong. We assume errors that follow a \term{Student-$t$ distribution}, which allows for rare large deviations\claim{robust-t}~\cite{lange1989}. In the fit,
+a point that is $r$ error bars away then counts with the weight
+\begin{equation}\label{eq:tweight}
+w=\frac{\nu+1}{\nu+r^2},\qquad \nu=4.
+\end{equation}
+A point one error bar away has weight 1. A point ten error bars away has weight 0.05: it is not deleted, but it can't pull the curve.
+
+\section{Smoothness, and what happens without data}
+The function $f$ is drawn towards zero and towards slow change over the \emph{whole} range up to 30~MeV, not only where there are data. Where nobody has measured, the curve
+therefore returns to the formula instead of running away.
+
+How strongly? That is decided by a test, not by taste. The strength and the length over which $f$ may vary are chosen on data sets left out of the fit, and one
+pair of values is used for all isotopes. A last, soft term limits the total area, following \cref{eq:trk}.
+
+To see how certain the curve is, we fit it 20 times, with random weights for the data sets, random scale factors and random starting functions. The 20 curves agree where there are data and spread where
+there are none. That spread is the uncertainty that goes into the second stage.
+
+\section{A test that can fail}
+A curve that passes through the points it was fitted to proves nothing. So we hide data and ask the curve to predict them. For \val{fit-n-sets} isotopes there are several data sets,
+and we hide whole ones: the curve must then predict \emph{another laboratory}. The other \val{fit-n-blocks} isotopes have only one data set, and we hide blocks of energy.
+
+\begin{experiment}[label=exp:leftout]{F1}{Predicting hidden measurements of the same isotope}
+\question{Does the corrected network draw better curves than the paper's?}
+\change{The network, with everything around it the same: same isotopes, same hidden points.}
+\prediction{Not recorded.}
+\decisionrule{The difference is taken isotope by isotope. It counts as shown if its 95\,\% interval excludes zero.}
+\setup{\val{fit-n-all} isotopes. The formula, not fitted to the isotope, runs along as a rival.}
+\outcome{With hidden data sets, the corrected network is better for \val{fit-better-sets} of \val{fit-n-sets} isotopes. The median difference is
+\val{fit-vs-paper-sets} points of the peak (95\,\% interval \val{fit-vs-paper-sets-range}). For hidden blocks of energy the interval
+\val{fit-vs-paper-blocks-range} includes zero.\measured}
+\verdict{\unpredicted}{Better at predicting another laboratory. Not shown for gaps in energy.}
+\end{experiment}
+
+\begin{figure}[htb]\centering
+\docfigure{first_stage}{0.56\linewidth}
+\caption{Error on hidden data, one mark per isotope. Below the line the corrected network is better.}\label{fig:firststage}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Median error on hidden data, in \% of the peak.}\label{tab:leftout}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\tableheadrow\tablehead{What was hidden} & \tablehead{Corrected} & \tablehead{Paper} & \tablehead{Formula alone} \\\midrule
+Whole data sets (\val{fit-n-sets} isotopes) & \val{fit-corr-sets} & \val{fit-paper-sets} & \val{fit-phys-sets} \\
+Blocks of energy (\val{fit-n-blocks} isotopes) & \val{fit-corr-blocks} & \val{fit-paper-blocks} & \val{fit-phys-blocks} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{diagnosis}[title={Why the formula does almost as well}]
+Look at the last column. When a whole data set is hidden, the fitted curve gains little over the formula alone: \val{fit-vs-phys-sets} points (\val{fit-vs-phys-sets-range}). The median error of the formula is
+even the lower one of the two; the gain shows only when the curves are compared isotope by isotope. For gaps \emph{inside} a data set, fitting helps much more: \val{fit-vs-phys-blocks} points (\val{fit-vs-phys-blocks-range}).
+
+This small gain is not robust. With the published parameters of the formula it was not shown ($-0.2$ points, $-1.3$ to $+0.6$).
+
+The likely reason is that laboratories differ from each other by about as much as the formula differs from them.\judgement\ Fitting one laboratory perfectly doesn't help to
+predict the next. This puts a floor under every model. We have not measured yet how high it is.
+\end{diagnosis}
+
+\begin{takeaway}
+Hide data the way the future will hide them. If you will face a new laboratory, hide a laboratory. If you will face a gap, hide a gap. The two tests gave different answers here.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The network learns a correction factor to the formula, so physical limits hold by construction.
+  \item Each data set may be off by its own factor, attached to the model.
+  \item The corrected network predicts another laboratory better than the paper's, but only a little better than the formula alone.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{factor}
+At some energy the formula gives 80~mb, and the fit has $a=0.2$ and $f=-0.3$. What is $\sigma$? What value of $a+f$ would halve the formula?
+\end{exercise}
+\begin{exercise}{Check}{tweights}
+Use \cref{eq:tweight} to find the weight of a point three error bars away. How would squared errors treat the same point?
+\end{exercise}
+\begin{exercise}{Apply}{graders}
+Three teachers grade different essays by the same students. One of them is strict. How would you combine the grades, using the idea of \cref{dec:labs}? What do you need so that it works?
+\end{exercise}
+\begin{exercise}{What if}{blocksonly}
+Suppose we had only hidden blocks of energy. What would we have concluded about fitting compared with the formula?
+\end{exercise}

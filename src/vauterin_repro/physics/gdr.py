@@ -11,8 +11,9 @@ as documented in the RIPL-4 readme ``gdr-parameters_exp&systematics_slo&smlo.rea
     E_a = 3 E_r / (1 + 2D),   E_b = D E_a                         (deformed split)
     Gamma_j = c E_j^d,   S = S1 + S2 = 1.2 (TRK units), S1:S2 = 1:2 (prolate) or 2:1 (oblate)
 
-These need only (Z, A) and a ground-state deformation: they are independent of the
-photonuclear data of the individual nucleus, which is what an unmeasured nucleus requires.
+These need only (Z, A) and a ground-state deformation. The global coefficients themselves were
+fitted by their authors to measured resonances of many nuclei, among them most of ours;
+``physics/systematics.py`` fits them again without a chosen element.
 
 The j in Gamma_j denotes the component - first peak or second peak (only present for
 non-spherical nuclei).
@@ -56,7 +57,9 @@ class LorentzianModel(StrEnum):
 
 
 @dataclass(frozen=True)
-class _SystematicsCoefficients:
+class SystematicsCoefficients:
+    """Global parameters of the formula; see the module docstring."""
+
     e1: float
     e2: float
     width_c: float
@@ -65,9 +68,9 @@ class _SystematicsCoefficients:
 
 
 # Plujko et al., ADNDT 123-124, 1 (2018), as given in the RIPL-4 readme (module docstring)
-_COEFFICIENTS = {
-    LorentzianModel.SLO: _SystematicsCoefficients(e1=130.0, e2=9.0, width_c=0.32, width_d=0.98),
-    LorentzianModel.SMLO: _SystematicsCoefficients(e1=128.0, e2=8.5, width_c=0.42, width_d=0.90),
+PUBLISHED = {
+    LorentzianModel.SLO: SystematicsCoefficients(e1=130.0, e2=9.0, width_c=0.32, width_d=0.98),
+    LorentzianModel.SMLO: SystematicsCoefficients(e1=128.0, e2=8.5, width_c=0.42, width_d=0.90),
 }
 
 
@@ -103,23 +106,32 @@ def trk_sum_rule(z: int, a: int) -> float:
     return TRK_MB_MEV * (a - z) * z / a
 
 
-def mean_gdr_energy(z: int, a: int, model: LorentzianModel = LorentzianModel.SMLO) -> float:
+def mean_gdr_energy(
+    z: int,
+    a: int,
+    model: LorentzianModel = LorentzianModel.SMLO,
+    coefficients: SystematicsCoefficients | None = None,
+) -> float:
     """Systematic (mean) GDR energy in MeV."""
-    k = _COEFFICIENTS[model]
+    k = coefficients or PUBLISHED[model]
     n = a - z
     a13 = a ** (-1.0 / 3.0)
     return k.e1 * math.sqrt(4.0 * n * z / a**2) * a13 / math.sqrt(1.0 + k.e2 * a13)
 
 
 def gdr_systematics(
-    z: int, a: int, beta2: float, model: LorentzianModel = LorentzianModel.SMLO
+    z: int,
+    a: int,
+    beta2: float,
+    model: LorentzianModel = LorentzianModel.SMLO,
+    coefficients: SystematicsCoefficients | None = None,
 ) -> GdrParameters:
     """GDR parameters from global systematics for deformation ``beta2``.
 
     ``|beta2| < SPHERICAL_BETA2_MAX`` gives a single (spherical) component, as in RIPL.
     """
-    k = _COEFFICIENTS[model]
-    e_mean = mean_gdr_energy(z, a, model)
+    k = coefficients or PUBLISHED[model]
+    e_mean = mean_gdr_energy(z, a, model, k)
     log.trace("GDR systematics Z={} A={} beta2={}: mean energy {:.3f} MeV", z, a, beta2, e_mean)
     # if the nucleus is spherical
     if abs(beta2) < SPHERICAL_BETA2_MAX:

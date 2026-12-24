@@ -6,6 +6,7 @@ import pytest
 
 from vauterin_repro import comparison as c
 from vauterin_repro.experiments import repeats
+from vauterin_repro.figures import compare as figures
 
 
 def frame(rows, columns):
@@ -125,3 +126,51 @@ def test_step_numbers_keep_the_two_metrics_apart():
 
 def test_a_difference_that_rounds_to_zero_has_no_sign():
     assert [c._signed(x) for x in (-0.0002, 0.0003, -0.017)] == ["$0.0$", "$0.0$", "$-1.7$"]
+
+
+LEAD = {"z": 82, "a": 208, "beta2": 0.0, "s_n": 7.368, "s_2n": 14.11}
+
+
+def test_example_in_the_text_agrees_with_a_calculation_by_hand():
+    points = pd.DataFrame({"label": ["Pb-208", "Pb-208", "Pb-207", "Bi-209"]})
+    runs = frame([("baseline", 10.0), ("baseline", 30.0)], "variant validation_rmse_mb")
+    n = c.example_numbers(points, pd.DataFrame([LEAD]), runs)
+    # T = sqrt(8.632 / 20.8) = 0.644; x = 1.89 / T = 2.934; F = 1 - 3.934 exp(-2.934) = 0.791
+    assert (n["ex-temperature"], n["ex-second"], n["ex-p1n"]) == ("0.64", "0.79", "0.31")
+    assert (n["ex-trk"], n["n-elements"], n["n-points"]) == ("2,980", "2", "4")
+    assert (n["split-min"], n["split-max"]) == ("10.0", "30.0")
+
+
+def test_explaining_figures_are_drawn(tmp_path):
+    points = frame([(82, 208, "Pb-208", "x", e, 100.0 + e) for e in range(8, 24)],
+                   "z a label dataset_id energy_mev sigma_mb")  # fmt: skip
+    nuclides = pd.DataFrame([LEAD])
+    written = [
+        figures.anatomy("Pb-208", points, nuclides.iloc[0], tmp_path / "a.pdf"),
+        figures.baseline_parts(("Pb-208", "Pb-208"), points, nuclides, tmp_path / "b.pdf"),
+        figures.split_errors(pd.Series([14.0, 22.0]), 13.8, tmp_path / "c.pdf"),
+    ]
+    assert all(p.stat().st_size > 1000 for p in written)
+
+
+def test_differences_get_signs_and_the_deciding_interval():
+    rows = []
+    for formula, median in (("published", 0.0937), ("all", 0.0994), ("left out", 0.0995)):
+        for scope in ("main", "full"):
+            base = {"scope": scope, "score": "peak", "formula": formula, "n": 85,
+                    "low": 0.08, "high": 0.11, "low_deciding": -0.02, "high_deciding": -0.005}  # fmt: skip
+            rows.append(base | {"what": "formula", "median": median})
+            for score in ("peak", "log"):
+                for what in ("trees - formula", "trees - paper"):
+                    rows.append(base | {"score": score, "what": what, "median": -0.0183})
+    names = ["formula", "e1", "e2", "width_c", "width_d", "total_strength"]
+    fits = [("published", 128, 8.5, 0.42, 0.9, 1.2), ("all", 127, 8, 0.5, 0.8, 1.2),
+            ("left out", 126, 8, 0.5, 0.8, 1.2), ("left out", 129, 8, 0.5, 0.8, 1.2)]  # fmt: skip
+    readings = pd.DataFrame({"peak_main": [0.088, 0.101], "peak_full": [0.106, 0.112]})
+    n = c.independence_numbers(pd.DataFrame(rows), pd.DataFrame(fits, columns=names), readings)
+    assert n["ind-change-main"] == "$+0.58$"
+    assert n["ind-out-vs-formula-peak-main"] == "$-1.83$"
+    assert n["ind-out-vs-formula-peak-main-range"] == "$-2.00$ to $-0.50$"
+    assert n["ind-out-vs-formula-log-main"] == "$-0.018$"
+    assert n["ind-out-e1"] == "126.0 to 129.0"
+    assert n["ind-readings-main"] == "8.8 to 10.1"

@@ -23,6 +23,11 @@ citation = "V. A. Plujko et al., At. Data Nucl. Data Tables 123-124, 1 (2018)"
 kind = "journal"
 doi = "10.1016/j.adt.2018.03.002"
 
+[source.ripl4gdr]
+citation = "V. A. Plujko, O. M. Gorbachenko, K. M. Solodovnyk, Giant dipole resonance parameters of ground-state photoabsorption: experimental values and systematics, readme file of RIPL-4 (IAEA, 2018)"
+kind = "manual"
+url = "https://github.com/IAEA-NDS/RIPL-4"
+
 [source.danos1958]
 citation = "M. Danos, Nucl. Phys. 5, 23 (1958)"
 kind = "journal"
@@ -212,6 +217,15 @@ sources = ["plujko2018", "danos1958", "okamoto1958"]
 status = "verified"
 location = "Plujko: systematics; Danos and Okamoto: axis-ratio splitting"
 checked = "implemented formulas reproduce all 8,845 systematics rows of the RIPL-4 table (sister repository, 2026-11-24)"
+
+[[claim]]
+id = "systematics-fit"
+statement = "The coefficients of the global systematics were obtained by least-squares fits to the recommended experimental resonance parameters, in spherical nuclei and in deformed nuclei with 150<A<190 and 220<A<253."
+kind = "data"
+sources = ["ripl4gdr"]
+status = "verified"
+location = "Comment 2"
+checked = "read (gamma/gdr-parameters_exp&systematics_slo&smlo.readme at commit 9fab0be), 2026-12-24"
 
 [[claim]]
 id = "trk"
@@ -411,3 +425,42 @@ sources = ["chadwick1991"]
 status = "verified"
 location = "Sec. I"
 checked = "read, 2026-12-23"
+
+# ---------------------------------------------------------------- protocol and publication
+[source.bengio2004]
+citation = "Y. Bengio and Y. Grandvalet, J. Mach. Learn. Res. 5, 1089 (2004)"
+kind = "journal"
+url = "https://www.jmlr.org/papers/v5/grandvalet04a.html"
+
+[source.elsevierai]
+citation = "Elsevier, Generative AI policies for journals (updated December 2026)"
+kind = "manual"
+url = "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals"
+
+[source.springerai]
+citation = "Springer Nature, AI use in manuscript preparation (read 24 December 2026)"
+kind = "manual"
+url = "https://www.springernature.com/gp/policies/editorial-policies/ai-manuscript-preparation"
+
+[source.edpai]
+citation = "EDP Sciences, Publishing policy and ethics (AI section updated October 2025)"
+kind = "manual"
+url = "https://www.edpsciences.org/fr/politique-de-publication-et-ethique"
+
+[[claim]]
+id = "cv-variance"
+statement = "There is no universal unbiased estimator of the variance of K-fold cross-validation; ignoring the overlap of the training sets can grossly underestimate it."
+kind = "ml"
+sources = ["bengio2004"]
+status = "verified"
+location = "Abstract; Sec. 9"
+checked = "read, 2026-12-24"
+
+[[claim]]
+id = "ai-rules"
+statement = "Elsevier allows AI in code and analysis if described in Methods; Springer Nature allows it with human review and does not permit AI to generate scientific claims or interpretations; EDP Sciences does not permit AI-assisted figures except as part of the research method."
+kind = "data"
+sources = ["elsevierai", "springerai", "edpai"]
+status = "verified"
+location = "author sections of the three pages"
+checked = "pages read, 2026-12-24; to be read again before a submission"

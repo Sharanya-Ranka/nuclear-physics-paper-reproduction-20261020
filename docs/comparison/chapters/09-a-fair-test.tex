@@ -1,0 +1,115 @@
+\chapter{A fair test}\label{ch:fair}
+\begin{goals}
+\begin{itemize}
+  \item Choose what counts as truth, what to hide, and what to average.
+  \item Compare two models so that differences between nuclei don't drown the result.
+  \item Read an interval, including what it doesn't say.
+\end{itemize}
+\end{goals}
+
+\begin{bigpicture}
+The rules in this chapter were written down before the first score was computed. That is the cheapest protection there is against fooling yourself: once you have seen
+results, every rule you choose is influenced by which model you would like to win.
+\end{bigpicture}
+
+\section{What counts as truth?}
+\begin{decision}[label=dec:truth]{What are predictions compared with?}
+\begin{optionstable}
+\option{Curves from stage one}{Smooth, complete; what the paper does}{They are model results; errors of stage one stay invisible}
+\option{Evaluated libraries}{Made by experts}{Their authors knew the measurements; they partly copy each other}
+\option{Measured points}{The only independent source}{Noisy, incomplete, and laboratories disagree}
+\end{optionstable}
+\chosen{Measured points of isotopes that the model has not seen. Always.}
+\reason{A model should be judged by nature, not by another model.}
+\revisit{Never for the main score. Libraries are shown next to it as context.}
+\end{decision}
+
+\section{What must be hidden?}
+Y-88 and Y-89 are nearly the same nucleus. A model that has seen one can almost copy the answer for the other. If such relatives are spread over training and test,
+the error comes out too small\claim{grouped-cv}~\cite{roberts2017}. So we hide all isotopes of one element together, train on the rest, predict, and go on to the next element
+(\cref{fig:leaveout}).
+
+\begin{figure}[htb]\centering
+\begin{tikzpicture}[x=0.62cm,y=0.62cm,font=\sffamily\footnotesize]
+\newcommand{\cells}[4]{\foreach \i in {1,...,#3}{\fill[#4] (#1+\i*0.95-0.95,-#2) rectangle ++(0.82,0.72);}}
+\foreach \r/\t in {0/{Round 1},1.3/{Round 2},2.6/{Round 3}}{\node[anchor=east] at (-0.3,-\r+0.36) {\t};}
+\foreach \r/\a/\b/\c in {0/RoseInk/IcyBlue/IcyBlue,1.3/IcyBlue/RoseInk/IcyBlue,2.6/IcyBlue/IcyBlue/RoseInk}{
+  \cells{0}{\r}{4}{\a}\cells{5}{\r}{2}{\b}\cells{8.1}{\r}{5}{\c}}
+\node at (1.9,1.25) {Element A}; \node at (5.9,1.25) {B}; \node at (10.4,1.25) {Element C};
+\fill[IcyBlue] (0,-3.8) rectangle ++(0.5,0.45); \node[anchor=west] at (0.6,-3.6) {used for training};
+\fill[RoseInk] (6,-3.8) rectangle ++(0.5,0.45); \node[anchor=west] at (6.6,-3.6) {hidden, then predicted};
+\end{tikzpicture}
+\caption{Leaving out whole elements. Each square is an isotope. Every isotope is predicted once, by a model that has seen no isotope of the same
+element.}\label{fig:leaveout}
+\end{figure}
+
+A second test hides single isotopes: five groups of isotopes, each hidden in turn, repeated five times. It answers an easier question: how well are gaps \emph{between} measured isotopes
+filled?
+
+There is a second way to cheat without noticing. Settings such as the depth of the trees are chosen by trying several and keeping the best. If the test isotopes take part in that choice, the score
+is too good\claim{nested-cv}~\cite{cawley2010}. So the choice is made \emph{inside} each training part, by hiding some training isotopes a second time. This is called \term{nested cross-validation}.
+
+\section{One number per isotope}
+For each isotope we take the root mean square distance between prediction and measurements, and divide it by the height of the isotope's peak:
+\begin{equation}\label{eq:score}
+\text{error}=\frac{1}{\sigma_{\text{peak}}}\sqrt{\frac{\sum_i w_i\,(\hat\sigma_i-\sigma_i)^2}{\sum_i w_i}} .
+\end{equation}
+The weights $w_i$ keep a data set with hundreds of narrowly spaced points from dominating. The score of a model is the \emph{median} over isotopes. Each isotope counts once, whether it has 21 points or
+600, and a few disasters can't decide the result.
+
+This score is mostly about the peak, where $\sigma$ is large. A second one looks at relative errors: the root mean square of $\ln(\hat\sigma/\sigma)$, which gives the flanks the same weight as the
+peak\claim{log-ratio}~\cite{tofallis2015}. It uses only points above 10\,\% of the peak. A value of 0.3 means that predictions are typically off by a factor of about 1.35.
+
+\begin{keypoint}
+The two scores can disagree, and here they do. We always give both. Reporting only the one that looks better would be a choice made after seeing the result.
+\end{keypoint}
+
+\section{Comparing two models}
+Some nuclei are hard for everyone. If we compared two medians directly, this common difficulty would hide small differences. So we compare \emph{pairs}: for each isotope, the error of one
+model minus the error of the other, and then the median of these differences.
+
+\begin{example}
+Model P has errors of 5, 10 and 30\,\% on three isotopes. Model Q has 4, 9 and 28\,\%. Each on its own ranges widely, so the two seem alike. But Q is better \emph{every single time}, by 1, 1 and
+2 points.
+\end{example}
+
+How sure can we be? We draw \val{n-element-corrected} isotopes from our list at random, with repeats allowed, compute the median difference, and do this 10,000 times. The middle 95\,\% of the results
+form the \term{bootstrap interval}. If it excludes zero, we call the difference \emph{shown}.
+
+\begin{misconception}
+If the interval includes zero, the two models are equally good.
+\correction It only means that these data can't tell them apart. An interval from $-5$ to $+5$ points says that we know almost nothing. One from $-0.1$ to $+0.1$ says that the difference is too small to matter. To claim ``no
+difference'', you must show that the interval is \emph{narrow enough}.
+\end{misconception}
+
+\begin{discover}
+We noticed two weak spots of these rules only later, by asking what the interval assumes.
+\begin{enumerate}
+  \item It draws \emph{isotopes}, as if they were independent. Isotopes of one element are not, and for such data whole groups should be drawn\claim{cluster-bootstrap}~\cite{field2007}. The intervals may be too narrow.
+  \item It takes the trained models as given. With other random seeds they would differ a little.
+\end{enumerate}
+Both are repaired in the rules for the second analysis (\cref{ch:prospects}). The intervals in the next chapters still follow the old rules, unless the text says otherwise.
+\end{discover}
+
+\begin{takeaway}
+Write down truth, split, score and comparison before the first result, and date it. If you find a flaw in the rules later, don't rewrite them. Add a new version, and say what you had already seen.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item Truth is a measurement of an unseen isotope. The main test hides whole elements.
+  \item Each isotope counts once, relative to its own peak.
+  \item Models are compared in pairs. An interval that includes zero proves nothing in either direction.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{paired}
+Two models have errors of 8, 12, 20\,\% and 10, 11, 18\,\% on the same three isotopes. What are the medians, and what is the median of the paired differences (first minus second)?
+\end{exercise}
+\begin{exercise}{Apply}{speech}
+A speech recogniser is trained on 10,000 sentences by 50 speakers and tested on other sentences by the same 50 speakers. What does the test measure? What would you hide instead?
+\end{exercise}
+\begin{exercise}{What if}{medianmean}
+Suppose we had used the mean over isotopes instead of the median. Which nuclei would have decided the ranking?
+\end{exercise}

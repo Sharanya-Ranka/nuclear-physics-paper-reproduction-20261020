@@ -1,0 +1,171 @@
+\chapter{How well it can be reproduced}\label{ch:reproduction}
+\begin{goals}
+\begin{itemize}
+  \item Decide what ``reproduced'' means before looking.
+  \item Tell a real disagreement from bad luck in a random split.
+  \item Find out why a repeated run gives a different curve.
+\end{itemize}
+\end{goals}
+
+\section{Forty small questions instead of one}
+``Did it reproduce?'' has no good answer. We therefore read numbers and curves off the paper's figures and compared each with ours:
+\val{n-checks} checks in all. \val{n-close} are close, \val{n-moderate} differ moderately, and \val{n-different} are
+different.\measured\ \Cref{app:checks} lists every one.
+
+\textbf{The first stage is reproduced.} All fitted curves shown in the paper agree with ours, and so do the final losses. Our fits lie
+somewhat closer to the data than the paper's.
+
+\textbf{The second stage is reproduced for most isotopes, not for all.} Three points deserve a closer look: a possible misprint, the role of luck,
+and yttrium.
+
+\section{A possible misprint}
+The text gives a learning rate of 0.001, the size of each training step. With this value, our loss for V-51 settles after about 100
+steps. In the paper's Fig.~5 it takes about 1,150. A rate of 0.00005 to 0.0001 needs 580 to 1,580 steps and also ends at the paper's
+loss.\measured\ So the paper may have used a smaller rate than it states.\judgement
+
+Does it matter? The median fit error over all isotopes changes from \val{fit-error baseline}~mb to \val{fit-error lr_1e-4} and
+\val{fit-error lr_5e-5}~mb. That is little, so we kept the stated value.
+
+\begin{keypoint}
+An open question about a detail is only worth more time if the answer could change a conclusion. Test that first: vary the detail and
+look at the result.
+\end{keypoint}
+
+\section{How much is luck?}\label{sec:luck}
+The paper divides its isotopes once and reports a validation error of \val{paper-validation}~mb. Only about 15 isotopes are in the validation
+part. What if other isotopes had been drawn?
+
+\begin{experiment}[label=exp:splits]{R1}{The same method on other random splits}
+\question{How much does the validation error depend on which isotopes are drawn?}
+\change{The random split. Data, network curves, trees and settings stay the same.}
+\prediction{Not recorded.}
+\setup{\val{split-n} random splits, 80/10/10\,\% of the isotopes each time.}
+\outcome{Between \val{split-low} and \val{split-high}~mb for 90\,\% of the splits, with a median of \val{split-median}~mb. The error was as low as the
+paper's in \val{split-as-good} of \val{split-n}.\measured}
+\verdict{\unpredicted}{One split says little about how good the model is.}
+\end{experiment}
+
+\begin{figure}[htb]\centering
+\docfigure{splits}{0.82\linewidth}
+\caption{One method, \val{split-n} random splits. The result ranges from \val{split-min} to \val{split-max}~mb, although nothing about the
+method changes.}\label{fig:splits}
+\end{figure}
+
+Why so much? The error is in millibarn, and some nuclei have peaks ten times higher than others. If a few heavy or poorly measured
+nuclei fall into the validation part, the error jumps.\judgement\ This is also a reason to measure errors relative to the peak
+(\cref{ch:fair}).
+
+\begin{misconception}
+The paper must have searched for a favourable split.
+\correction Nothing suggests that. Somebody who draws once has some chance of a low value, and here it is about
+\val{split-as-good} in \val{split-n}. Our reproduction could also differ from the original in ways that raise its error. The point is a
+different one: nobody can tell from a single split, including the authors.
+\end{misconception}
+
+\begin{decision}[label=dec:split]{How should the accuracy of such a method be reported?}
+\begin{optionstable}
+\option{One random split}{Fast; common}{Mostly shows which isotopes were drawn}
+\option{Many random splits}{Shows the spread}{Near relatives of a test isotope are usually in the training part}
+\option{Leave out each element in turn}{Every isotope is tested once, without its relatives}{Slower: one training per element}
+\end{optionstable}
+\chosen{Whole elements left out as the main test, and repeated folds of single isotopes beside it.}
+\reason{The aim is to predict nuclei without measurements. Often no isotope of that element has been measured either.}
+\revisit{The method is meant only for gaps between measured isotopes. Then the second kind of test fits better.}
+\end{decision}
+
+\section{Yttrium}\label{sec:yttrium}
+The paper shows predictions for six isotopes of yttrium. Only Y-89 has been measured. There, the paper's curve peaks at
+\val{peak-Y-89-paper}~mb, close to the measurements. Ours reaches \val{peak-Y-89-held-out}~mb if Y-89 is left out of the training, as a
+prediction requires. If we train on Y-89, it reaches \val{peak-Y-89-main}~mb and follows the paper's curve to
+\val{off-Y-89-main}\,\% of the peak.\measured
+
+It is tempting to conclude that Y-89 was in the paper's training data. But one test case can mislead, so we looked at another. For
+Pb-208 it is the other way round: the curve made \emph{without} Pb-208 is closer to the paper's (\val{off-Pb-208-held-out}\,\% against
+\val{off-Pb-208-main}\,\%). So the idea fits yttrium, but it isn't proven, and we don't claim it.
+
+\begin{discover}
+When an explanation fits, ask what else it predicts, and check that. If Y-89 had been in the training data by some general habit,
+Pb-208 should look the same. It doesn't. The check took one more comparison.
+\end{discover}
+
+For nuclei far from all data, agreement can't be expected at all. For Rb-94 the paper has a peak of \val{peak-Rb-94-paper}~mb, and we get
+\val{peak-Rb-94-held-out}~mb with the same method. The trees fill the gap with something, and small differences decide with what.
+
+\section{Is it stable if everything is run again?}\label{sec:again}
+\begin{experiment}[label=exp:again]{R2}{The whole reproduction, once more}
+\question{Do the conclusions survive a repeat on other computers?}
+\change{Other machines, no graphics card, and the work divided into parts.}
+\prediction{Not recorded.}
+\setup{All \val{again-curves} isotopes, all checks. For six isotopes, \val{again-refits} further fits with other random numbers.}
+\outcome{\val{again-checks-same} of \val{n-checks} checks get the same verdict; Sc-45 moves from moderate to close. The median fit error is
+\val{again-fit-github}~mb (before: \val{again-fit-stored}). The error of the trees on the measured points of the 15 test isotopes is
+\val{again-test-github}~mb (before: \val{again-test-stored}).\measured}
+\verdict{\unpredicted}{The conclusions are stable. Single curves are less so.}
+\end{experiment}
+
+The largest change of a curve is typically \val{again-curve-median}\,\% of its peak. For \val{again-curve-large} of \val{again-curves}
+isotopes, however, it is more than 10\,\%. We looked at some of them one by one.
+
+\begin{figure}[htb]\centering
+\docfigure{repeats}{0.95\linewidth}
+\caption{The paper's network, fitted six times to the same points. The fits agree for Y-89, where total cross sections are in the great
+majority. For Am-241, 8 of the 30 points are partial cross sections close to zero, and the curve drops to them inside the
+peak.}\label{fig:repeats}
+\end{figure}
+
+\begin{diagnosis}[title={Why some curves change, and how we found out}]
+\begin{itemize}
+  \item \textbf{Contradicting data.} For Am-241, the paper's selection mixes the total cross section, about 200~mb, with the part that
+        leads to one long-lived state of the product, below 0.1~mb at the same energies. No curve can follow both. The network jumps between them,
+        and chance decides where (\cref{fig:repeats}). In \val{again-refits} further fits, the curve moved by \val{again-Am-241}\,\% of the
+        peak. For Y-89 it was \val{again-Y-89}\,\%.
+  \item \textbf{No data at the edge.} Hardly anything fixes the tail of U-238 above the last points. Its curve moved by \val{again-U-238}\,\%.
+  \item \textbf{A fixed last step.} Training stops after 4,000 steps, whatever the loss is doing. For Xe-129, the last step of the repeated
+        run fell on a short rise of the loss, to \val{again-loss-Xe-129} times its usual value. In our main run the same happened to Te-130
+        (\val{again-loss-Te-130} times).
+\end{itemize}
+These explain the cases we examined. We did not examine all \val{again-curve-large}.
+\end{diagnosis}
+
+\section{What the authors' next paper tells us}\label{sec:nextpaper}
+In 2026 four of the five authors published a second paper on \gn{} cross sections\claim{next-paper-data}~\cite{alkhouri2026}. It cites the first one
+and does not correct it. For \val{next-isotopes} isotopes it names every EXFOR table it uses. This is a rare chance to check our
+guesses.
+
+\begin{itemize}
+  \item \textbf{Confirmed.} Of its \val{next-tables} tables, \val{next-shared} are also in our selection. Among them are \val{next-shared-partial}
+        partial cross sections and \val{next-shared-sums} sums of \gn{} and \gnp. We had inferred both from the figures.
+  \item \textbf{Different.} Our selection contains \val{next-evaluated-ours} evaluated tables for these isotopes; theirs contains
+        \val{next-evaluated-theirs}. The figures of the first paper do show evaluated tables, so we keep them. Removing them hardly
+        changes the validation error (\cref{app:assumptions}).
+  \item \textbf{Other reactions.} \val{next-other-reaction} of its tables hold something else according to their codes, such as the total
+        neutron yield, \gnp{} or \gnn. If the first paper did the same, our reproduction misses these points. For Ni-60, Pb-208 and U-233,
+        however, our points match its figures without such tables.
+\end{itemize}
+
+The list belongs to another paper. It supports our assumptions but doesn't prove them.
+
+\begin{takeaway}
+Before you compare two methods, find out how much \emph{one} method differs from itself: with another split, another seed, another machine.
+Any difference smaller than that is noise.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item Most of the paper can be reproduced from its description, with \val{n-different} of \val{n-checks} checks clearly different.
+  \item The reported accuracy lies at the favourable end of what random splits give.
+  \item Curves are unstable where data contradict each other or are missing.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{fiveninety}
+We quote the range that holds 90\,\% of the splits, not the smallest and largest value. Why?
+\end{exercise}
+\begin{exercise}{Apply}{leaderboard}
+A competition ranks 200 teams on a test set of 15 examples. The best team is announced as the strongest. What do you expect if the
+competition is repeated with 15 other examples?
+\end{exercise}
+\begin{exercise}{What if}{allsplits}
+Suppose all \val{split-n} splits had given between 13 and 15~mb. What would you conclude about the paper's number, and what would still be open?
+\end{exercise}

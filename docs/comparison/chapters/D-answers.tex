@@ -1,0 +1,203 @@
+\chapter{Answers to the exercises}\label{app:answers}
+Try each exercise before you look. If your answer differs, ask what you assumed that this answer doesn't. Some exercises have more than one good solution.
+
+\subsection*{\Cref{ch:problem}: The problem}
+\begin{answer}{thresholds}
+At 7~MeV it is exactly zero: there isn't enough energy to free a neutron. At 12~MeV only one neutron can leave, so nearly every absorbed photon counts as \gn{} (protons aside). At 20~MeV two can leave, so \gn{} is much smaller
+than the absorption.
+\end{answer}
+\begin{answer}{patients}
+Few examples: there are 80 examples, not 50,000. Readings of one patient resemble each other. Laboratories disagree: devices and nurses may differ, so readings from one device can be off together. A test must use
+patients that the model has never seen.
+\end{answer}
+\begin{answer}{onelab}
+``Laboratories disagree'' would seem to disappear. The error would still be there. A single laboratory can be wrong by a common factor, and nothing would show it. Disagreement is unpleasant, but it is information.
+\end{answer}
+
+\subsection*{\Cref{ch:published}: The published model}
+\begin{answer}{rubber}
+Almost none. There are no data at 25~MeV, the resonance term acts at measured energies only, and the threshold term acts below $\Sn$. The rule against rising acts on the tail; in our reproduction it ends at the last measured point,
+because the paper doesn't say how far it goes. The curve there is mostly an accident of the network.
+\end{answer}
+\begin{answer}{house}
+About the price of the largest houses it has seen, since it can't return anything beyond its training values. A straight line would go on rising, which may be closer or far too high. The tree's answer looks
+reasonable, and that makes it more dangerous.
+\end{answer}
+\begin{answer}{perfect}
+Not necessarily. They would agree with the \emph{fits}. If a fit follows a poor data set or invents a tail, stage two would copy that perfectly.
+\end{answer}
+
+\subsection*{\Cref{ch:gaps}: Filling the gaps}
+\begin{answer}{basis}
+It is our choice, because neither text nor figures give the number. In the paper's run it can't have mattered: all 1,200 rounds were used, so the stopping rule never acted. It could matter in ours, if the error stops falling
+earlier.
+\end{answer}
+\begin{answer}{churn}
+It depends on \emph{when} the input is known. If the calls happen before the moment of prediction, it is a legitimate and strong signal. If the table also counts calls made after that moment, or while cancelling, it
+contains the answer.
+\end{answer}
+\begin{answer}{both-fit}
+The test would have been useless, so look for another quantity on which the two readings differ. The paper's later loss values or its fitted curves are candidates: a narrow and a wide prior give different curves. If
+nothing separates them, record it as our choice and show the result for both.
+\end{answer}
+
+\subsection*{\Cref{ch:reproduction}: How well it can be reproduced}
+\begin{answer}{fiveninety}
+The smallest and the largest of \val{split-n} values are single, extreme splits. They depend on chance, and they move further apart the more splits you try. The range that holds 90\,\% settles down as splits are added.
+\end{answer}
+\begin{answer}{leaderboard}
+Most likely another winner. With 200 teams and 15 examples, some average team will get lucky. The best score is the best of 200 draws, so it is too good, and the same team should be expected to do worse next time.
+\end{answer}
+\begin{answer}{allsplits}
+That the paper's number is typical for the method, and that the choice of isotopes hardly matters. Still open would be whether the comparison with fitted curves means anything, and whether relatives in the training part make the task too easy.
+\end{answer}
+
+\subsection*{\Cref{ch:wrong}: What is wrong with the published analysis}
+\begin{answer}{training-error}
+A flexible network can pass through its training points \emph{because} it overfits, so a small training error is no evidence against it. A real test hides some points, best a whole data set, and measures the error there.
+\end{answer}
+\begin{answer}{thermometer}
+The sensor scatters around $-28$. Its low readings are deleted and its high ones are kept, so the average comes out too warm. Deleting only one side of the noise always shifts the average to the other side.
+\end{answer}
+\begin{answer}{nofix}
+They would still be problems in principle: a partial cross section is not a total. But the claim ``correcting them helps'' would be false, and we would have to report that. For most of the corrections, that is in fact what happened
+(\cref{ch:ladder}).
+\end{answer}
+
+\subsection*{\Cref{ch:formula}: A formula before any training}
+\begin{answer}{trk-y}
+$60\cdot50\cdot39/89\approx1{,}315$~mb\,MeV. The nucleus has fewer protons and neutrons that can swing. $NZ/A$ grows roughly in proportion to $A$, and Pb-208 is a bit more than twice as heavy.
+\end{answer}
+\begin{answer}{limits}
+Just above $\Stn$, $F(E-\Stn)$ is almost 0, so $P_{1\mathrm n}\approx1$ and the curve has no jump. Far above, both $F$ are close to 1 and $P_{1\mathrm n}\approx d$: only the direct neutrons still give exactly one. In reality
+a third neutron and other reactions appear there, which the formula leaves out.
+\end{answer}
+\begin{answer}{sales}
+For example the sales of the same weekday last week, or the average of the last four such days. If the network gains 1\,\%, ask first whether this is more than its variation from week to week. If so, ask whether 1\,\% pays for the
+effort.
+\end{answer}
+\begin{answer}{formula-wins}
+No, but these models would be. It would show that \val{n-element-corrected} isotopes are not enough to learn more than the formula knows, at least with these inputs. Learning a correction to a better formula, or using more kinds of data, could still help.
+\end{answer}
+
+\subsection*{\Cref{ch:curves}: One curve per isotope}
+\begin{answer}{factor}
+$80\cdot e^{-0.1}\approx72.4$~mb. To halve the formula, $a+f=\ln 0.5\approx-0.69$.
+\end{answer}
+\begin{answer}{tweights}
+$w=5/(4+9)\approx0.38$. Squared errors correspond to a weight of 1 for every point, however far away. The pull of a point is weight times distance, so with squared errors it grows without limit.
+\end{answer}
+\begin{answer}{graders}
+Give each teacher a factor or an offset of their own and estimate it together with the ability of the students. This works only if the teachers graded the \emph{same} students, or students who are linked through others. Without overlap, a strict teacher and
+weak students look the same.
+\end{answer}
+\begin{answer}{blocksonly}
+That fitting clearly beats the formula. This is true for gaps inside one data set. We would have missed that the advantage is not shown when another laboratory has to be predicted.
+\end{answer}
+
+\subsection*{\Cref{ch:trees}: One model for all isotopes}
+\begin{answer}{fallback}
+The formula, about 5\,\% higher: with the right threshold and a sensible peak for this nucleus. Trees that learned $\sigma$ directly would return a mixture of curves of other nuclei, with thresholds and peaks in the wrong places.
+\end{answer}
+\begin{answer}{delivery}
+Distance divided by a typical speed, plus a fixed handling time. What is left are the reasons for being faster or slower than usual: weather, time of day, the district.
+\end{answer}
+\begin{answer}{norival}
+That the whole corrected method, including its neural network, is needed for the gain. Only the other rivals show how much the bare formula achieves, and that trees without a first stage do equally well.
+\end{answer}
+
+\subsection*{\Cref{ch:fair}: A fair test}
+\begin{answer}{paired}
+The medians are 12 and 11, so the second model seems better by 1 point. The differences are $-2$, $+1$ and $+2$, with a median of $+1$. Here both agree, but they needn't. And with three isotopes that disagree in sign, nothing is shown.
+\end{answer}
+\begin{answer}{speech}
+It measures how well new sentences by \emph{known} voices are understood. For new users, whole speakers must be hidden. The number of examples is then 50, not 10,000.
+\end{answer}
+\begin{answer}{medianmean}
+Those with the largest errors, mainly light nuclei and actinides, where every model is poor. The ranking would then be about which model fails less badly there, and not about the nuclei where predictions are usable.
+\end{answer}
+
+\subsection*{\Cref{ch:results}: Predicting unmeasured elements}
+\begin{answer}{overlap}
+The figure shows how uncertain each median is by itself. That uncertainty comes mostly from which isotopes are in the list, and it is shared by both models. In the paired comparison it cancels.
+\end{answer}
+\begin{answer}{fertiliser}
+Other things could have held field A back, such as poorer soil, and the fertiliser could have made up for it. Compare two fields, or better many pairs of them, that differ in nothing but the fertiliser.
+\end{answer}
+\begin{answer}{nearestwins}
+That closely related nuclei have nearly the same curve, so copying works as long as a relative has been measured. And that a test with single isotopes left out mostly rewards copying. It would be a strong reason to leave out whole elements.
+\end{answer}
+
+\subsection*{\Cref{ch:ladder}: Which correction helps?}
+\begin{answer}{two-in-one}
+``Features'': it reduces the inputs to nine \emph{and} changes the target to the ratio. A run with nine features and the old target, or with the ratio and all 34 features, would separate them. (\Cref{tab:undo} does this from the other end.) ``Data'' and
+``likelihood'' also bundle several changes.
+\end{answer}
+\begin{answer}{recipe}
+Not necessarily. With the right temperature and time, the cake may forgive poorer flour. With the old ones, the flour may have mattered. You have shown that it isn't essential \emph{in the finished recipe}.
+\end{answer}
+\begin{answer}{reverse}
+No. A step's effect depends on what is already in place: the ratio as a target, for example, brings the formula in early, and then ``physics'' may add little. The first and the last error would be the same, since the first and the last version are.
+\end{answer}
+
+\subsection*{\Cref{ch:shownisotopes}: The isotopes shown in the paper}
+\begin{answer}{coverage}
+Too narrow. The user expects 1 in 20 measurements outside the band and gets 1 in 5. Decisions that rely on the edges, such as safety margins, will fail four times as often as planned.
+\end{answer}
+\begin{answer}{weather}
+Collect all days with a forecast of 70\,\% and count how many were rainy. It should be about 70\,\% of them. Repeat for the other percentages. One single day can neither prove nor refute the app.
+\end{answer}
+\begin{answer}{agree}
+Not by itself. The sources are not independent: they use similar formulas and the same measured neighbours, so they can all be wrong in the same way. Agreement would mean more if the methods had nothing in common. Only a measurement
+can settle it.
+\end{answer}
+
+\subsection*{\Cref{ch:libraries}: The evaluated libraries}
+\begin{answer}{mt}
+For library B. The comparison then shows almost the whole \gn{} cross section of A as a ``difference'', even if both libraries contain the same curve.
+\end{answer}
+\begin{answer}{unemployment}
+For example: another definition of who counts as unemployed; another month, or figures with and without seasonal adjustment; another age group. Also a survey in one country and a register in the other.
+\end{answer}
+\begin{answer}{stillbig}
+The motivation of the paper would have been right, and problem 23 would have been a matter of form: the wrong entry, but the same conclusion. We would have to say so.
+\end{answer}
+
+\subsection*{\Cref{ch:open}: What remains open}
+\begin{answer}{quantile}
+Solve $0.995^n=0.05$: $n=\ln0.05/\ln0.995\approx598$. So about 600 runs instead of 100.
+\end{answer}
+\begin{answer}{limits-own}
+Your own answer. A good sign is a row that you would rather not show anybody.
+\end{answer}
+\begin{answer}{perfectdata}
+The selection of data, and therefore everything that is trained on it or scored with it: both stages and all scores. The reproduction would stay, because it repeats the paper's choice. So would the formula itself, as long as its global parameters don't rest on Saclay data, which would have
+to be checked.
+\end{answer}
+
+\subsection*{\Cref{ch:prospects}: Publication prospects}
+\begin{answer}{nogain}
+(a) Holds: the largest possible gain is 0.9. (b) Contradicted: the gain is at least 1.2. (c) Open: a gain of 1.4 is possible, and so is none. (d) Holds: there is a gain, but it is smaller than 1 point and doesn't matter in practice.
+\end{answer}
+\begin{answer}{family}
+One, on average, although none works. Sharing the error rate allows each test only $5\,\%/20=0.25\,\%$. Then the chance of \emph{any} false alarm stays below 5\,\%. The price is that real but small effects are missed more often.
+\end{answer}
+\begin{answer}{newdata}
+Both results, with the new isotopes given the greater weight, since only they were a real test. Before blaming the models, check whether the new measurements agree with older ones. But do that check whichever way the result goes, not only when it is
+unwelcome.
+\end{answer}
+\begin{answer}{weakrival}
+For example: Was it new, or had it been used? Was it charged and tested in the same way, by the same people? Is it the best battery one can buy, or a cheap one? A large lead can come from a good winner or from a poor loser, and the 40\,\% alone doesn't say which.
+\end{answer}
+\begin{answer}{claimrange}
+The claim holds if a gain of 1 point or more is excluded, so the lower end must lie above $-1$. For $70\le A<220$ it is $-0.4$: holds. For all masses it is $-1.8$: a useful gain is possible, so the claim is not shown. It would be contradicted only if the whole interval lay below $-1$, that is, if a useful gain were certain.
+\end{answer}
+\begin{answer}{coursepair}
+For example money, motivation, and marks before the course. A matched pair would be two pupils with the same earlier marks, school and motivation, of whom only one takes the course. Drawing lots among volunteers is better still: it balances the differences you didn't think of as well. In our case we could copy everything exactly, which is a luxury of computer experiments.
+\end{answer}
+\begin{answer}{networkwins}
+The networks were trained with a formula that had seen the tested element. This advantage could have produced the gain. They would have to be trained again for each element, without it. Since no useful gain was found in spite of the advantage, this extra work wasn't needed for our conclusion.
+\end{answer}
+\begin{answer}{averagewins}
+If only the peak matters, the average: it is simpler, easier to check, and equally good as far as we can tell. If the flanks matter, the trees, which are better on relative errors. In both cases say that the other exists. Hiding the simple model because it makes the complicated one look unnecessary would be the wrong choice.
+\end{answer}

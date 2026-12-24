@@ -49,18 +49,26 @@ in % of the isotope's peak; the table gives the median over isotopes with its 95
 
 | Model | Error (% of the peak) |
 |---|---|
-| Corrected version (both stages) | 9.5 (8.6 to 10.7) |
-| Trees trained directly on the measured points, no first stage | 8.8 (8.3 to 10.6) |
-| Physics baseline alone, nothing learnt from (γ,n) data | 10.8 (9.9 to 11.9) |
-| The paper's second stage | 13.3 (11.7 to 14.8) |
-| Curve of the nearest measured isotope | 14.9 (13.2 to 15.9) |
+| Corrected version (both stages) | 9.4 (8.7 to 10.4) |
+| Trees trained directly on the measured points, no first stage | 9.0 (8.3 to 10.4) |
+| Physics baseline alone, five global parameters fitted to measured resonances | 11.3 (10.0 to 12.4) |
+| The paper's second stage | 12.8 (11.3 to 14.1) |
+| Curve of the nearest measured isotope | 15.2 (13.3 to 16.0) |
 
-- The gain over the paper is 1.7 points (1.2 to 2.8). Between the corrected version and the direct
+- The gain over the paper is 2.0 points (1.0 to 2.9). Between the corrected version and the direct
   trees no difference is shown.
+- **A second, stricter comparison** (`vrepro rivals`, five seeds, formula fitted without the tested
+  element, 70 ≤ A < 220) decides three claims by rules fixed beforehand. The network brings no useful gain
+  over the same trees without it (8.4 against 8.2 %). The paper's method is not usefully better than the
+  formula at the peak (12.8 against 10.0 %); over all masses this is not shown. Trees on the formula beat
+  the formula and the paper's method, also when that is tuned like ours (10.8 %). A plain average over
+  neighbouring nuclei does as well as the trees at the peak (8.2 %), but not on relative errors.
+- The value for the paper's method was 13.3 % until 24 December 2026. Eight isotopes of held-out elements had
+  stayed in its training data; no conclusion changed when they were removed.
 - Added one at a time, only two corrections are shown to help: the physics baseline and the new
   features.
 - **Known limits:** actinides, light nuclei and very neutron-rich nuclei stay unreliable. For
-  A ≥ 220 the corrected version is no better than the paper's (23.9 % against 21.5 %). Its 95 %
+  A ≥ 220 the corrected version is about as poor as the paper's (20.8 % against 21.5 %). Its 95 %
   bands cover 99 % of the points, so they are too wide.
 
 **Running it again gives the same conclusions.** A complete second run on GitHub's computers gave
@@ -77,11 +85,11 @@ afterwards to improve these numbers.
 
 ### Where to read more
 
-- **Comparison document** (26 pages): source in `docs/comparison/`, PDF from `vrepro compare`. The PDF
-  is not in git.
-- **[DECISIONS.md](DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
+- **Comparison document** (95 pages): explains the whole project from the beginning, with exercises. Source
+  in `docs/comparison/`, PDF from `vrepro compare`. The PDF is not in git.
+- **[DECISIONS.md](docs/DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
   from the original reproduction (this repository before commit `8ceea1d`).
-- **[explanation.md](explanation.md)**: a reader's guide to the reproduction (paper → code map,
+- **[explanation.md](docs/explanation.md)**: a reader's guide to the reproduction (paper → code map,
   file-by-file walkthrough, self-check questions). It does not cover the corrected version.
 
 ---
@@ -128,11 +136,12 @@ with an RTX 4060 GPU, partly with other programs running.
 | `reproduce` | `all`, `libraries` and `assumptions` | |
 | `assumptions` | prints every assumption, its basis and its effect | seconds |
 | `sensitivity` | changes one assumption at a time, over many random splits | ~50 min |
+| `independence` | fits the physics formula again without each tested element and scores it again (after `correct`; run `fetch` first if the data are older) | ~15 min on 12 cores |
 | `correct` | both stages of the corrected version, and the scores of all models | 40 min |
 | `ablate` | from the paper to the corrected version, one step at a time | 50 min |
 | `compare` | numbers, figures and PDF of the comparison document | 10 s |
 
-`ablate` needs the results of `correct`. `compare` needs the results of `reproduce`, `sensitivity`,
+`ablate` needs the results of `correct`. `compare` needs the results of `reproduce`, `sensitivity`, `independence`,
 `correct` and `ablate`. A failing command exits with status 1, and the traceback is in
 `logs/vauterin_repro.log`.
 
@@ -214,7 +223,7 @@ all 24 issues with the reason and the fix. The main changes:
 | Part | Paper | Corrected version |
 |---|---|---|
 | Data | totals, partial cross sections, sums and evaluations mixed; negative values dropped | measured total cross sections only; negative values and uncertainties kept |
-| Physics | Lorentzian penalty with a width tied to the data range | baseline from global resonance systematics and neutron evaporation, without any (γ,n) data |
+| Physics | Lorentzian penalty with a width tied to the data range | baseline from global resonance systematics (fitted to measured resonances of all elements) and neutron evaporation |
 | First stage | unweighted squared error | robust errors with uncertainties, a scale factor per data set, 20 fits per isotope |
 | Second stage | learns σ from 34 features on 0–30 MeV | learns ln(σ/σ_phys) from 9 features, only where the isotope was measured |
 | Uncertainty | spread of 100 retrainings, called a 99 % band | bands calibrated on held-out isotopes, with measured coverage |
@@ -273,6 +282,7 @@ Start with the two orchestration files, then follow one stage at a time.
 | | `corrected_pipeline.py` | runs all of this |
 | ablate | `training/ladder.py`, `ablation.py` | the steps from the paper to the corrected version |
 | sensitivity | `experiments/sensitivity.py`, `experiments/repeats.py` | effect of each assumption; what changes when the reproduction is run again |
+| independence | `experiments/independence.py`, `physics/systematics.py` | the physics formula fitted again without each tested element |
 | assumptions | `registry/` | assumptions, literature claims and the 24 issues, as TOML files with checks |
 | compare | `comparison.py`, `document.py`, `figures/compare.py` | numbers, tables and figures of the document |
 | parallel runs | `training/shares.py` | `--share` and `--join` |
@@ -282,9 +292,7 @@ Start with the two orchestration files, then follow one stage at a time.
 
 ```
 nuclear-physics-paper-reproduction-20261020/
-├── README.md, DECISIONS.md      this file; every choice and change, with reasons
-├── explanation.md               reader's guide to the reproduction, with self-check questions
-├── smlo.md                      note on the extra option `--prior smlo`
+├── README.md                    this file
 ├── pyproject.toml, uv.lock      environment (exclude-newer pinned, CPU-only torch by default)
 ├── main.py                      = `vrepro`
 ├── src/vauterin_repro/          the package (see the table above)
@@ -297,8 +305,18 @@ nuclear-physics-paper-reproduction-20261020/
 │   ├── digitized/               digitised curves/markers (CSV) + check_*.png overlays
 │   ├── repeats.json             how much the reproduction moves when it is run again
 │   └── followup_2026_exfor.csv  EXFOR tables named in the authors' next paper
-├── figures/                     figures of earlier notes, with their scripts
-├── docs/comparison/             LaTeX source of the comparison document
+├── docs/
+│   ├── DECISIONS.md             every choice and change, with reasons
+│   ├── explanation.md           reader's guide to the reproduction, with self-check questions
+│   ├── smlo.md                  note on the extra option `--prior smlo`
+│   ├── comparison/              LaTeX source of the comparison document
+│   │   ├── main.tex             order of the chapters
+│   │   ├── style/reportstyle.sty    all styling: colours, fonts, boxes
+│   │   ├── frontmatter/, chapters/  the text, one file per chapter
+│   │   ├── templates/chapter.tex    starting point for a new chapter, with every box
+│   │   └── generated/           numbers, tables, references: written by the program
+│   ├── notes/                   figures/ and scripts/ of earlier notes; the notes and letters/ are git-ignored
+│   └── sources/                 (git-ignored) papers, one folder each: <first author><year>/
 ├── .github/workflows/           ci, document, full-run
 ├── data/                        (git-ignored except the *.lock.json files)
 │   ├── sources.lock.json, libraries.lock.json    SHA-256 of the downloaded files
@@ -308,7 +326,7 @@ nuclear-physics-paper-reproduction-20261020/
 ├── results/                     (git-ignored) everything the models produce
 │   ├── paper/                   figures/data/, pinn/, gbdt/, libraries/, verification/
 │   ├── corrected/               pinn/, gbdt/
-│   ├── ablation/, sensitivity/  scores of the variants
+│   ├── ablation/, sensitivity/, independence/   scores of the variants
 │   ├── comparison/              figures/, main.pdf
 │   └── <run>/manifest_<stage>.json    configuration, code revision and inputs of a run
 └── logs/                        vauterin_repro.log (rotating)
@@ -384,6 +402,7 @@ nuclear-physics-paper-reproduction-20261020/
 
 ### `ablate`, `sensitivity`, `compare`
 - `results/ablation/scores.csv`, `steps.csv`: error after each correction and the change it brings.
+- `results/independence/summary.csv`, `coefficients.csv`: the formula without the tested element.
 - `results/sensitivity/runs.csv`, `effects.csv`: every split of every variant, and the summary.
 - `results/comparison/main.pdf`: the document. Its numbers are written by the program into
   `docs/comparison/generated/`; an unknown number stops the build.

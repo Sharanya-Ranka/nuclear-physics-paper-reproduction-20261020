@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import pytest
 
@@ -21,12 +22,38 @@ def test_bibliography_lists_each_source_with_its_link():
         document.bibliography(["nobody2000"], REGISTER)
 
 
-def test_every_citation_gets_an_entry(tmp_path):
-    (tmp_path / "sections").mkdir()
-    (tmp_path / "main.tex").write_text(r"\cite{vauterin2025}")
-    (tmp_path / "sections" / "a.tex").write_text(r"\cite{chen2016} \cite{berman1975}")
-    written = document.write_static(tmp_path)
-    refs = written[-1].read_text()
-    keys = re.findall(r"\\bibitem\{([^}]*)\}", refs)
-    assert set(keys) >= {"vauterin2025", "chen2016", "berman1975"}
-    assert {p.name for p in written} == {"issues.tex", "assumptions.tex", "references.tex"}
+def test_references_follow_the_order_of_reading(tmp_path):
+    (tmp_path / "chapters").mkdir()
+    (tmp_path / "main.tex").write_text(
+        "\\cite{vauterin2025}\n\\input{chapters/b}\n\\input{chapters/a}\n"
+        "\\input{generated/issues}\n% \\input{chapters/unused}\n"
+    )
+    (tmp_path / "chapters" / "a.tex").write_text(r"\cite{chen2016} \cite{berman1975}")
+    (tmp_path / "chapters" / "b.tex").write_text(r"\cite{raissi2019}")
+    (tmp_path / "chapters" / "unused.tex").write_text(r"\cite{wang2021}")
+    for _ in range(2):  # the second run must not read its own list
+        written = document.write_static(tmp_path)
+        keys = re.findall(r"\\bibitem\{([^}]*)\}", written[-1].read_text())
+        assert keys[:4] == ["vauterin2025", "raissi2019", "chen2016", "berman1975"]
+        assert "kawano2020" in keys  # cited in a generated part
+        assert "wang2021" not in keys
+    assert {p.name for p in written} == {
+        "issues.tex",
+        "assumptions.tex",
+        "protocol.tex",
+        "references.tex",
+    }
+
+
+FOLDER = Path(__file__).parents[2] / "docs/comparison"
+
+
+def test_every_chapter_is_in_the_document_and_every_exercise_has_an_answer():
+    main = (FOLDER / "main.tex").read_text(encoding="utf-8")
+    for path in FOLDER.glob("chapters/*.tex"):
+        assert f"\\input{{chapters/{path.stem}}}" in main, path.name
+    text = document.expand(FOLDER)
+    asked = re.findall(r"\\begin\{exercise\}\{(?:Check|Apply|What if)\}\{([^}]*)\}", text)
+    answered = re.findall(r"\\begin\{answer\}\{([^}]*)\}", text)
+    assert asked and asked == answered  # same exercises, same order
+    assert text.count(r"\begin{exercise}") == len(asked)

@@ -1,0 +1,105 @@
+\chapter{The problem}\label{ch:problem}
+\begin{goals}
+\begin{itemize}
+  \item Read a photoneutron cross section and name its parts.
+  \item Explain why the curve rises, falls, and stops being simple above the second threshold.
+  \item Say what makes predicting it for an unmeasured nucleus hard.
+\end{itemize}
+\end{goals}
+
+\section{Shining light on a nucleus}
+A nucleus is a drop of $Z$ protons and $N$ neutrons. Together there are $A=Z+N$ of them, the \term{mass number}. Pb-208, for
+example, has 82 protons and 126 neutrons. Nuclei with the same $Z$ belong to the same element and are its \term{isotopes}.
+
+Now let a photon hit the nucleus, with an energy of 8 to 25~MeV, millions of times that of visible light. Its electric field
+pulls on the protons but not on the neutrons. If the frequency fits, the two swing against each other, like water sloshing
+in a tub. This is the \term{giant dipole resonance}. The nucleus then holds more energy than it can keep, and usually
+throws out a neutron.
+
+This reaction is written \gn: a photon in, a neutron out. How often it happens is given by its \term{cross section}
+$\sigma(E)$. Think of it as the size of the target that the nucleus offers to a photon of energy $E$. It is measured in
+millibarn (mb), and $1~\text{mb}=10^{-31}~\text{m}^2$.
+
+\section{The parts of the curve}
+\Cref{fig:anatomy} shows the measurements for Pb-208. Four things shape every such curve.
+
+\begin{figure}[htb]\centering
+\docfigure{anatomy}{0.86\linewidth}
+\caption{The measured \gn{} cross section of Pb-208, with several data sets in different colours. Below $\Sn$ nothing happens. The peak is
+the giant dipole resonance. Above $\Stn$, a second neutron takes over.}\label{fig:anatomy}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{A threshold.} It takes energy to pull a neutron out: the \term{separation energy} $\Sn$, here
+        \val{ex-sn}~MeV. Below it the cross section is exactly zero.
+  \item \textbf{A peak} where the photon hits the resonance. In heavy nuclei it is one broad bump. If the nucleus is deformed
+        like a rugby ball, it can swing along its long axis or across it, and the bump splits into two.
+  \item \textbf{A second threshold} $\Stn$, here \val{ex-s2n}~MeV. Above it, two neutrons can leave. Those events count as
+        \gnn, no longer as \gn, so the curve drops quickly although the nucleus absorbs as many photons as before.
+  \item \textbf{Scatter.} The points don't lie on one line. Different laboratories measured different heights.
+\end{itemize}
+
+\begin{misconception}
+Above the peak the curve falls because the nucleus absorbs fewer photons.
+\correction That is only part of it. Above $\Stn$ the photons are still absorbed, but the nucleus answers with \emph{two} neutrons. The
+\gn{} curve is absorption \emph{times} the chance that exactly one neutron comes out. \Cref{ch:formula} is built on this.
+\end{misconception}
+
+\section{Why predict it?}
+The cross section has been measured for well over a hundred isotopes, but there are thousands. Shielding,
+isotope production and models of how elements form in stars need values for nuclei that nobody has measured. For many of them, nobody can:
+they decay too quickly to make a target.
+
+\begin{definition}[The task]\label{def:task}
+Given the measured points $(E_i,\sigma_i)$ of some isotopes, and basic properties of \emph{all} nuclei such as $Z$, $N$ and
+$\Sn$, predict the curve $\sigma(E)$ of an isotope for which there are no measurements.
+\end{definition}
+
+This is not the same as drawing a smooth line through the points of a measured isotope. Both are useful, and the paper does
+both. But they need different tests, and a method can be good at one and poor at the other.
+
+\section{What makes it hard}
+\begin{table}[H]\centering\small
+\caption{What makes the prediction hard, and what each property asks of a method.}\label{tab:hard}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.22\linewidth} Y Y@{}}
+\toprule
+\tableheadrow\tablehead{Property} & \tablehead{Here} & \tablehead{What it asks of the method} \\\midrule
+Few examples & \val{n-element-corrected} isotopes with enough clean points. Thousands of points, but they are not independent &
+Count isotopes, not points \\
+Laboratories disagree & Livermore and Saclay differ by up to 60\,\% for single reactions, in opposite directions for one and two
+neutrons\claim{neutron-sorting}~\cite{varlamov2012} & Treat a data set as a unit with its own possible error \\
+Sharp changes & Thresholds at a different energy for each nucleus & Build thresholds in; don't let the model guess them \\
+Uneven coverage & Many points near the peak, few in the tails & Know where the data end \\
+Relatives everywhere & Neighbouring isotopes have similar curves & Test on nuclei whose relatives were left out too \\
+Far targets & The interesting nuclei are unlike the measured ones & Say when a prediction is a guess \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{takeaway}
+Write the ``what makes it hard'' table before choosing a method. Each row is a requirement. If a method ignores a row, there
+should be a reason. Most problems in \cref{ch:wrong} are rows of this table that were overlooked.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item A \gn{} cross section starts at $\Sn$, peaks at the giant dipole resonance, and is cut down above $\Stn$.
+  \item Smoothing a measured curve and predicting an unmeasured one are two different tasks.
+  \item There are many points but few isotopes, and it is the isotopes that count.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{thresholds}
+A nucleus has $\Sn=9$~MeV and $\Stn=16$~MeV. What can you say about its \gn{} cross section at 7, 12 and 20~MeV, without any
+measurement?
+\end{exercise}
+\begin{exercise}{Apply}{patients}
+A hospital wants to predict blood pressure for new patients. It has 50,000 readings from 80 patients. Fill in the first
+two rows of \cref{tab:hard} for this problem.
+\end{exercise}
+\begin{exercise}{What if}{onelab}
+Suppose all measurements had come from a single laboratory, and lay neatly on one line. Which row of \cref{tab:hard} would seem to
+disappear? Would the problem really be gone?
+\end{exercise}

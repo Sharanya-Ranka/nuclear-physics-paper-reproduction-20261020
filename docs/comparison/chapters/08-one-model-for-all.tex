@@ -1,0 +1,94 @@
+\chapter{One model for all isotopes}\label{ch:trees}
+\begin{goals}
+\begin{itemize}
+  \item Choose what a model should learn, not only which model.
+  \item Explain why fewer inputs can be better.
+  \item Turn a spread of models into a band with a promise.
+\end{itemize}
+\end{goals}
+
+\section{What should the trees learn?}
+\begin{decision}[label=dec:target]{Which quantity do the trees predict?}
+\begin{optionstable}
+\option{The cross section $\sigma$}{Direct; what the paper does}{Every threshold and peak must be learned again from other nuclei}
+\option{The difference $\sigma-\sigphys$}{Uses the formula}{Large for heavy nuclei, small for light ones; the sum can become negative}
+\option{The ratio $\ln(\sigma/\sigphys)$}{Similar size for all nuclei; always positive}{Undefined where the curve is zero}
+\end{optionstable}
+\chosen{The ratio, and only at energies where the isotope was measured.}
+\reason{Whatever the formula gets right doesn't have to be learned. Where the trees know nothing they return an average correction, and so the prediction falls back
+to physics and not to the curve of some other nucleus.}
+\revisit{The formula is so poor for a group of nuclei that correcting it is harder than starting afresh. Actinides may be such a group.}
+\end{decision}
+
+\begin{intuition}
+Imagine predicting the height of children you have never met. You could learn heights directly, or learn how far each child is from the average for its age. The second is easier, because
+age already explains most of it. Here, the formula plays the role of age.
+\end{intuition}
+
+\section{Nine inputs instead of thirty-four}
+The trees see nine numbers: $Z$, $N$, the separation energies $\Sn$, $\Stn$ and $S_{\mathrm p}$, the deformation $\beta_2$, and the photon energy in three forms: relative to $\Sn$, to
+$\Stn$ and to the energy of the resonance.
+
+The paper uses 34, most of which are smooth functions of $Z$ and $A$. That adds little information, and it has two costs. With so many inputs and so few nuclei, a tree can find patterns that are
+accidents. And when inputs carry the same information, it is arbitrary which of them gets the credit\claim{shap-dependence}~\cite{aas2021}.
+
+\begin{keypoint}
+The energy relative to a threshold is the more useful input. At ``2~MeV above $\Stn$'', similar things happen in most nuclei. At ``16~MeV'' they don't.
+\end{keypoint}
+
+\section{Uncertainty bands with a promise}
+A band is honest if it does what it says: a 68\,\% band should contain about 68\,\% of new measurements. We get there in two steps.
+
+\textbf{First, a spread.} We train 20 models. Each learns from another one of the 20 curves per isotope and another random sample of isotopes. Where they disagree, the band is wide.
+
+\textbf{Then, a scale.} The spread knows where the model is \emph{more} uncertain, but not by how much in total. So we set aside some training isotopes, check how far the measurements
+really lie from the predictions, and stretch all bands by one common factor. This is called \term{split conformal prediction}\claim{conformal}~\cite{lei2018}.
+
+\begin{example}
+On isotopes set aside, 68\,\% of the measurements lie within 1.7 times the spread. Then the 68\,\% band is the prediction $\pm1.7$ spreads. If new isotopes resemble the ones set aside, about 68\,\% of
+their points will fall inside. (The value 1.7 is made up for this example.)
+\end{example}
+
+The condition matters. The promise holds for nuclei \emph{like} the ones used for the scaling. For Rb-94, which resembles none of them, no band is reliable. Such predictions carry a warning, based on the distance to
+the measured nuclei\claim{applicability}~\cite{meyer2021}.
+
+\section{The rivals}\label{sec:rivals}
+A score means little by itself. Four rivals answer the same questions as the corrected version:
+
+\begin{table}[H]\centering\small
+\caption{The rivals of the corrected version, and what a comparison with each one shows.}\label{tab:rivals}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.27\linewidth} Y Y@{}}
+\toprule
+\tableheadrow\tablehead{Rival} & \tablehead{What it does} & \tablehead{Beating it shows that} \\\midrule
+Paper & The paper's second stage, rebuilt & the corrections help, taken together \\
+Direct trees & The same trees, trained on measured points without a first stage & the first stage is worth its effort \\
+Nearest isotope & Copies the curve of the closest measured nucleus & there is learning, not only copying \\
+Formula & $\sigphys$, nothing learned & learning adds to known physics \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{takeaway}
+Give a model the easiest question that still leads to the answer you need. Taking out what is already known is often worth more than a stronger model.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The trees learn a correction to the formula, only where there are measurements.
+  \item Nine inputs with a clear meaning replace 34 related ones.
+  \item Bands get their width from disagreeing models and their scale from isotopes set aside.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{fallback}
+The trees meet a nucleus unlike any other and return $\ln(\sigma/\sigphys)=0.05$, close to the average correction. What does the final prediction look like? What would trees that
+learned $\sigma$ directly have returned?
+\end{exercise}
+\begin{exercise}{Apply}{delivery}
+You want to predict delivery times. Which simple estimate would you divide out first, and what is left for the model to learn?
+\end{exercise}
+\begin{exercise}{What if}{norival}
+Suppose the paper had been the only rival. The corrected version wins. Which wrong conclusion could we have drawn?
+\end{exercise}

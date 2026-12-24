@@ -1,0 +1,118 @@
+\chapter{The published model}\label{ch:published}
+\begin{goals}
+\begin{itemize}
+  \item Retell the two stages of the method, and what each one is for.
+  \item Explain what ``physics-informed'' means in a loss function.
+  \item See what a tree model does outside its training data.
+\end{itemize}
+\end{goals}
+
+In 2025 Besnard-Vauterin and colleagues published a method with two aims~\cite{vauterin2025}: a smooth curve for every
+measured isotope, and a prediction for isotopes that nobody has measured. It works in two stages
+(\cref{fig:pipelines}, top).
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+  \begin{scope}[every node/.append style={draw=cpaper,fill=cpaper!6}]
+  \node[stage] (a) {\textbf{Data}\\ totals, partials, sums, evaluations; no negative values};
+  \node[stage,right=of a] (b) {\textbf{Network}\\ squared error, peak prior, no rise, threshold};
+  \node[stage,right=of b] (c) {\textbf{Targets}\\ $\sigma$ from 0 to 30~MeV, all isotopes};
+  \node[stage,right=of c] (d) {\textbf{Trees}\\ 34 features, one split, 99\,\% spread band};
+  \end{scope}
+  \draw[flow,cpaper] (a)--(b); \draw[flow,cpaper] (b)--(c); \draw[flow,cpaper] (c)--(d);
+  \begin{scope}[every node/.append style={draw=ccorr,fill=ccorr!7},yshift=-2.7cm]
+  \node[stage] (e) {\textbf{Data}\\ measured totals only, negative values and errors kept};
+  \node[stage,right=of e] (f) {\textbf{Network}\\ formula $\times\,e^{a+f(E)}$, robust errors, scale per data set};
+  \node[stage,right=of f] (g) {\textbf{Targets}\\ $\ln(\sigma/\sigphys)$ where measured};
+  \node[stage,right=of g] (h) {\textbf{Trees}\\ 9 features, nested folds, calibrated bands};
+  \end{scope}
+  \draw[flow,ccorr] (e)--(f); \draw[flow,ccorr] (f)--(g); \draw[flow,ccorr] (g)--(h);
+\end{tikzpicture}
+\caption{The two stages in the paper and in our reproduction (top, grey), and in the corrected version (bottom, red).
+Chapters~\ref{ch:formula} to~\ref{ch:trees} explain the bottom row.}
+\label{fig:pipelines}
+\end{figure}
+
+\section{Where the data come from}
+Published nuclear measurements are collected in \term{EXFOR}, an international database. Each experiment is an
+\emph{entry}, and each table in it is a \emph{data set}. A code says what was measured. This matters more than it sounds.
+Tables that look alike can hold the whole \gn{} cross section, only a part of it, a sum with another reaction, or not a
+measurement at all but somebody's evaluation.
+
+\section{Stage one: a curve for each isotope}
+A small neural network takes an energy and returns a cross section. It is trained separately for each isotope. A network
+that only sees noisy points may wiggle, become negative, or rise where there are no data. So its loss, the number that training
+makes small, gets three extra terms:
+\begin{equation}\label{eq:paperloss}
+L=\underbrace{L_{\text{data}}}_{\text{match the points}}
++0.1\,\underbrace{L_{\text{lorentz}}}_{\text{look like a resonance}}
++\underbrace{L_{\text{mono}}}_{\text{don't rise after the peak}}
++\underbrace{L_{\text{threshold}}}_{\text{be zero below }\Sn}.
+\end{equation}
+The weight 0.1 is read from a legend in the paper; the text doesn't give the weights.\inferred
+
+A network trained under such rules is called a \term{physics-informed neural network}, or PINN. In its original form, the
+extra terms are differential equations that the solution must obey\claim{pinn}~\cite{raissi2019}. Here they are milder: preferences for
+a certain shape.
+
+\begin{intuition}
+Each extra term is a rubber band. $L_{\text{data}}$ ties the curve to the points and $L_{\text{lorentz}}$ ties it to a bell shape. Where points are dense they win.
+Where there are none, whatever is left decides.
+\end{intuition}
+
+\section{Stage two: one model for all isotopes}
+The curves of all isotopes, read off every 0.1~MeV from 0 to 30~MeV, become the training data of the second model. Its
+inputs are the photon energy and 33 properties of the nucleus: masses, separation energies, deformation,
+radii and so on. Its output is $\sigma$.
+
+The model is a set of \term{boosted decision trees}, trained with the program
+XGBoost\claim{xgboost}~\cite{chen2016}. A single tree asks yes-or-no questions (``Is $E$ below 14.2? Is $A$ above 90?'') and
+gives a constant answer for each combination. \emph{Boosting} builds many small trees one after the other, each trained on
+what the earlier ones still get wrong. The paper uses up to 1,200.
+
+\begin{keypoint}
+A tree can only return values it has learned. For a nucleus unlike all training nuclei, it still answers without
+hesitation: it mixes curves of the nuclei that end up on the same branches. Nothing in the output warns the reader.
+\end{keypoint}
+
+\section{How the paper judges it}
+The isotopes are divided once at random: 80\,\% for training, 10\,\% for validation, 10\,\% for testing. The error is the
+typical distance (root mean square, RMSE) between the trees and the curves from stage one. The validation error is
+\val{paper-validation}~mb. To show uncertainty, the trees are retrained 100 times on different random selections, and the spread is drawn as a
+``99\,\% confidence interval''.
+
+Three details in this paragraph will return: the \emph{one} split, the comparison with \emph{curves} instead of
+measurements, and what the band leaves out.
+
+\begin{discover}
+Whenever you read an accuracy, ask three questions. Accurate \emph{compared with what}? On \emph{which examples}, and who chose them?
+And would it change if the choice were made again? For this paper, the answers fill much of \cref{ch:reproduction,ch:wrong}.
+\end{discover}
+
+\begin{takeaway}
+Models in a chain inherit each other's mistakes. If stage two is tested against the output of stage one, the test can't see errors
+that they share. At least one test must go back to the raw data.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item Stage one turns scattered points into a smooth curve, with physics as gentle pressure.
+  \item Stage two learns from these curves and predicts other nuclei.
+  \item The reported accuracy compares the second stage with the first, on one random split.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{rubber}
+An isotope has been measured only up to 17~MeV. Which terms of \cref{eq:paperloss} act on its curve at 25~MeV? Remember that the
+paper compares with the resonance shape only at measured energies.
+\end{exercise}
+\begin{exercise}{Apply}{house}
+A tree model has learned house prices from homes of 40 to 200~m$^2$. What will it say about a house of 600~m$^2$? How would a
+straight-line model fail differently?
+\end{exercise}
+\begin{exercise}{What if}{perfect}
+Suppose stage two copied the curves of stage one perfectly, with an error of 0~mb on the test isotopes. Would the
+predictions then agree with experiment?
+\end{exercise}

@@ -50,7 +50,7 @@ def to_latex(issues: list[Issue], register: ClaimRegister | None = None) -> str:
         members = [i for i in issues if i.area == area]
         if not members:
             continue
-        out.append(f"\\subsection{{{heading}}}")
+        out.append(f"\\section{{{heading}}}")
         for i in members:
             marks = "".join(f"\\claim{{{c}}}" for c in i.claims)
             keys = dict.fromkeys(k for c in i.claims for k in register.claims[c].sources)

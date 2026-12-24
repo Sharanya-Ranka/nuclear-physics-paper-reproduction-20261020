@@ -4,7 +4,7 @@ import re
 from collections.abc import Iterable
 from pathlib import Path
 
-from vauterin_repro.registry import assumptions, issues
+from vauterin_repro.registry import assumptions, issues, protocol
 from vauterin_repro.registry.assumptions import tex_escape
 from vauterin_repro.registry.claims import _CITE, ClaimRegister, load_register
 
@@ -19,6 +19,18 @@ def cited_keys(texts: Iterable[str]) -> list[str]:
         for group in _CITE.findall(body):
             keys.update(dict.fromkeys(k.strip() for k in group.split(",") if k.strip()))
     return list(keys)
+
+
+def expand(folder: Path, name: str = "main") -> str:
+    r"""The text of a file with every \\input replaced by the file it names, comments removed.
+
+    This gives the order in which a reader meets the citations. Files that do not exist yet are left out.
+    """
+    path = folder / f"{name.removesuffix('.tex')}.tex"
+    if not path.is_file():
+        return ""
+    body = re.sub(r"(?<!\\)%.*", "", path.read_text(encoding="utf-8"))
+    return re.sub(r"\\input\{([^}]*)\}", lambda m: expand(folder, m.group(1)), body)
 
 
 def bibliography(keys: Iterable[str], register: ClaimRegister) -> str:
@@ -37,20 +49,25 @@ def bibliography(keys: Iterable[str], register: ClaimRegister) -> str:
     return "\n".join([*out, r"\end{thebibliography}"]) + "\n"
 
 
-def write_static(folder: Path, effects: dict[str, str] | None = None) -> list[Path]:
+def write_static(
+    folder: Path,
+    effects: dict[str, str] | None = None,
+    outcomes: dict[str, tuple[str, str]] | None = None,
+) -> list[Path]:
     """Everything that comes from the registers: issues, assumptions, references."""
     generated = folder / "generated"
     generated.mkdir(parents=True, exist_ok=True)
     parts = {
         "issues.tex": issues.to_latex(issues.load_issues()),
         "assumptions.tex": assumptions.to_latex(assumptions.load_assumptions().items, effects),
+        "protocol.tex": protocol.to_latex(protocol.load_protocol(), outcomes),
     }
     written = []
     for name, text in parts.items():
         (generated / name).write_text(text, encoding="utf-8")
         written.append(generated / name)
-    sources = [folder / "main.tex", *sorted((folder / "sections").glob("*.tex")), *written]
-    keys = cited_keys(p.read_text(encoding="utf-8") for p in sources)
     refs = generated / "references.tex"
+    refs.unlink(missing_ok=True)  # written from the text, never read
+    keys = cited_keys([expand(folder)])
     refs.write_text(bibliography(keys, load_register()), encoding="utf-8")
     return [*written, refs]

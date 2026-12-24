@@ -1,0 +1,363 @@
+\chapter{Publication prospects}\label{ch:prospects}
+\begin{goals}
+\begin{itemize}
+  \item Turn a pile of results into claims that could turn out wrong.
+  \item Explain why a second look at the same data can't confirm anything.
+  \item Know what a journal expects if an AI model has helped.
+\end{itemize}
+\end{goals}
+
+This chapter records the way from these results to a possible publication. Like the rest of the report, it was written with the help of an AI model. A paper would be written by the authors
+themselves, from their own check of the results, and no text from here would go into it.
+
+\section{What could a paper say?}
+\begin{decision}[label=dec:paper]{Which question could carry a paper?}
+\begin{optionstable}
+\option{``We reproduced it''}{Finished}{Useful, but small; much rests on our guesses}
+\option{``We have a better model''}{Attractive}{Better on one score only; it became better through a formula that others made}
+\option{``Do such predictions survive a strict test?''}{Matters for everyone who uses them; interesting whichever way it ends}{Needs a stricter analysis, and more published methods}
+\end{optionstable}
+\chosen{The third: do published machine-learning predictions of \gn{} cross sections hold up under a strict test?}
+\reason{The answer is useful even if it is unwelcome.}
+\revisit{The claims below fail. Then ``no paper'' is an acceptable outcome.}
+\end{decision}
+
+A sister project by the same author predicts \gn{} for unmeasured lanthanides with corrections to the reaction code TALYS. It shares data and part of its code with this one. The two are kept apart: the test of published
+methods belongs here, the prediction of lanthanides and the study of TALYS there.
+
+\section{Why the results so far don't count as proof}
+We have seen the scores of all models on all \val{n-element-corrected} isotopes. If we now chose the claims that fit and ``tested'' them on the same isotopes, they would pass. They were chosen because they pass. Such results are called
+\term{exploratory}.
+
+\begin{misconception}
+If we redo the whole project from the beginning, with new code, the results are fresh again.
+\correction The code is new, but the data are the same and we remember how they came out. Only measurements that nobody has used can \term{confirm} a claim.
+\end{misconception}
+
+What can still be done honestly is to fix the rules now, before the next analysis, and to keep a few measurements untouched for the end.
+
+\section{Rules fixed before any further score}\label{sec:rules}
+The following was written down on 24~December 2026. A test fails if the text changes. Later changes are added with a date, a reason, and whether the results were known.
+
+\begin{description}
+  \item[Range] $70\le A<220$, where the formula is meant to work. We chose this after seeing the scores, so $30\le A\le250$ is always reported next to it.
+  \item[Scores] Error in \% of the peak and logarithmic error, always both.
+  \item[Intervals] Whole \emph{elements} are drawn, not single isotopes. The second stage is repeated with five seeds.
+  \item[Several claims] Three claims are decided by intervals. Three chances to be wrong are more than one, so they share an error rate of 5\,\%, and each needs a 98.3\,\% interval.
+  \item[``No gain'' must be shown] An interval that includes zero is not enough. It must exclude every gain that would matter: 1 point of the peak, or 0.03 on the logarithmic score. Both limits are our choice.\judgement
+  \item[New measurements] Y-89, V-51, I-127 and Bi-209 have been measured again since our data were fixed. We have not looked at the values. This test can be made only once, so it waits for the final models.
+\end{description}
+
+\begin{example}
+Suppose the network changes the error by $-0.2$ points, with an interval from $-0.7$ to $+0.4$. Negative means better. The largest gain that is still possible is 0.7 points, less than 1. Then ``no useful gain'' \emph{holds}. With an interval from $-1.8$ to $+1.4$ the same
+$-0.2$ would prove nothing.
+\end{example}
+
+\section{The five claims}
+Each card states when the claim holds. The rules came first; the outcomes were added after the run described in \cref{sec:rivals}. A card without an outcome has not been decided.
+
+\input{generated/protocol}
+
+\section{What writing the rules has already shown}\label{sec:shown}
+\begin{itemize}
+  \item \textbf{The effect of the network has not been isolated.} We found this only when we had to write down what would decide claim C2 (\cref{sec:network}).
+  \item \textbf{The formula had seen the test nuclei.} We had called it independent. Its parameters were fitted by others to measured resonances, also of most of our nuclei. The next section tests whether that matters.
+\end{itemize}
+
+\begin{discover}
+Try this with any result you believe in. Write one sentence: ``I would give up this claim if \dots''. If nothing comes to mind, it isn't a claim yet. If something does, you often notice that nobody has checked it.
+\end{discover}
+
+\section{First check: a formula that has not seen the answer}\label{sec:independence}
+The formula has five global parameters: two for the energy of the peak, two for its width, one for its strength. Their authors describe how they fitted them to a table of measured
+resonances\claim{systematics-fit}~\cite{ripl4gdr}. The table is public, so we can repeat the fit and leave out the element that is to be predicted. This is done once for each element.
+
+The description leaves some details open, for example which light nuclei were used. We chose them by comparing the \emph{parameters} with the published ones, before looking at any score.
+
+\begin{table}[H]\centering\small
+\caption{Parameters of the formula: published, and fitted again.}\label{tab:refit}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\tableheadrow\tablehead{Parameter} & \tablehead{Published} & \tablehead{Our fit, all elements} & \tablehead{One element left out}\\\midrule
+Energy, $e_1$ & \val{ind-pub-e1} & \val{ind-all-e1} & \val{ind-out-e1}\\
+Energy, $e_2$ & \val{ind-pub-e2} & \val{ind-all-e2} & \val{ind-out-e2}\\
+Width, $c$ & \val{ind-pub-width_c} & \val{ind-all-width_c} & \val{ind-out-width_c}\\
+Width, $d$ & \val{ind-pub-width_d} & \val{ind-all-width_d} & \val{ind-out-width_d}\\
+Strength & \val{ind-pub-total_strength} & \val{ind-all-total_strength} & \val{ind-out-total_strength}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$c$ and $d$ look less stable than they are: when one rises the other falls, and the width itself changes little.
+
+\begin{experiment}[label=exp:independence]{P1}{Does the formula need to have seen the element?}
+\question{How much worse is the formula if the element to be predicted is absent from its fit?}
+\change{The five global parameters. Points, scores and splits stay the same.}
+\decisionrule{Independence is shown if the median error of the formula changes by less than 0.5 points \emph{and} C4 still holds. Otherwise the new formula replaces the old one everywhere.}
+\setup{\val{ind-n-main} isotopes with $70\le A<220$; whole elements left out; trees repeated with five seeds.}
+\outcome{The error of the formula goes from \val{ind-pub-formula-peak-main}\,\% to \val{ind-out-formula-peak-main}\,\%, a change of \val{ind-change-main} points.\measured}
+\verdict{\unpredicted}{The rule is \emph{not} met: the change is above 0.5. The new formula has to replace the old one.}
+\end{experiment}
+
+\begin{diagnosis}
+The obvious suspect is memory: the old formula knew the answers. A control says otherwise. Our own fit to \emph{all} elements has seen the answers too, and its error is \val{ind-all-formula-peak-main}\,\%. Between
+it and the fits without the element, the median difference is only \val{ind-out-vs-all-peak-main} points (\val{ind-out-vs-all-peak-main-range}).\measured
+
+So nearly all of the change comes from \emph{how} we fit, not from \emph{what} was left out. Other readings of the description give errors from \val{ind-readings-main}\,\%.
+Some of them would have passed the rule. Changing to one of them now, with the scores known, would be choosing the result. On the full range the change is \val{ind-change-full} points and would have passed too, but the
+rule was written for the main range.
+
+Still unknown: what exactly the authors of the formula did differently.
+\end{diagnosis}
+
+\begin{table}[H]\centering\small
+\caption[The claims about the formula, with the new formula.]{Differences with the old and the new formula, for $70\le A<220$, with 98.3\,\% intervals. Negative: the first model is better.}\label{tab:newformula}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\tableheadrow\tablehead{Comparison} & \tablehead{Published formula} & \tablehead{Element left out}\\\midrule
+Trees $-$ formula, peak & \val{ind-pub-vs-formula-peak-main} (\val{ind-pub-vs-formula-peak-main-range}) & \val{ind-out-vs-formula-peak-main} (\val{ind-out-vs-formula-peak-main-range})\\
+Trees $-$ paper, peak & \val{ind-pub-vs-paper-peak-main} (\val{ind-pub-vs-paper-peak-main-range}) & \val{ind-out-vs-paper-peak-main} (\val{ind-out-vs-paper-peak-main-range})\\
+Trees $-$ formula, log & \val{ind-pub-vs-formula-log-main} (\val{ind-pub-vs-formula-log-main-range}) & \val{ind-out-vs-formula-log-main} (\val{ind-out-vs-formula-log-main-range})\\
+Trees $-$ paper, log & \val{ind-pub-vs-paper-log-main} (\val{ind-pub-vs-paper-log-main-range}) & \val{ind-out-vs-paper-log-main} (\val{ind-out-vs-paper-log-main-range})\\
+Paper $-$ formula, peak & \val{ind-pub-paper-vs-formula-peak-main} (\val{ind-pub-paper-vs-formula-peak-main-range}) & \val{ind-out-paper-vs-formula-peak-main} (\val{ind-out-paper-vs-formula-peak-main-range})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+What this means for the claims so far:
+\begin{itemize}
+  \item \textbf{C4, the trees.} All four parts that can be tested hold with the new formula. The trees hardly notice the exchange: their error changes by \val{ind-out-trees-vs-pub-peak-main} points. The third rival, the paper's method with our
+        tuning, takes part in \cref{sec:rivals}, which decides the claim.
+  \item \textbf{C1, the formula against the paper.} With the old formula, the paper's method was clearly worse at the peak. With the new one, that is no longer shown. The claim only says that the paper's method is not \emph{better} by 1 point or more. That still holds
+        in the main range, but on the full range the interval, \val{ind-out-paper-vs-formula-peak-full-range}, no longer excludes it.
+\end{itemize}
+
+The earlier chapters use the new formula: network, trees and all steps of \cref{ch:ladder} were computed again with one fit to \emph{all} elements. The tested element is therefore still in that fit. For the formula alone this
+matters little, as shown above. For the network it is an expectation, not a result. The main verdicts did not change: the corrected version went from 9.5 to \val{corr-element-corrected}\,\%, the formula from 10.8 to \val{phys-element-corrected}\,\%.
+
+\begin{diagnosis}[title={Why the numbers for the paper differ between the two checks}]
+In this section the paper's method was trained with one seed, in the next with five, and the errors of each isotope are averaged. Its distance to the trees is therefore \val{ind-out-vs-paper-peak-main} points here and \val{riv trees on measured points - paper peak main element} there. The second is the better founded one. The verdicts agree. The five elements of mistake M6 have been corrected here as well.
+\end{diagnosis}
+
+\begin{takeaway}
+Add a control that has seen everything but is otherwise treated the same. Without it, we would have blamed memory for a difference that came from our own fit.
+\end{takeaway}
+
+\section{Second check: every rival on the same points}\label{sec:rivals}
+A model looks good next to weak rivals. So this run gives each rival the best chance we can think of, and scores all of them on the same points. The formula is always fitted without the tested element.
+
+\begin{table}[H]\centering\small
+\caption{Who takes part in the second check.}\label{tab:rivalcast}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.30\linewidth} Y@{}}
+\toprule
+\tableheadrow\tablehead{Model} & \tablehead{What it is, and why it is here}\\\midrule
+Paper & The published second stage with its own settings \\
+Paper, tuned & The same, but it may choose its settings the way our trees do. Otherwise we would have trained harder than our opponent \\
+Paper, nine features & Published settings with our nine inputs instead of 34. Shows what the inputs alone do \\
+Trees on measured points & Our trees. They learn the ratio of measurement to formula \\
+Trees on network curves & The same trees, but every measured value is replaced by the value of the network's curve at the same energy \\
+Fitted Lorentzian & One simple peak per nucleus, with five parameters for all nuclei together \\
+Smooth regression & A weighted average of the ratio over neighbouring nuclei. No trees, no network \\
+Evaluated libraries & For scale only. Their authors could use these measurements, so a tie with them is not a win \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The fourth and the fifth row form a \term{matched pair}. Points, weights, inputs, settings to choose from and random seeds are equal. Only one thing differs: whether a network has smoothed the data first. This is the comparison that was missing in \cref{sec:network}.
+
+\begin{decision}[label=dec:matched]{How do we test the network and nothing else?}
+\begin{optionstable}
+\option{Compare the two finished models}{Already computed}{They differ in three things (\cref{sec:network})}
+\option{Train on the network's own even grid}{This is how the paper uses its curves}{Points and weights differ from those of the measurements}
+\option{Same points, exchange only the value}{One difference}{The network can't show off where there are no measurements}
+\end{optionstable}
+\chosen{The third decides. The second is reported next to it.}
+\reason{If a difference appears, there is only one thing it can come from.}
+\revisit{The two disagree. They don't: on its own grid the network does no better, \val{riv trees on network curves, own grid - trees on measured points peak main element} (\val{riv trees on network curves, own grid - trees on measured points peak main element range}) points against the measured points.}
+\end{decision}
+
+\begin{decision}[label=dec:handicap]{How much help does a rival get?}
+\begin{optionstable}
+\option{Exactly as published}{Faithful}{We tuned our model; the comparison would reward the effort, not the idea}
+\option{Same tuning as ours}{Equal effort}{No longer the published method}
+\option{Both}{Shows how much the effort is worth}{More computing: tuning took most of the three hours}
+\end{optionstable}
+\chosen{Both, and claim C4 must hold against each.}
+\reason{A win counts only against the best version of the opponent.}
+\revisit{Somebody finds a better setting. The tuned version often chose the largest values on offer.}
+\end{decision}
+
+\begin{experiment}[label=exp:rivals]{P2}{Do the claims survive stronger rivals?}
+\question{Do C1, C2 and C4 hold if the rivals are tuned, the pair is matched and nothing of the tested element is left in the training data?}
+\change{The model. Isotopes, points, scores and splits are the same for all.}
+\prediction{C1 holds or stays open; it is close. C2 holds at the peak, less clearly on the logarithmic score. C4 holds against the paper's method; against the tuned one it is uncertain at the peak. Tuning changes the paper's method little, and the nine inputs help it more. The smooth regression comes close to the trees.}
+\decisionrule{The rules of the cards above, with 98.3\,\% intervals over elements and $70\le A<220$.}
+\setup{54 elements, each left out in turn; five seeds. Before the run we had seen two complete trials (As-75 and Si-30), and the first 12 elements with much smaller models.}
+\outcome{C1, C2 and C4 all hold in the main range. On the full range C1 is not shown, the others hold.\measured}
+\verdict{\partly}{Three of the smaller predictions were wrong or too cautious; see below.}
+\end{experiment}
+
+\begin{table}[H]\centering\small
+\caption[All models on the same points.]{All models on the same points, whole elements left out: median error in \% of the peak, and median logarithmic error. ``Seeds'' gives the lowest and highest median of the five repeats. The libraries have not been tested on unseen nuclei.}\label{tab:rivalresults}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\tableheadrow\tablehead{Model} & \tablehead{Isotopes} & \tablehead{Peak} & \tablehead{Seeds} & \tablehead{Log} & \tablehead{Peak, all $A$}\\\midrule
+Trees on measured points & \val{riv trees on measured points main n} & \val{riv trees on measured points main peak} & \val{riv trees on measured points seeds peak} & \val{riv trees on measured points main log} & \val{riv trees on measured points full peak}\\
+Smooth regression & \val{riv smooth regression main n} & \val{riv smooth regression main peak} & -- & \val{riv smooth regression main log} & \val{riv smooth regression full peak}\\
+Trees on network curves & \val{riv trees on network curves main n} & \val{riv trees on network curves main peak} & \val{riv trees on network curves seeds peak} & \val{riv trees on network curves main log} & \val{riv trees on network curves full peak}\\
+The same, on the network's own grid & \val{riv trees on network curves, own grid main n} & \val{riv trees on network curves, own grid main peak} & \val{riv trees on network curves, own grid seeds peak} & \val{riv trees on network curves, own grid main log} & \val{riv trees on network curves, own grid full peak}\\
+Formula & \val{riv physics baseline main n} & \val{riv physics baseline main peak} & -- & \val{riv physics baseline main log} & \val{riv physics baseline full peak}\\
+Paper, tuned & \val{riv paper, tuned main n} & \val{riv paper, tuned main peak} & \val{riv paper, tuned seeds peak} & \val{riv paper, tuned main log} & \val{riv paper, tuned full peak}\\
+Paper, nine features & \val{riv paper, nine features main n} & \val{riv paper, nine features main peak} & \val{riv paper, nine features seeds peak} & \val{riv paper, nine features main log} & \val{riv paper, nine features full peak}\\
+Fitted Lorentzian & \val{riv fitted Lorentzian main n} & \val{riv fitted Lorentzian main peak} & -- & \val{riv fitted Lorentzian main log} & \val{riv fitted Lorentzian full peak}\\
+Paper & \val{riv paper main n} & \val{riv paper main peak} & \val{riv paper seeds peak} & \val{riv paper main log} & \val{riv paper full peak}\\
+\midrule
+ENDF/B-VIII.1 & \val{riv ENDF/B-VIII.1 main n} & \val{riv ENDF/B-VIII.1 main peak} & -- & \val{riv ENDF/B-VIII.1 main log} & \val{riv ENDF/B-VIII.1 full peak}\\
+IAEA-2019 & \val{riv IAEA-2019 main n} & \val{riv IAEA-2019 main peak} & -- & \val{riv IAEA-2019 main log} & \val{riv IAEA-2019 full peak}\\
+JENDL-5 & \val{riv JENDL-5 main n} & \val{riv JENDL-5 main peak} & -- & \val{riv JENDL-5 main log} & \val{riv JENDL-5 full peak}\\
+TENDL-2023 & \val{riv TENDL-2023 main n} & \val{riv TENDL-2023 main peak} & -- & \val{riv TENDL-2023 main log} & \val{riv TENDL-2023 full peak}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+What the run says, with 98.3\,\% intervals and negative numbers in favour of the first model:
+\begin{itemize}
+  \item \textbf{The network brings no useful gain (C2).} In the matched pair, the difference at the peak is only \val{riv trees on network curves - trees on measured points peak main element} (\val{riv trees on network curves - trees on measured points peak main element range}) points. On the logarithmic score the network even makes things worse, by \val{riv trees on network curves - trees on measured points log main element} (\val{riv trees on network curves - trees on measured points log main element range}). It had a small unfair advantage and still didn't help.
+  \item \textbf{The published method is not usefully better than a formula at the peak (C1).} The interval is wide: \val{riv paper - physics baseline peak main element} (\val{riv paper - physics baseline peak main element range}) points. On all masses it reaches further, \val{riv paper - physics baseline peak full element} (\val{riv paper - physics baseline peak full element range}), and the claim is \emph{not shown} there. So C1 may only be stated for $70\le A<220$.
+  \item \textbf{Formula and trees together beat both (C4),} also the tuned version of the paper's method: \val{riv trees on measured points - paper, tuned peak main element} (\val{riv trees on measured points - paper, tuned peak main element range}) points.
+  \item \textbf{But trees may not be needed either.} A weighted average over neighbouring nuclei does as well at the peak: trees minus average is \val{riv trees on measured points - smooth regression peak main element} (\val{riv trees on measured points - smooth regression peak main element range}) points, no difference shown. Only on the logarithmic score are the trees better, by \val{riv trees on measured points - smooth regression log main element} (\val{riv trees on measured points - smooth regression log main element range}).
+  \item \textbf{ENDF/B and JENDL are closer to the data than any of our models.} That is no surprise, as these measurements were available to their authors. Against TENDL no difference is shown at the peak: \val{riv trees on measured points - TENDL-2023 peak main element} (\val{riv trees on measured points - TENDL-2023 peak main element range}) points.
+\end{itemize}
+
+\begin{diagnosis}[title={Where our predictions were wrong}]
+\textbf{Tuning helps, the nine inputs don't.} We expected the opposite. Tuning improves the paper's method by \val{riv paper, tuned - paper peak main element} (\val{riv paper, tuned - paper peak main element range}) points; for the nine inputs the result is \val{riv paper, nine features - paper peak main element} (\val{riv paper, nine features - paper peak main element range}), nothing shown. The ladder had credited the ``nine features'' step with a large gain (\cref{ch:ladder}). But that step also made the formula part of the target. The inputs alone don't do it.
+
+\textbf{Why does tuning help?} Not through better settings: in 266 of 270 cases the tuning chose the \emph{published} depth and learning rate. The two versions differ in something else. The published recipe sets aside 20\,\% of the isotopes, while the tuned model finally learns from all of them. Experiment P3 separates the two.
+
+\textbf{C4 against the tuned rival was clearer than expected.} We had called it uncertain, and it holds on both scores.
+
+Still open: the tuned version chose the deepest trees it was offered, and in most cases the largest number of them. A wider choice might improve it further.
+\end{diagnosis}
+
+\begin{experiment}[label=exp:tuning]{P3}{Why does tuning help if it keeps the settings?}
+\question{Does the tuned version gain from its number of trees, or from learning from all isotopes?}
+\change{First no early stopping, then also all isotopes instead of 80\,\%. One step at a time.}
+\prediction{Not recorded. The question came up only after the result of P2.}
+\decisionrule{None was fixed. This is a side test that looks for a cause, not a test of a claim.}
+\setup{54 elements left out in turn, $70\le A<220$, one seed, 95\,\% intervals.}
+\outcome{Without early stopping: $-0.02$ points ($-0.24$ to $0.00$). With all isotopes: another $-0.33$ ($-0.91$ to $+0.22$).\measured}
+\verdict{\unpredicted}{The isotopes are the better suspect, but the effect is not shown with one seed.}
+\end{experiment}
+
+\begin{discover}
+You could have suspected the missing isotopes without any computer. Ask what an isotope is worth here. There are only about 150, and for a new element the best teachers are its neighbours. Set 20\,\% aside, and every so often the best teacher is among them. With millions of examples nobody would notice; with 150 it can matter as much as the choice of model.
+\end{discover}
+
+\begin{misconception}
+C2 holds, so neural networks are useless for cross sections.
+\correction We tested one network, in one role: smoothing data before trees learn from them, for unmeasured elements. Its use for the curve of a \emph{measured} isotope was not tested here, and other networks weren't tested at all.
+\end{misconception}
+
+\subsection*{What we take with us}
+\begin{enumerate}
+  \item \textbf{Isolate one difference before you explain it.} The first comparison allowed three explanations. The matched pair leaves one.
+  \item \textbf{Start with the dullest rival.} A weighted average of neighbours takes a few lines. Had we begun with it, we would have known from the start how little is left for the trees to add at the peak.
+  \item \textbf{Write predictions down, small ones too.} The claims came out as expected. We learned most from the two side predictions that failed.
+  \item \textbf{``Tuned'' can hide other changes.} Compare everything two versions do, not only the settings that the word refers to.
+  \item \textbf{State the range together with the claim.} C1 holds for $70\le A<220$ and is not shown for all masses. Leaving out the range would turn a true sentence into a false one.
+  \item \textbf{Make long runs restartable.} The laptop ran too hot on mains power, and we stopped the run twice until that was solved. Every finished part was saved, so this cost minutes, not hours.
+\end{enumerate}
+
+\begin{keypoint}
+All of this is still exploratory: we knew these isotopes before we wrote the rules. The training sets of the 54 rounds also overlap, so the intervals may be somewhat too narrow. The final word belongs to the new measurements.
+\end{keypoint}
+
+One limit is known in advance. The networks were trained with a formula that had seen the tested element. This can only help the network. ``No useful gain'' therefore holds in spite of this advantage.
+
+\begin{mistake}[label=mis:siblings]{M6}{Relatives left in the training data}
+\symptom{None. The scores looked plausible.}
+\cause{To test an element, we removed the isotopes that we \emph{score}. But the paper's selection has more isotopes than we score. Eight of them belong to tested elements: Si-28, Si-29, Fe-56, Zn-68, Pd-110, Sn-112, Sn-114 and Sn-122. They stayed in. This concerned the paper's method in \cref{ch:results} and one row of \cref{tab:undo}.}
+\fix{All isotopes of the element are removed, whoever selected them. The five elements were computed again, with the same settings. The median error of the paper's method went from 13.3 to \val{paper-element-corrected}\,\%. For Sn-120 it rose from 5.0 to 11.1\,\%, for Zn-64 it fell from 35.5 to 22.6\,\%.}
+\caughtby{Tests that demand that no isotope of a tested element is left, for each of the programs concerned.}
+\blindtest{Ask of the training data, not of the test data: ``is there any row whose element is being tested?''}
+\end{mistake}
+
+\begin{misconception}
+Information that leaks into the training data always makes the score look better.
+\correction That is what we wrote here at first: the mistake ``could only help'' the paper's method. For tin it did help, a lot. But for zinc the relatives did harm, or chance did: removing isotopes also changes the random split into training and stopping isotopes. A leak makes a score \emph{invalid}. In which direction it moves has to be measured.
+\end{misconception}
+
+\begin{diagnosis}[title={A rival that was too weak}]
+Our first Lorentzian had an error between 20 and 28\,\%, worse than the same formula with published parameters, which nobody had fitted to these points (9.7\,\%). A fit that loses to no fit is a warning. There were two causes: it ignored that a second neutron can be emitted, and it minimised squared errors, so that a few light nuclei decided the result.
+
+We repaired both, after seeing these scores, and in the direction that makes the rival \emph{stronger}. No claim depends on it. Had we kept the weak version, our trees would have looked better for no good reason.
+\end{diagnosis}
+
+\begin{takeaway}
+Look for bugs in the rivals as hard as in your own model. A bug in your model makes you unhappy, so you search. A bug in a rival makes you happy, so you don't.
+\end{takeaway}
+
+\section{What journals ask about AI}
+An AI model helped with the code, the analysis and this report. A paper has to say so in full. The rules differ\claim{ai-rules}~\cite{elsevierai,springerai,edpai}:
+
+\begin{table}[H]\centering\small
+\caption[Rules of publishers on the use of AI.]{Rules of publishers on the use of AI, read on 24 December 2026. They change often and must be read again before a submission.}\label{tab:airules}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.30\linewidth} Y@{}}
+\toprule
+\tableheadrow\tablehead{Publisher} & \tablehead{What it says}\\\midrule
+Elsevier (for example NIM~B) & Allowed in code and analysis if the Methods section describes it so that it can be repeated \\
+Springer Nature (for example EPJ~A) & Requires human review and validation. AI may not generate scientific claims or interpretations \\
+EDP Sciences (for example EPJ~N) & No figures made with AI, unless this is part of the research method. For plots drawn by AI-written code, the editor would have to be asked \\
+APS, IOP & Not yet read in the original \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{keypoint}
+Writing the text themselves is not enough. The authors must verify the analysis and decide on their own what it means. An AI model that checks the work of an AI model is not a second opinion.
+\end{keypoint}
+
+\begin{takeaway}
+Decide what would change your mind \emph{before} you look. Afterwards, almost any result can be explained, and that is exactly the problem.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The promising question is whether published predictions survive a strict test.
+  \item Everything on the known isotopes is exploratory. A few new measurements are kept for one final test.
+  \item Five claims have fixed rules. Three are decided and hold for $70\le A<220$: the published method is not usefully better than a formula at the peak, the network brings no useful gain, and trees on top of the formula beat both. C3 and C5 are still open.
+  \item The formula had seen most test nuclei. Memory hardly matters, but our fit differs from the published one, so the rule requires the new formula everywhere.
+  \item A simple average over neighbouring nuclei does as well as the trees at the peak. Always include the simplest rival.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{nogain}
+Decide with the 1-point limit whether ``no useful gain'' holds, is open, or is contradicted. Negative means that the network helps. (a) $-0.9$ to $+3.0$, (b) $-2.5$ to $-1.2$, (c) $-1.4$ to $+0.2$, (d) $-0.6$ to $-0.1$.
+\end{exercise}
+\begin{exercise}{Apply}{family}
+You test 20 useless food supplements, each with a 5\,\% chance of a false alarm. How many ``effects'' do you expect? What would sharing the error rate, as in \cref{sec:rules}, change?
+\end{exercise}
+\begin{exercise}{What if}{newdata}
+Suppose the final models fail on the four new isotopes, although all five claims hold on the old ones. What would you publish?
+\end{exercise}
+\begin{exercise}{Apply}{weakrival}
+A company reports that its new battery lasts 40\,\% longer than ``a standard battery''. Name three questions about the standard battery that you would ask before you believe that the \emph{new} one is good.
+\end{exercise}
+\begin{exercise}{Check}{claimrange}
+Against the formula, the published method has an interval of $-0.4$ to $+4.0$ points for $70\le A<220$, and of $-1.8$ to $+3.2$ for all masses. Apply the rule of claim C1 to both. Why isn't the second result ``contradicted''?
+\end{exercise}
+\begin{exercise}{Apply}{coursepair}
+Pupils who take a paid course before an exam score higher than others. List three differences between the groups besides the course. How would you build a matched pair?
+\end{exercise}
+\begin{exercise}{What if}{networkwins}
+Suppose the matched pair had shown a gain of 1.5 points for the network, with an interval from 1.2 to 1.8. Which known weakness of the test would you have to remove before believing it?
+\end{exercise}
+\begin{exercise}{What if}{averagewins}
+The weighted average does as well as the trees at the peak. You may publish only one of the two models. Which would you choose, and what does your choice depend on?
+\end{exercise}

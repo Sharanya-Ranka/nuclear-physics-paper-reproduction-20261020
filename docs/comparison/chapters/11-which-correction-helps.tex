@@ -1,0 +1,123 @@
+\chapter{Which correction helps?}\label{ch:ladder}
+\begin{goals}
+\begin{itemize}
+  \item Read an experiment that adds one change at a time.
+  \item Explain why adding a part and removing it can give different answers.
+  \item Accept a correction that is right but doesn't improve the score.
+\end{itemize}
+\end{goals}
+
+The corrected version differs from the paper in many ways at once. It is better, but why? To find out, we turned one into the other step by step. Such an experiment is called an
+\term{ablation}.
+
+\begin{experiment}[label=exp:ladder]{T2}{From the paper to the corrected version, one step at a time}
+\question{Which of the corrections lower the error for unmeasured elements?}
+\change{One per step, in a fixed order. Each step keeps all earlier ones.}
+\prediction{Not recorded. We made the corrections because the paper's choices are wrong in principle, and assumed that this would show in the score.}
+\setup{Whole elements left out, the same isotopes and points as before. One model per fold until the last step.}
+\outcome{\Cref{tab:ladder}. Two steps lower the error, ``physics'' and ``features''. Three raise it.\measured}
+\verdict{\unpredicted}{Most corrections don't improve the prediction.}
+\end{experiment}
+
+\begin{table}[H]\centering\small
+\caption[Error after each step from the paper to the corrected version.]{Error after each step, in \% of the peak. The change is the median of the differences isotope by isotope, so it need not equal the difference of the two errors.}\label{tab:ladder}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\sffamily\bfseries}p{0.15\linewidth} Y c l@{}}
+\toprule
+\tableheadrow\tablehead{Step} & \tablehead{What changes} & \tablehead{Error} & \tablehead{Change (95\,\% interval)} \\\midrule
+Paper & & \val{step paper} & \\
++ data & Measured totals only, $30\le A\le250$, negative values kept & \val{step + data} & \val{change + data} (\val{change + data range}) \\
++ physics & The network multiplies the formula & \val{step + physics} & \val{change + physics} (\val{change + physics range}) \\
++ likelihood & Robust errors, reported uncertainties, a scale per data set & \val{step + likelihood} & \val{change + likelihood} (\val{change + likelihood range}) \\
++ targets & Trees learn only where data exist & \val{step + targets} & \val{change + targets} (\val{change + targets range}) \\
++ features & Nine features; trees learn $\ln(\sigma/\sigphys)$ & \val{step + features} & \val{change + features} (\val{change + features range}) \\
++ tuning & Settings chosen inside the training part & \val{step + tuning} & \val{change + tuning} (\val{change + tuning range}) \\
++ averaging & Mean of 20 models: the corrected version & \val{step corrected} & \val{change corrected} (\val{change corrected range}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htb]\centering
+\docfigure{ladder}{0.8\linewidth}
+\caption{The same steps with the 95\,\% interval of each error.}\label{fig:ladder}
+\end{figure}
+
+\section{Two steps bring the gain, and both use the formula}
+In the step ``physics'' the formula enters the network. In the step ``features'' it becomes the reference for the trees, and the number of inputs shrinks at the same time, so these two effects are not separated. A later run gave the paper's method the nine inputs alone and found no gain (\cref{sec:rivals}). That speaks for the formula as the cause.
+
+\begin{diagnosis}[title={Why better data and better statistics didn't help}]
+Cleaner data, robust errors and restricted targets each \emph{raise} the error a little in this order. We don't know why. Possible reasons, none of them tested:\judgement
+\begin{itemize}
+  \item The trees of the paper lose training rows when targets are restricted, and nothing yet tells them how the tails should look. The formula comes only in a later step.
+  \item With less smoothing by many mixed data, single data sets have more influence.
+  \item The settings of the trees were chosen for the paper's kind of data and are tuned only near the end.
+\end{itemize}
+We keep these corrections. Mixing a partial cross section with a total is wrong whether or not a score notices.
+\end{diagnosis}
+
+\section{Taking one step back}
+The effect of a step depends on what came before it. So we also went the other way: start from the finished version and undo a \emph{single} correction.
+
+\begin{table}[H]\centering\small
+\caption[Effect of undoing one correction in the finished version.]{Effect of undoing one correction in the finished version, with 95\,\% intervals. Positive values mean that the error grows without it.}\label{tab:undo}
+\rowcolors{2}{white}{IcyBlue!25}
+\begin{tabularx}{\linewidth}{@{}Y l l@{}}
+\toprule
+\tableheadrow\tablehead{Undone} & \tablehead{Error, points of the peak} & \tablehead{Logarithmic error}\\\midrule
+Data & \val{change - data} (\val{change - data range}) & \val{ln-change - data} (\val{ln-change - data range})\\
+Likelihood & \val{change - likelihood} (\val{change - likelihood range}) & \val{ln-change - likelihood} (\val{ln-change - likelihood range})\\
+First stage (the paper's network in place of ours) & \val{change - first stage} (\val{change - first stage range}) & \val{ln-change - first stage} (\val{ln-change - first stage range})\\
+Targets & \val{change - targets} (\val{change - targets range}) & \val{ln-change - targets} (\val{ln-change - targets range})\\
+Nine features & \val{change - nine features} (\val{change - nine features range}) & \val{ln-change - nine features} (\val{ln-change - nine features range})\\
+Formula as reference of the trees & \val{change - physics as target} (\val{change - physics as target range}) & \val{ln-change - physics as target} (\val{ln-change - physics as target range})\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+At the peak, two corrections are missed when they are undone: cleaner data, and the formula as reference of the trees. The second is a close call, because its interval only just excludes zero. For the others no
+effect is shown. The corrections overlap: what one of them loses, another may still supply.
+
+On the logarithmic error, only cleaner data matter. On the way up, the same step seemed to do harm at the peak.
+
+\begin{diagnosis}[title={How firm are these verdicts?}]
+We ran the whole table twice, with the published and with the refitted parameters of the formula. With the published ones, no correction was shown to matter at the peak, and restricted targets were shown to matter on the
+logarithmic error. The changes themselves moved by half a point or less; the verdicts flipped because several intervals end close to zero. Only the effect of cleaner data on the logarithmic error was shown both times.\measured
+\end{diagnosis}
+
+\begin{diagnosis}[title={What a later correction changed in this chapter}]
+Two rows had been computed with relatives of the tested element in the training data (\cref{mis:siblings}): the starting point ``Paper'', and ``Data'' in \cref{tab:undo}, which uses the paper's selection. Both were computed again for the five elements concerned.
+
+Undoing the data correction now costs \val{change - data} points instead of $+0.7$. The relatives had hidden part of the damage, so cleaner data matter somewhat \emph{more} than we had thought. The step ``+ data'' is now shown to be worse on the logarithmic score too, but only just (\val{ln-change + data}, \val{ln-change + data range}). No other verdict changes.
+\end{diagnosis}
+
+\begin{misconception}
+The row ``first stage'' shows that the neural network is useless.
+\correction It compares \emph{two networks}, ours and the paper's. It says nothing about having none. We misread our own label here at first; \cref{sec:network} explains what a clean test needs.
+\end{misconception}
+
+\begin{discover}
+When a table of steps is finished, read each row aloud as a full sentence: ``With \dots, instead of \dots, the error changes by \dots''. If you can't fill the middle gap, the label hides something.
+\end{discover}
+
+\begin{takeaway}
+``Right in principle'' and ``improves the score'' are different claims, and each needs its own evidence. Say openly which of your improvements are of the first kind only.
+\end{takeaway}
+
+\begin{summarybox}{Summary}
+\begin{enumerate}
+  \item The gain comes from bringing in the formula, in both stages.
+  \item Cleaner data, better statistics and restricted targets don't lower the error at the peak.
+  \item In the finished version, undoing the data selection or the formula as reference makes it worse there. Both verdicts are close calls.
+\end{enumerate}
+\end{summarybox}
+
+\subsection*{Exercises}
+\begin{exercise}{Check}{two-in-one}
+Which step in \cref{tab:ladder} changes two things at once? Which extra run would separate them?
+\end{exercise}
+\begin{exercise}{Apply}{recipe}
+A cake got better after you changed the flour, then the oven temperature, then the baking time. You undo the flour alone and taste no difference. Was the flour useless?
+\end{exercise}
+\begin{exercise}{What if}{reverse}
+Suppose the steps had been added in reverse order. Would you expect the same change for each step? Would the first and the last error differ?
+\end{exercise}
