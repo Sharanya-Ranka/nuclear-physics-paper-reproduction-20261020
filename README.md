@@ -52,10 +52,10 @@ in % of the isotope's peak; the table gives the median over isotopes with its 95
 | Corrected version (both stages) | 9.4 (8.7 to 10.4) |
 | Trees trained directly on the measured points, no first stage | 9.0 (8.3 to 10.4) |
 | Physics baseline alone, five global parameters fitted to measured resonances | 11.3 (10.0 to 12.4) |
-| The paper's second stage | 13.3 (11.7 to 14.8) |
+| The paper's second stage | 12.8 (11.3 to 14.1) |
 | Curve of the nearest measured isotope | 15.2 (13.3 to 16.0) |
 
-- The gain over the paper is 1.9 points (1.1 to 2.9). Between the corrected version and the direct
+- The gain over the paper is 2.0 points (1.0 to 2.9). Between the corrected version and the direct
   trees no difference is shown.
 - **A second, stricter comparison** (`vrepro rivals`, five seeds, formula fitted without the tested
   element, 70 ≤ A < 220) decides three claims by rules fixed beforehand. The network brings no useful gain
@@ -63,8 +63,8 @@ in % of the isotope's peak; the table gives the median over isotopes with its 95
   formula at the peak (12.8 against 10.0 %); over all masses this is not shown. Trees on the formula beat
   the formula and the paper's method, also when that is tuned like ours (10.8 %). A plain average over
   neighbouring nuclei does as well as the trees at the peak (8.2 %), but not on relative errors.
-- In the table above, eight isotopes of held-out elements were still in the training data of the paper's
-  method. Without them its median error is 13.4 %.
+- The value for the paper's method was 13.3 % until 24 December 2026. Eight isotopes of held-out elements had
+  stayed in its training data; no conclusion changed when they were removed.
 - Added one at a time, only two corrections are shown to help: the physics baseline and the new
   features.
 - **Known limits:** actinides, light nuclei and very neutron-rich nuclei stay unreliable. For
@@ -85,7 +85,7 @@ afterwards to improve these numbers.
 
 ### Where to read more
 
-- **Comparison document** (93 pages): explains the whole project from the beginning, with exercises. Source
+- **Comparison document** (95 pages): explains the whole project from the beginning, with exercises. Source
   in `docs/comparison/`, PDF from `vrepro compare`. The PDF is not in git.
 - **[DECISIONS.md](docs/DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
   from the original reproduction (this repository before commit `8ceea1d`).

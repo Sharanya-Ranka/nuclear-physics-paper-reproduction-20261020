@@ -106,3 +106,10 @@ def test_ensemble_curves_are_zero_below_threshold():
     out = ensemble_curves(members).set_index("energy_mev")
     assert out.loc[10.0, "sigma_mb"] == pytest.approx(2)
     assert out["sigma_mb"].drop(10.0).eq(0).all()
+
+
+def test_isotopes_that_are_not_scored_leave_with_their_element(inputs):
+    table = ladder.training_rows(inputs, ladder.FULL)
+    known = ladder.known_labels(table, ["Sn-116"])
+    assert {"Sn-112", "Sn-116"} <= set(table["label"])
+    assert not any(x.startswith("Sn-") for x in known) and "Te-120" in known

@@ -8,6 +8,7 @@ import pytest
 from invented_chart import CONFIG, world
 
 from vauterin_repro.config.corrected import CorrectedPinnConfig
+from vauterin_repro.config.models import GbdtConfig
 from vauterin_repro.evaluation import protocol
 from vauterin_repro.evaluation.applicability import dissimilarity
 from vauterin_repro.models import corrected_gbdt as cg
@@ -128,3 +129,26 @@ def test_distance_to_the_training_isotopes():
     )
     index, limit = dissimilarity(training, new)
     assert index["same"] == 0 and index["exotic"] > limit > 0
+
+
+def test_the_paper_method_loses_all_isotopes_of_a_held_out_element(known, monkeypatch):
+    points = known.points.assign(z=known.points["z"].astype(int), a=known.points["a"].astype(int))
+    curves = points.drop_duplicates("label")[["z", "a", "label"]].assign(
+        energy_mev=10.0, sigma_mb=1.0
+    )
+    extra = pd.DataFrame({"z": [50], "a": [120], "label": "Sn-120", "energy_mev": 10.0, "sigma_mb": 1.0})  # fmt: skip
+    curves = pd.concat([curves, extra], ignore_index=True)
+    seen = []
+
+    def fit(table, split, *_):
+        seen.append({k for part in (split.train, split.validation, split.test) for k in part})
+        return None, None
+
+    monkeypatch.setattr(nested.paper_gbdt, "fit", fit)
+    monkeypatch.setattr(nested.paper_gbdt, "predict", lambda _, rows: np.zeros(len(rows)))
+    monkeypatch.setattr(nested.paper_gbdt, "training_table", lambda c, _: c)
+    held = ["Sn-112", "Sn-116"]
+    splits = {"element": [held], "isotope-0": [held]}
+    nested.paper_predictions(replace(known, points=points), splits, curves, curves[["z", "a"]], GbdtConfig())  # fmt: skip
+    assert not any(z == 50 for z, _ in seen[0])
+    assert (50, 120) in seen[1]  # single isotopes held out: relatives may stay

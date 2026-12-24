@@ -94,6 +94,15 @@ class Inputs:
     paper: GbdtConfig
 
 
+def known_labels(table: pd.DataFrame, held: Sequence[str]) -> list[str]:
+    """Isotopes of ``table`` that may be used: none of an element that is held out.
+
+    The paper's selection has isotopes that are not scored; removing ``held`` is not enough.
+    """
+    elements = {x.split("-")[0] for x in held}
+    return sorted(x for x in set(table["label"]) if x.split("-")[0] not in elements)
+
+
 def columns_of(variant: Variant) -> list[str]:
     """Input columns of the trees."""
     return list(FEATURE_COLUMNS) if variant.all_features else list(cg.FEATURES)
@@ -149,7 +158,7 @@ def tuned_prediction(
 ) -> np.ndarray:
     """Settings from inner folds of the training isotopes, then one model (mb)."""
     cfg, columns = inputs.gbdt, columns_of(variant)
-    train = sorted(set(table["label"]) - set(held))
+    train = known_labels(table, held)
     main = inputs.points[inputs.points["set"] == inputs.points["set"].iloc[0]]
     steps = range(cfg.tree_step, cfg.max_trees + 1, cfg.tree_step)
     errors: dict[cg.Settings, list[float]] = {}
@@ -180,10 +189,11 @@ def paper_prediction(
     """The paper's settings, split and early stopping (mb)."""
     cfg, columns = inputs.paper, columns_of(variant)
     keys = table.drop_duplicates("label")
+    known = set(known_labels(table, held))
     isotopes = [
         (int(z), int(a))
         for z, a, name in zip(keys["z"], keys["a"], keys["label"], strict=True)
-        if name not in set(held)
+        if name in known
     ]
     split = paper_gbdt.split_isotopes(isotopes, cfg, cfg.seed + seed)
     train = paper_gbdt.rows_of(table, split.train)

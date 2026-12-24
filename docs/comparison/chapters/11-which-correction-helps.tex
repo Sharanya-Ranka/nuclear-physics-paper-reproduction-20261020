@@ -84,6 +84,12 @@ We ran the whole table twice, with the published and with the refitted parameter
 logarithmic error. The changes themselves moved by half a point or less; the verdicts flipped because several intervals end close to zero. Only the effect of cleaner data on the logarithmic error was shown both times.\measured
 \end{diagnosis}
 
+\begin{diagnosis}[title={What a later correction changed in this chapter}]
+Two rows had been computed with relatives of the tested element in the training data (\cref{mis:siblings}): the starting point ``Paper'', and ``Data'' in \cref{tab:undo}, which uses the paper's selection. Both were computed again for the five elements concerned.
+
+Undoing the data correction now costs \val{change - data} points instead of $+0.7$. The relatives had hidden part of the damage, so cleaner data matter somewhat \emph{more} than we had thought. The step ``+ data'' is now shown to be worse on the logarithmic score too, but only just (\val{ln-change + data}, \val{ln-change + data range}). No other verdict changes.
+\end{diagnosis}
+
 \begin{misconception}
 The row ``first stage'' shows that the neural network is useless.
 \correction It compares \emph{two networks}, ours and the paper's. It says nothing about having none. We misread our own label here at first; \cref{sec:network} explains what a clean test needs.

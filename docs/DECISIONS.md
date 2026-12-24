@@ -341,5 +341,36 @@ Resampling isotopes instead of elements changes no verdict.
   (`results/rivals/why_tuning_helps.py`, medians of paired differences, 95 %): no early stopping −0.02 (−0.24 to 0.00), all isotopes
   instead of 80 % −0.33 (−0.91 to +0.22). It points to the isotopes set aside; not shown.
 - **Limit:** the tuned version often ends at the edge of what it was offered (depth 8, and 1200 trees in 62 % of the cases).
-- **Isotopes left in by mistake:** median of the paper's method 13.3 % before, 13.4 % after (all 114, other seeds). Tin gets worse
-  by up to 6 points, zinc better by up to 9; chance and correction cannot be separated.
+- **Isotopes left in by mistake:** see below.
+
+### Correction of earlier results (24 December 2026)
+
+When an element was held out, only its *scored* isotopes were removed. Eight others from the paper's selection stayed in
+the training data (Si-28, Si-29, Fe-56, Zn-68, Pd-110, Sn-112, Sn-114, Sn-122). Concerned: the paper's method in the main
+comparison (`nested.paper_predictions`) and the ladder's variant "- data". Both are repaired and tested. The folds of Si, Fe,
+Zn, Pd and Sn were computed again with their old seeds (`results/rerun-siblings/`; old tables in its folder `before/`).
+
+| Quantity (54 elements, 95 %) | Before | After |
+|---|---|---|
+| Paper, error at the peak | 13.3 (11.7 to 14.8) | 12.8 (11.3 to 14.1) |
+| Paper, log error | 0.370 | 0.357 |
+| Corrected − paper, peak | −1.9 (−2.9 to −1.1) | −2.0 (−2.9 to −1.0) |
+| Corrected − paper, log | −0.010, not shown | +0.000 (−0.035 to +0.035), not shown |
+| Paper − formula, peak | +0.5 (−0.9 to +1.4), not shown | +0.5 (−0.9 to +1.6), not shown |
+| Ladder: data correction undone | +0.7 (+0.2 to +1.8) | +1.0 (+0.3 to +2.0) |
+| Ladder: "+ data", log | +0.023, not shown | +0.025 (+0.000 to +0.044), just shown |
+| First check, trees − paper (main range, 98.3 %) | −2.4 (−4.5 to −1.4) | −2.7 (−5.2 to −1.4) |
+
+- **The only verdict that changes** is "+ data" on the log score. The rivals run was made with the repaired rule from the start.
+- **"It could only favour the paper's method" was wrong** (design table above). Its median error fell. Removing isotopes also
+  changes the random 80/10/10 split, so correction and chance cannot be separated for single elements.
+- **Check of the method:** with the old rule, the paper's folds came out identical to the stored ones. The networks of "- data"
+  are refitted on the GPU and are not identical: single isotopes move by up to 2 points of the peak. Old and new rule were
+  compared on the same networks.
+
+Other points that touch earlier results, found with the same run:
+- The corrected version is **not** shown better than the smooth regression: −0.4 points (−1.0 to +0.3, all 114, elements resampled;
+  their formulas differ slightly, all elements against element left out).
+- The log score omits points where a model predicts 0. Nearest isotope: 95 of 10,445 points in 23 isotopes; counted as an error of a
+  factor 100, its score is 0.52 instead of 0.45 and it comes last. All other models: 7 points or fewer.
+- Not concerned: the reproduction, the split study (C3), the first stage, the libraries (C5).

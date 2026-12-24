@@ -137,6 +137,10 @@ What this means for the claims so far:
 The earlier chapters use the new formula: network, trees and all steps of \cref{ch:ladder} were computed again with one fit to \emph{all} elements. The tested element is therefore still in that fit. For the formula alone this
 matters little, as shown above. For the network it is an expectation, not a result. The main verdicts did not change: the corrected version went from 9.5 to \val{corr-element-corrected}\,\%, the formula from 10.8 to \val{phys-element-corrected}\,\%.
 
+\begin{diagnosis}[title={Why the numbers for the paper differ between the two checks}]
+In this section the paper's method was trained with one seed, in the next with five, and the errors of each isotope are averaged. Its distance to the trees is therefore \val{ind-out-vs-paper-peak-main} points here and \val{riv trees on measured points - paper peak main element} there. The second is the better founded one. The verdicts agree. The five elements of mistake M6 have been corrected here as well.
+\end{diagnosis}
+
 \begin{takeaway}
 Add a control that has seen everything but is otherwise treated the same. Without it, we would have blamed memory for a difference that came from our own fit.
 \end{takeaway}
@@ -276,11 +280,16 @@ One limit is known in advance. The networks were trained with a formula that had
 
 \begin{mistake}[label=mis:siblings]{M6}{Relatives left in the training data}
 \symptom{None. The scores looked plausible.}
-\cause{To test an element, we removed the isotopes that we \emph{score}. But the paper's method trains on more isotopes than we score. Eight of them belong to tested elements: Si-28, Si-29, Fe-56, Zn-68, Pd-110, Sn-112, Sn-114 and Sn-122. They stayed in.}
-\fix{All isotopes of the element are removed, whoever selected them. The second check uses the repaired version. The median over all isotopes hardly moves, from \val{paper-element-corrected} to \val{riv paper full peak}\,\%. Single elements do: for Sn-120 the error rises from 5.0 to 11.3\,\%, for zinc it falls. Part of this is chance, because the random seeds are different too.}
-\caughtby{A test that changes every measurement and every curve of the tested element and demands that no prediction moves.}
+\cause{To test an element, we removed the isotopes that we \emph{score}. But the paper's selection has more isotopes than we score. Eight of them belong to tested elements: Si-28, Si-29, Fe-56, Zn-68, Pd-110, Sn-112, Sn-114 and Sn-122. They stayed in. This concerned the paper's method in \cref{ch:results} and one row of \cref{tab:undo}.}
+\fix{All isotopes of the element are removed, whoever selected them. The five elements were computed again, with the same settings. The median error of the paper's method went from 13.3 to \val{paper-element-corrected}\,\%. For Sn-120 it rose from 5.0 to 11.1\,\%, for Zn-64 it fell from 35.5 to 22.6\,\%.}
+\caughtby{Tests that demand that no isotope of a tested element is left, for each of the programs concerned.}
 \blindtest{Ask of the training data, not of the test data: ``is there any row whose element is being tested?''}
 \end{mistake}
+
+\begin{misconception}
+Information that leaks into the training data always makes the score look better.
+\correction That is what we wrote here at first: the mistake ``could only help'' the paper's method. For tin it did help, a lot. But for zinc the relatives did harm, or chance did: removing isotopes also changes the random split into training and stopping isotopes. A leak makes a score \emph{invalid}. In which direction it moves has to be measured.
+\end{misconception}
 
 \begin{diagnosis}[title={A rival that was too weak}]
 Our first Lorentzian had an error between 20 and 28\,\%, worse than the same formula with published parameters, which nobody had fitted to these points (9.7\,\%). A fit that loses to no fit is a warning. There were two causes: it ignored that a second neutron can be emitted, and it minimised squared errors, so that a few light nuclei decided the result.

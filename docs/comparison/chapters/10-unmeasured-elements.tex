@@ -21,8 +21,6 @@ All models predict the same measured points of \val{n-element-corrected} isotope
 \verdict{\unpredicted}{Better than the paper, the formula and the nearest isotope. No difference shown to direct trees.}
 \end{experiment}
 
-One correction came later: for a few elements, the paper's method still had relatives of the tested isotopes in its training data. This can only have helped it (\cref{mis:siblings}).
-
 \begin{figure}[htb]\centering
 \docfigure{model_scores}{\linewidth}
 \caption{Median error over isotopes with 95\,\% interval. Two intervals may overlap although one model is reliably better, because \cref{tab:rivalscores} compares isotope by isotope.}\label{fig:scores}
@@ -47,7 +45,7 @@ Is the corrected version only better because we also chose the test points? The 
 
 \begin{keypoint}
 A formula with five global parameters has a lower median error at the peak than the published method: \val{phys-element-corrected}\,\% against
-\val{paper-element-corrected}\,\%. The formula should be the reference in any comparison of this kind. But compared isotope by isotope, the difference is not shown to be real: $0.5$ points, $-0.9$ to $+1.4$. (The fit of the formula includes the tested element. \Cref{sec:independence} leaves it out.)
+\val{paper-element-corrected}\,\%. The formula should be the reference in any comparison of this kind. But compared isotope by isotope, the difference is not shown to be real: $0.5$ points, $-0.9$ to $+1.6$. (The fit of the formula includes the tested element. \Cref{sec:independence} leaves it out.)
 \end{keypoint}
 
 \section{The second score tells another story}
@@ -68,10 +66,33 @@ Formula & \val{ln-phys} & \val{ln-vs-phys} (\val{ln-vs-phys-range})\\
 \end{tabular}
 \end{table}
 
-Here the corrected version is \emph{not} shown to be better than the paper, and direct trees are reliably better than the corrected version. The formula, good at the peak, comes last. Its tails are its weak part.
+Here the corrected version is \emph{not} shown to be better than the paper, and direct trees are reliably better than the corrected version. The formula, good at the peak, comes last here (but see the note below). Its tails are its weak part.
 
 So ``which model is best?'' depends on what the prediction is for. Someone who needs the total number of neutrons cares about the peak. Someone who needs reactions near the threshold cares about the
 flanks.
+
+\begin{diagnosis}[title={What later checks changed in this chapter}]
+\textbf{Relatives in the training data.} For five elements (Si, Fe, Zn, Pd, Sn), the paper's method had been trained on other isotopes of the element it was tested on (\cref{mis:siblings}). We repaired this and computed these elements again. All numbers in this chapter are the repaired ones.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Whole elements left out & Before & Now\\\midrule
+Paper, error at the peak & 13.3 & \val{paper-element-corrected}\\
+Paper, logarithmic error & 0.37 & \val{ln-paper}\\
+Corrected minus paper, peak & $-1.9$ & \val{vs-paper-element-corrected}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\emph{What it means:} no verdict in this chapter changes. The paper's method looks slightly \emph{better} now, not worse as we had expected.
+
+\textbf{One seed.} The paper's method is trained once here. With five seeds its median for $70\le A<220$ lies between 11 and 13\,\% (\cref{tab:rivalresults}). Differences of a point between two versions of it mean little.
+
+\textbf{A missing rival.} The simple rivals of this chapter are the formula and the nearest isotope. A weighted average over neighbours is stronger. Against it, the corrected version is \emph{not} shown to be better: $-0.4$ points ($-1.0$ to $+0.3$, 95\,\%, elements drawn). ``Better than simple rivals'' therefore holds only for the two that we had chosen.
+
+\textbf{Zeros in the logarithmic score.} The logarithm of zero doesn't exist, so points where a model predicts zero are left out. The nearest isotope does this at 95 of 10,445 points, exactly where it fails. If they counted as a hundredfold error, its score would rise from 0.45 to 0.52, and it would come last instead of the formula.
+\end{diagnosis}
 
 \section{Is the neural network needed?}\label{sec:network}
 Direct trees skip the first stage altogether. They learn from the measured points and do at least as well. It is natural to conclude that the network adds nothing for unmeasured nuclei. That was our conclusion too, at
@@ -117,7 +138,7 @@ Report the score you chose beforehand, and then the one that disagrees with it. 
 
 \begin{summarybox}{Summary}
 \begin{enumerate}
-  \item At the peak, the corrected version beats the paper, the formula and the nearest isotope.
+  \item At the peak, the corrected version beats the paper, the formula and the nearest isotope, but not a weighted average over neighbours.
   \item On relative errors it doesn't beat the paper, and direct trees are best.
   \item This comparison doesn't test the network cleanly. The matched one in \cref{sec:rivals} does, and finds no useful gain.
   \item Below $A=70$ and above $A=220$, no model is good.

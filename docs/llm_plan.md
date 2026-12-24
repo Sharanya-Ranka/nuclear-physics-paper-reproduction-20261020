@@ -2,20 +2,45 @@
 
 ## Progress log
 
-**Read this first in a new session.** Updated after every step. Last update: 2026-12-24.
+**Read this first in a new session.** Updated after every step. Last update: 2026-12-24, 22:00.
 Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
-**Git: the user makes all commits and pushes** (instruction of 2026-12-23; it replaces the Git rule further down). The assistant only edits files and lists them here.
+**Git: the user makes all commits and pushes** (instruction of 2026-12-23; it replaces the Git rule further down). The assistant only edits files, suggests a message, and never mentions Claude in it. Check `git status` and `git log` first: the user may have committed since this was written.
+
+### Where things stand, in short
+
+- **Done:** Phases 0 to 4 (reproduction, corrected version, report), 5.1 protocol, 6.1 formula without the tested element, 6.2 fair comparison, 6.3 (answered by C2 in 6.2).
+- **Claims** (`registry/protocol.toml`, never edit its text): **C1, C2, C4 decided: they hold for 70 <= A < 220**; C1 is *not shown* on the full range. **C3 and C5 are undecided.**
+- **Nothing is running.** No long run is needed before 6.4.
+- **The user is reading the report** (`results/comparison/main.pdf`) and may come back with questions or changes. Ask for them first, then start 6.4.
+
+### Start here: what remains, in this order
+
+1. **6.4 Noise floor.** Two data sets of the same isotope with at least five points each in their common energy range; median over pairs, then isotopes, divided by sqrt(2). The definition is fixed in the protocol (check "floor"): follow it. Also per energy region, all models next to it, and all scores again on laser-Compton data alone (`source_class == "LCS"`). It only needs stored predictions (`results/rivals/predictions.parquet`) and `data/processed/corrected/exfor_points.parquet`: minutes, no fans. Write the prediction into the report *before* computing. The floor is derived in depth in the sister project: here only what the protocol asks.
+2. **C5:** count again with the second reader (`endf` package) for all three library pairs. So far checked on 12 isotopes.
+3. **C3:** 200 random splits instead of 50, and one fixed set of held-out predictions scored on the same splits. This needs a run: measure one split first, then ask for the fans.
+4. **6.5 Audit** of leakage, robustness of C1 to C4 (protocol check "robust"), uncertainty bands that are too wide, and why "+ data", "+ likelihood" and "+ targets" make the ladder worse. For leakage, ask of every *training* table whether a row belongs to a tested element: that is how M6 was missed.
+5. **6.6** Preparation for new data only: titles, reactions, availability. **Never open the values** of Y-89, V-51, I-127, Bi-209.
+6. **Gate 6 with the user:** which claims survive, go or no-go. Then Phase 7 (critique register, one or two other published methods, 7.3 variants), 8 and 9. **8.4 only after asking the user.**
+7. **Reading (5.2):** Berger 1996, Lakens 2017 and Walton 2026 are supplied, not yet read. Dag 2026 is missing (the user may ask its author).
+
+To raise at Gate 6 or for the final project:
+- A plain weighted average over neighbours ("smooth regression") equals the trees at the peak, and the corrected version is not shown better than it. It should be a named rival in the next protocol.
+- The tuned version of the paper's method ends at the edge of its choices (depth 8, 1200 trees in 62 % of cases): offer more.
+- Networks per element without the tested element: "The fully strict version" at the end of this file.
+- The paper's method depends strongly on the seed: always several seeds.
 
 ### Not committed yet
 
-Everything up to the code of 6.2 is committed and pushed (5479a8f). Uncommitted: report chapters 10, 11, 14, 15, glossary, answers, one-page summary, `reportstyle.sty`; `comparison.py`, `document.py`, `registry/protocol.py`, two test files; README, DECISIONS.md section 7, this file.
+Everything up to the results of 6.2 is committed (797418e). Uncommitted: the correction of mistake M6 in earlier results: `training/nested.py`, `training/ladder.py`, `test_nested.py`, `test_ladder.py`; report chapters 10, 11, 15 and `generated/`; README, DECISIONS.md section 7, this file.
 
 ### 6.2: done (2026-12-24, 21:29)
 
-270 of 270 jobs. **C1, C2 and C4 hold in the main range; C1 is not shown on the full range.** Numbers in DECISIONS.md section 7, report chapter 15 ("Second check"), README and the one-page summary updated. New finding: a smooth average over neighbours matches the trees at the peak. For the final project: refit the networks per element, offer the tuned paper method deeper and more trees, and make the smooth regression a named rival in the protocol.
+`vrepro rivals`, 270 jobs, `results/rivals/`. Numbers and verdicts: DECISIONS.md section 7, report chapter 15 ("Second check"). The report's code fills the claim cards from `differences.csv`.
 
-Long runs on mains power: limit the clock first (user, `echo 3500000 | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq`; undone by a restart or with 5137904). Then 6 workers stay at 60 to 63 deg C with fans at 220; without it even 4 workers reach 93.
+### Correction of earlier results: done (2026-12-24, 21:50)
+
+Eight isotopes of held-out elements had stayed in the training data of the paper's method and of the ladder's "- data" (mistake M6). Code repaired, five elements computed again, every dependent table scored again (`results/rerun-siblings/`: `redo.py`, `apply.py`, old tables in `before/`). Impact small: paper 13.3 -> 12.8 %, data correction undone +0.7 -> +1.0; one verdict flips ("+ data", log score). Notes are in report chapters 10, 11 and 15. `vrepro rivals` was not concerned. **Changing `training/nested.py` made the saved folds in `results/rivals/folds/` invalid for a restart** (by design); the finished results are not affected, so do not repeat that run.
 
 **Snapshot:** all files outside git, as they were before the move, are in the release `snapshot-2026-12-24` (tag on a19071e): encrypted `.7z` (the user has the password), JENDL-5, checksums, and a description with restore steps. Checked on 2026-12-24: checksums on GitHub equal the local ones. Afterwards 1,142 files without further use were deleted (saved folds and source copy of the rerun, `*-quick`, `pinn-subset`, LaTeX by-products, 10 unused images, two old letter versions); all are in the snapshot or in a19071e.
 
@@ -30,24 +55,28 @@ One fit to all elements (user's decision on 6.1). The computer shut down at abou
 ### Rules for long runs (user, 2026-12-24)
 
 1. **Ask the user to turn up the fans and wait for the answer before starting any long run** (`sudo ~/scripts/fan_control.sh --enable --speed 220`). Say when they can be turned down again.
-2. At most 4 workers, on 4 cores, with the temperature guard and one saved file per fold (pattern: `results/rerun-refitted/`).
+2. **On mains power the clock must be limited first**, by the user: `echo 3500000 | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq`. A restart undoes it, or the same command with 5137904. Without it even 4 workers reach 93 deg C; with it 6 workers stay at 60 to 63. On battery the clock is low by itself, but a full battery lasts only about an hour.
+3. At most 4 workers. The user allowed 6 for 6.2 as long as the temperature stayed low: ask again. One worker per physical core (`taskset -c 0,2,4,6,...`), `OMP_NUM_THREADS=1`.
+4. Always with the temperature guard and one saved file per job. Pattern: `results/rivals/start.py` and `guard.py`, `experiments/rivals.py`.
+5. While it runs, do not edit code that is part of the fingerprint of the saved jobs.
 
-### Start here next
+### Background
 
 1. All sources are read; no corrigendum exists (2026-12-23). The next paper (Al Khouri 2026) confirms D2 and D4, not D3 (evaluated tables; kept because the first paper's figures show them). No result changed.
-2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. Decided and done: one refit with all elements, labelled as such; the version per element is specified at the end of this file for the final project. **6.2 is done. Next: 6.3 (mostly answered by C2) and 6.4, the noise floor.** (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
+2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. Decided and done: one refit with all elements, labelled as such; the version per element is specified at the end of this file for the final project. **6.2 is done; what comes next is in "Start here" above.** (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
 3. No release from this repository is planned any more.
 4. Deleting this file and its `.gitignore` line now waits for the end of Part II, and for the record of AI use (9.2). The user may delete the git backup folder next to the repository.
 
 **Results so far. The protocol was fixed before scoring: do not tune the model to improve them.** Median error in % of the peak, whole elements held out:
 
-- corrected 9.4, trees directly on the measured points 9.0, physics baseline 11.3, paper 13.3, nearest isotope 15.2 (refitted formula, 2026-12-24).
-- Corrected against paper: -1.9 (-2.9 to -1.1), better. Against direct trees: +0.1 (-0.2 to +0.4), no difference shown: **the network stage does not help prediction.**
+- corrected 9.4, trees directly on the measured points 9.0, physics baseline 11.3, paper 12.8 (13.3 before the correction of M6), nearest isotope 15.2.
+- **Second check (6.2), 70 <= A < 220, five seeds:** trees on measured points 8.2, smooth regression 8.2, trees on network curves 8.4, formula 10.0, paper tuned 10.8, paper 12.8.
+- Corrected against paper: -2.0 (-2.9 to -1.0), better. Against direct trees: +0.1 (-0.2 to +0.4), no difference shown: **the network stage does not help prediction.**
 - RMS log error: corrected not shown better than the paper, and worse than direct trees.
 - First stage on left-out data sets (78 isotopes): corrected 10.7, paper 15.8, baseline 10.2; corrected minus baseline -0.8 (-1.9 to -0.2), shown only since the refit.
 - Bands: 68 % covers 70 %, 95 % covers 99 % (too wide).
 - Actinides: 21 % error, about as poor as the paper (22 %); fission is not modelled.
-- Ladder (`results/ablation`), error in % of the peak: paper 13.3, + data 14.0, + physics 11.1, + likelihood 12.4, + targets 13.1, + features 9.6, + tuning 9.6, corrected 9.4. Only + physics and + features are shown to help; + data, + likelihood and + targets are shown to be worse. Undoing one correction: data (+0.7) and formula as target (+0.6) are missed at the peak, both close calls that were not shown with the published formula.
+- Ladder (`results/ablation`), error in % of the peak: paper 12.8, + data 14.0, + physics 11.1, + likelihood 12.4, + targets 13.1, + features 9.6, + tuning 9.6, corrected 9.4. Only + physics and + features are shown to help; + data, + likelihood and + targets are shown to be worse. Undoing one correction: data (+1.0) and formula as target (+0.6) are missed at the peak, both close calls that were not shown with the published formula.
 - Yttrium: holding out Y-89 alone does not repair the predictions (peak 104 mb, paper 201), so the joint hold-out was not the cause. Trained on Y-89 our curve follows the paper's to 1.8 %.
 - Learning rate: the paper's Fig. 5 fits a rate of 5e-5 to 1e-4, not the stated 1e-3 (V-51, three seeds each). Over all isotopes it changes little: median fit error 8.9 to 9.2 and 9.8 mb.
 - Libraries: most of the disagreement in the paper's Fig. 1 comes from comparing MT=5, which the libraries fill differently. ENDF/B against JENDL: 9 of 215 isotopes above 40 mb in MT=5, none in (g,n).
@@ -84,12 +113,17 @@ One fit to all elements (user's decision on 6.1). The computer shut down at abou
 | 5.1 protocol 2 | done | cf52a1e | `test_decisions.py` |
 | 6.1 formula independent? | done 2026-12-24; **rule not met**, formula replaced, all stages run again | uncommitted | `test_independence.py`; formula 9.37 -> 9.95 % (+0.58, limit 0.5), main range; all testable parts of C4 hold; leaving out itself costs 0.04; do not change the recipe |
 | 5.2 literature | partly |  | Bengio 2004 read for the claim used; rivals not yet read in full; Dag 2026 missing |
-| 6 statistics, independence of the formula, new data | open |  | go / no-go gate |
+| 6.2 fair comparison | done 2026-12-24 | 797418e | `test_rivals.py`; C1, C2, C4 hold in the main range |
+| 6.3 equivalence for C2 | done with 6.2 | 797418e | interval inside both margins; deciding level 98.3 % |
+| 6.4 noise floor, laser-Compton scores | **open, next** |  | definition fixed in the protocol |
+| 6.5 audit | open; one leak found and repaired (M6) | uncommitted | `test_nested.py`, `test_ladder.py` |
+| 6.6 new data, Gate 6 | open |  | values stay unread; go / no-go with the user |
+| C3 (200 splits), C5 (second reader) | open |  | see "Start here" |
 | 7 answers to referees, other published methods | open |  |  |
 | 8 rigour audit, evidence package | open |  | 8.4 (extensions) only after asking the user |
 | 9 human verification, disclosure, PDF section | open |  | the authors write the paper |
 
-Last full test run (2026-12-24, after the rerun): 306 passed (unit and integration, data tests included); ruff clean; PDF built and new pages inspected.
+Last full test run (2026-12-24, 22:00): 326 passed (unit and integration, data tests included); ruff clean on `src` and `tests`; PDF built and new pages inspected.
 
 ### Waiting for the user
 
@@ -98,7 +132,7 @@ Last full test run (2026-12-24, after the rerun): 306 passed (unit and integrati
 
 - **Commit and push:** see `git status`. CI passed on 6727923 (the push run hung while installing LaTeX; time limits added to `ci.yml`).
 - **Libraries:** all present since 2026-12-23 17:04 (ENDF/B-VIII.1 supplied by the user from a backup; checked: 222 materials, NSUB=0, ENDF-6). Table 1 counts match exactly. TENDL-2023 only for the 159 compared nuclides.
-- **Papers:** all supplied and read (`docs/sources/references_wanted.md`).
+- **Papers:** Dag 2026 is still missing; Berger 1996, Lakens 2017 and Walton 2026 are supplied but not yet read (`docs/sources/references_wanted.md`).
 - **Authors of the document:** Danish Mohammad, Sharanya Ranka, Faraaz Shaikh; no affiliations.
 
 ### Good to know
@@ -547,7 +581,7 @@ It is a model, not an authority. It resamples nuclei, not elements; its selectio
 - *Reading, fixed now:* median error of the formula changes by less than 0.5 points **and** C4 keeps its sign with an interval excluding 0 -> independence shown. Otherwise the refitted formula becomes the main one and all results are redone. If C4 then fails, the model is dropped as a result, and only C1-C3 and C5 remain.
 - *Tests:* the held-out element cannot influence its own coefficients (deliberate leak is caught).
 
-**6.2 Fair and complete comparison.**
+**6.2 Fair and complete comparison. Done 2026-12-24.**
 - TENDL-2023 and the other libraries scored in the pipeline on the same points. Labelled: their authors could use these data, so this is not a held-out score. A tie with TENDL is not a win.
 - The published method gets the **same tuning budget** as ours, and separately our nine features. Otherwise a referee can say it was handicapped.
 - Simple rivals added: Lorentzian with fitted systematics, smooth regression in (Z, N).
@@ -555,7 +589,7 @@ It is a model, not an authority. It resamples nuclei, not elements; its selectio
 - Folds share training data, so differences between folds are not independent. Find and read the right source, then use a corrected interval or state the limit.
 - *Tests:* a synthetic case with correlated isotopes, where the interval must cover the truth at the stated rate.
 
-**6.3 "No difference shown" is not "no difference".** C2 needs an equivalence test. Margin fixed now, before the run: **1 point of the peak** and **0.03 in log error**. With the exploratory interval (-0.3 to +0.8 points, corrected minus direct trees) the first would hold; on log error the network version is *worse*. Several claims are tested, so intervals for C1-C4 are also given with a correction for multiple testing.
+**6.3 "No difference shown" is not "no difference". Done with 6.2.** C2 needs an equivalence test. Margin fixed now, before the run: **1 point of the peak** and **0.03 in log error**. With the exploratory interval (-0.3 to +0.8 points, corrected minus direct trees) the first would hold; on log error the network version is *worse*. Several claims are tested, so intervals for C1-C4 are also given with a correction for multiple testing.
 
 **6.4 What is the best possible score?** Disagreement between data sets of the same isotope, per energy region, gives a floor. Report every model against it, and all scores again on laser-Compton data only. Without a floor, "8.8 %" has no scale.
 
@@ -754,7 +788,7 @@ Assistant time is writing time only; compute is based on stored runs (first stag
 | 5 | Targets ln(sigma/formula), the feature E/E_GDR, the ratio targets of the direct trees | formula with X | same coefficients of fold X as in 2, for training rows and for X itself |
 | 6 | Nearest isotope: uses the curves of 2 | as 2 | the curves of fold X |
 | 7 | Tree settings, scale of the bands | inner folds of the other isotopes only: closed, once 1-5 are closed | unchanged |
-| 8 | The paper's method | does not use the formula; X already excluded: closed | unchanged; also the tuned variant must be tuned without X |
+| 8 | The paper's method | does not use the formula; X excluded completely since 2026-12-24 (before, isotopes that are not scored had stayed in, mistake M6): closed | unchanged; also the tuned variant must be tuned without X |
 
 Not routes, because no photonuclear data enter: masses, separation energies, deformations. Fixed constants (share of fast neutrons 0.125, A/10, 2 % error floor, 5 % and 15 % scale errors, sum-rule limit) come from the literature or were set once; they are not fitted again, and this is stated.
 
