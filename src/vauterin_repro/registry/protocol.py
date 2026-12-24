@@ -2,12 +2,16 @@
 
 import hashlib
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from vauterin_repro.evaluation.decisions import CONTRADICTED, HOLDS, OPEN
 
 PROTOCOL_FILE = Path(__file__).with_name("protocol.toml")
 RULES = ("better", "no_useful_gain", "ratio")
 SCORES = ("peak", "log")
+BADGES = {HOLDS: r"\claimholds", OPEN: r"\claimopen", CONTRADICTED: r"\claimfails"}
 AMENDMENTS = "\n[[amendment]]"
 
 
@@ -92,8 +96,15 @@ def fingerprint(path: Path = PROTOCOL_FILE) -> str:
     return hashlib.sha256(text.rstrip().encode()).hexdigest()
 
 
-def to_latex(protocol: AnalysisProtocol) -> str:
-    """Claims as cards without an outcome yet, then the checks and any amendments."""
+def to_latex(
+    protocol: AnalysisProtocol, outcomes: Mapping[str, tuple[str, str]] | None = None
+) -> str:
+    """Claims as cards, then the checks and any amendments.
+
+    ``outcomes`` gives the result as LaTeX and the verdict of ``evaluation.decisions`` by claim;
+    a claim without an entry is shown as not decided.
+    """
+    outcomes = outcomes or {}
     out = ["% generated from registry/protocol.toml: edit that file, not this one"]
     for c in protocol.claims.values():
         out += [
@@ -101,7 +112,14 @@ def to_latex(protocol: AnalysisProtocol) -> str:
             f"\\decisionrule{{{c.decision}}}",
             f"\\alwayssay{{{c.always_say}}}",
             f"\\known{{{c.known[0].upper()}{c.known[1:]}.}}",
-            "\\verdict{\\pending}{}",
+            *(
+                [
+                    f"\\outcome{{{outcomes[c.id][0]}}}",
+                    f"\\verdict{{{BADGES[outcomes[c.id][1]]}}}{{}}",
+                ]
+                if c.id in outcomes
+                else ["\\verdict{\\pending}{}"]
+            ),
             "\\end{experiment}",
         ]
     out += [r"\subsection{Checks before the claims are decided}", r"\begin{description}"]

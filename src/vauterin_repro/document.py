@@ -49,14 +49,18 @@ def bibliography(keys: Iterable[str], register: ClaimRegister) -> str:
     return "\n".join([*out, r"\end{thebibliography}"]) + "\n"
 
 
-def write_static(folder: Path, effects: dict[str, str] | None = None) -> list[Path]:
+def write_static(
+    folder: Path,
+    effects: dict[str, str] | None = None,
+    outcomes: dict[str, tuple[str, str]] | None = None,
+) -> list[Path]:
     """Everything that comes from the registers: issues, assumptions, references."""
     generated = folder / "generated"
     generated.mkdir(parents=True, exist_ok=True)
     parts = {
         "issues.tex": issues.to_latex(issues.load_issues()),
         "assumptions.tex": assumptions.to_latex(assumptions.load_assumptions().items, effects),
-        "protocol.tex": protocol.to_latex(protocol.load_protocol()),
+        "protocol.tex": protocol.to_latex(protocol.load_protocol(), outcomes),
     }
     written = []
     for name, text in parts.items():

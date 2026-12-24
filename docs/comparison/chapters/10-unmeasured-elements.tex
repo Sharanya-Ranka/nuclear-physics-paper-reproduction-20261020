@@ -21,6 +21,8 @@ All models predict the same measured points of \val{n-element-corrected} isotope
 \verdict{\unpredicted}{Better than the paper, the formula and the nearest isotope. No difference shown to direct trees.}
 \end{experiment}
 
+One correction came later: for a few elements, the paper's method still had relatives of the tested isotopes in its training data. This can only have helped it (\cref{mis:siblings}).
+
 \begin{figure}[htb]\centering
 \docfigure{model_scores}{\linewidth}
 \caption{Median error over isotopes with 95\,\% interval. Two intervals may overlap although one model is reliably better, because \cref{tab:rivalscores} compares isotope by isotope.}\label{fig:scores}
@@ -82,8 +84,8 @@ When we wrote down exactly what would \emph{prove} the statement, we listed ever
   \item the target of the trees, which has another form;
   \item the averaging: the corrected version is the mean of 20 models, the direct trees are a single one.
 \end{itemize}
-A gain from the network could be cancelled by a loss from another difference. The existing runs can't tell. What we may say is: \emph{no gain has been seen}. A matched comparison, with the network as the only difference, has not been run
-yet.
+A gain from the network could be cancelled by a loss from another difference. The existing runs can't tell. What we may say is: \emph{no gain has been seen}. A matched comparison, with the network as the only difference, follows in
+\cref{sec:rivals}. It confirms the suspicion: no useful gain.
 \end{diagnosis}
 
 The network keeps its use for the other task, a smooth curve through the data of a measured isotope (\cref{ch:curves}).
@@ -117,7 +119,7 @@ Report the score you chose beforehand, and then the one that disagrees with it. 
 \begin{enumerate}
   \item At the peak, the corrected version beats the paper, the formula and the nearest isotope.
   \item On relative errors it doesn't beat the paper, and direct trees are best.
-  \item Whether the network helps has not been tested cleanly.
+  \item This comparison doesn't test the network cleanly. The matched one in \cref{sec:rivals} does, and finds no useful gain.
   \item Below $A=70$ and above $A=220$, no model is good.
 \end{enumerate}
 \end{summarybox}

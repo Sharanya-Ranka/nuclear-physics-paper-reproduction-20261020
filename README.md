@@ -57,6 +57,14 @@ in % of the isotope's peak; the table gives the median over isotopes with its 95
 
 - The gain over the paper is 1.9 points (1.1 to 2.9). Between the corrected version and the direct
   trees no difference is shown.
+- **A second, stricter comparison** (`vrepro rivals`, five seeds, formula fitted without the tested
+  element, 70 ≤ A < 220) decides three claims by rules fixed beforehand. The network brings no useful gain
+  over the same trees without it (8.4 against 8.2 %). The paper's method is not usefully better than the
+  formula at the peak (12.8 against 10.0 %); over all masses this is not shown. Trees on the formula beat
+  the formula and the paper's method, also when that is tuned like ours (10.8 %). A plain average over
+  neighbouring nuclei does as well as the trees at the peak (8.2 %), but not on relative errors.
+- In the table above, eight isotopes of held-out elements were still in the training data of the paper's
+  method. Without them its median error is 13.4 %.
 - Added one at a time, only two corrections are shown to help: the physics baseline and the new
   features.
 - **Known limits:** actinides, light nuclei and very neutron-rich nuclei stay unreliable. For
@@ -77,7 +85,7 @@ afterwards to improve these numbers.
 
 ### Where to read more
 
-- **Comparison document** (87 pages): explains the whole project from the beginning, with exercises. Source
+- **Comparison document** (93 pages): explains the whole project from the beginning, with exercises. Source
   in `docs/comparison/`, PDF from `vrepro compare`. The PDF is not in git.
 - **[DECISIONS.md](docs/DECISIONS.md)**: every choice in the reproduction, with reasons, and how it differs
   from the original reproduction (this repository before commit `8ceea1d`).

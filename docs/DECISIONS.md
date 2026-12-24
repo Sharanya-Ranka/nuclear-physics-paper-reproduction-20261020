@@ -320,3 +320,26 @@ models, both only to test the program and to measure its speed.
 Expected: C1 holds or is not shown (close); C2 holds at the peak, less clearly in the log score; C4 holds
 against the paper's method, and is uncertain against the tuned one at the peak. Tuning changes the paper's
 method little, the nine features help it more. The smooth regression comes close to the trees.
+
+**Results (run of 24 December 2026, 18:27 to 21:29; 270 of 270 jobs).** Main range, elements resampled, 98.3 % intervals,
+points of the peak or log score:
+
+| Claim | Comparison | Peak | Log score | Verdict |
+|---|---|---|---|---|
+| C1 | paper − formula | +2.7 (−0.4 to +4.0) | | holds; full range +0.9 (−1.8 to +3.2): **not shown** |
+| C2 | trees on network curves − on measured points | +0.1 (−0.2 to +0.5) | +0.030 (+0.004 to +0.044) | holds, also on the full range |
+| C4 | trees − formula | −1.8 (−2.5 to −0.5) | −0.131 (−0.215 to −0.064) | holds, also on the full range |
+| C4 | trees − paper | −4.1 (−5.3 to −2.0) | −0.063 (−0.083 to −0.041) | holds |
+| C4 | trees − paper, tuned | −1.9 (−2.9 to −1.0) | −0.043 (−0.065 to −0.020) | holds |
+
+Resampling isotopes instead of elements changes no verdict.
+
+- **Predictions that were wrong:** tuning helps the paper's method (−1.4, −2.1 to −0.4), the nine features do not (+0.2, −1.1 to +1.0).
+  C4 against the tuned rival was clearer than expected.
+- **Smooth regression:** at the peak no difference to the trees (−0.3, −1.0 to +0.4); on the log score the trees are better (−0.024, −0.056 to −0.013).
+- **Why tuning helps:** 266 of 270 times it chose the published depth and rate. Side test with one seed
+  (`results/rivals/why_tuning_helps.py`, medians of paired differences, 95 %): no early stopping −0.02 (−0.24 to 0.00), all isotopes
+  instead of 80 % −0.33 (−0.91 to +0.22). It points to the isotopes set aside; not shown.
+- **Limit:** the tuned version often ends at the edge of what it was offered (depth 8, and 1200 trees in 62 % of the cases).
+- **Isotopes left in by mistake:** median of the paper's method 13.3 % before, 13.4 % after (all 114, other seeds). Tin gets worse
+  by up to 6 points, zinc better by up to 9; chance and correction cannot be separated.

@@ -9,15 +9,13 @@ Status words: *done* (tests pass), *partly*, *running*, *open*, *blocked*.
 
 ### Not committed yet
 
-Everything up to the new folder layout is committed and pushed (10737b5). Uncommitted, all for 6.2: `experiments/rivals.py`, `training/rivals.py`, `tests/unit/test_rivals.py` (new); `cli.py`, `config/corrected.py` (`MAX_WORKERS = 4`), `experiments/independence.py` (12 -> 4 workers), `models/corrected_gbdt.py` (coefficients can be passed), `docs/DECISIONS.md` section 7.
+Everything up to the code of 6.2 is committed and pushed (5479a8f). Uncommitted: report chapters 10, 11, 14, 15, glossary, answers, one-page summary, `reportstyle.sty`; `comparison.py`, `document.py`, `registry/protocol.py`, two test files; README, DECISIONS.md section 7, this file.
 
-### 6.2: code ready, run not started (2026-12-24)
+### 6.2: done (2026-12-24, 21:29)
 
-`vrepro rivals`: 54 elements x 5 seeds = 270 jobs, one saved file each in `results/rivals/folds/` (a restart continues; changed code or inputs are refused, so **do not edit the prediction code while it runs**). 322 tests pass. Measured: about 3 min per job, so 3 to 4 h with 4 workers. Design and predictions: DECISIONS.md section 7, second step. **Waiting for the user: fans up and permission to start.** Launch, as a background task:
+270 of 270 jobs. **C1, C2 and C4 hold in the main range; C1 is not shown on the full range.** Numbers in DECISIONS.md section 7, report chapter 15 ("Second check"), README and the one-page summary updated. New finding: a smooth average over neighbours matches the trees at the peak. For the final project: refit the networks per element, offer the tuned paper method deeper and more trees, and make the smooth regression a named rival in the protocol.
 
-`OMP_NUM_THREADS=1 nice -n 10 taskset -c 0,2,4,6 python3 results/rivals/guard.py $PWD/.venv-cuda/bin/vrepro rivals > results/rivals/run.log 2>&1`
-
-Afterwards: `differences.csv` decides C1, C2, C4; cards in `registry/protocol.py`, PDF, README, DECISIONS.md. Found on the way: the old evaluation of the paper's method left eight isotopes of held-out elements in its training data (`nested.paper_predictions`). Say so in the PDF (`mistake` box) and correct or relabel the 13.3 %.
+Long runs on mains power: limit the clock first (user, `echo 3500000 | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq`; undone by a restart or with 5137904). Then 6 workers stay at 60 to 63 deg C with fans at 220; without it even 4 workers reach 93.
 
 **Snapshot:** all files outside git, as they were before the move, are in the release `snapshot-2026-12-24` (tag on a19071e): encrypted `.7z` (the user has the password), JENDL-5, checksums, and a description with restore steps. Checked on 2026-12-24: checksums on GitHub equal the local ones. Afterwards 1,142 files without further use were deleted (saved folds and source copy of the rerun, `*-quick`, `pinn-subset`, LaTeX by-products, 10 unused images, two old letter versions); all are in the snapshot or in a19071e.
 
@@ -37,7 +35,7 @@ One fit to all elements (user's decision on 6.1). The computer shut down at abou
 ### Start here next
 
 1. All sources are read; no corrigendum exists (2026-12-23). The next paper (Al Khouri 2026) confirms D2 and D4, not D3 (evaluated tables; kept because the first paper's figures show them). No result changed.
-2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. Decided and done: one refit with all elements, labelled as such; the version per element is specified at the end of this file for the final project. **Next: 6.2, code ready, see above.** (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
+2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. Decided and done: one refit with all elements, labelled as such; the version per element is specified at the end of this file for the final project. **6.2 is done. Next: 6.3 (mostly answered by C2) and 6.4, the noise floor.** (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
 3. No release from this repository is planned any more.
 4. Deleting this file and its `.gitignore` line now waits for the end of Part II, and for the record of AI use (9.2). The user may delete the git backup folder next to the repository.
 

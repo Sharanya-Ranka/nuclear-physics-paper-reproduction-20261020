@@ -14,9 +14,7 @@ they suggest answers, but don't confirm them (\cref{ch:prospects}).
         \val{corr-element-corrected}\,\% error against \val{paper-element-corrected}\,\% for the paper's method. A
         physics formula with five global parameters already reaches \val{phys-element-corrected}\,\%
         (\cref{ch:results}). Those parameters are our fit to measured resonances of all elements, the tested one included. Leaving it out hardly changes the formula (\cref{sec:independence}); for the network this has not been tested.
-  \item \textbf{We see no gain from the neural network for this prediction.} Trees trained directly on the measured
-        points reach \val{direct-element-corrected}\,\%. The two also differ in other ways, so a clean comparison is still
-        missing (\cref{sec:network}).
+  \item \textbf{The neural network brings no useful gain for this prediction.} Two models that differ only in the network were compared for $70\le A<220$. With it the error is \val{riv trees on network curves main peak}\,\%, without it \val{riv trees on measured points main peak}\,\%. Even a simple average over neighbouring nuclei reaches \val{riv smooth regression main peak}\,\% (\cref{sec:rivals}).
   \item \textbf{The gain comes from the physics formula,} first in the network and then in the trees. Cleaner data and
         better statistics are right in principle, but don't lower this error by themselves (\cref{ch:ladder}).
   \item \textbf{Actinides, light nuclei and very neutron-rich nuclei stay unreliable} in every version. For $A\ge 220$ the

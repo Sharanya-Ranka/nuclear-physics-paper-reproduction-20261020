@@ -115,3 +115,10 @@ def test_interval_covers_the_truth_when_isotopes_of_an_element_agree():
     by_element, by_isotope = hits / trials
     assert by_element > 0.90
     assert by_isotope < 0.85
+
+
+def test_a_decided_claim_shows_its_outcome_and_the_others_stay_open():
+    text = pr.to_latex(PROTOCOL, {"C2": ("Result.", d.CONTRADICTED)})
+    assert text.count(r"\outcome{Result.}") == 1
+    assert text.count(r"\claimfails") == 1
+    assert text.count(r"\pending") == len(PROTOCOL.claims) - 1

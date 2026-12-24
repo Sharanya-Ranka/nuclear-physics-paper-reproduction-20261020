@@ -15,7 +15,7 @@ from loguru import logger as log
 from vauterin_repro.config.app_config import AppConfig
 from vauterin_repro.document import HEADER, write_static
 from vauterin_repro.evaluation import protocol
-from vauterin_repro.experiments import independence, repeats
+from vauterin_repro.experiments import independence, repeats, rivals
 from vauterin_repro.figures import compare as figures, libraries as library_figs
 from vauterin_repro.physics.baseline import REFITTED, baseline_inputs
 from vauterin_repro.physics.branching import (
@@ -273,6 +273,63 @@ def independence_numbers(
     return out
 
 
+def _show(score: str, x: float, *, signed: bool) -> str:
+    """Points of the peak with one decimal, or the log score with three."""
+    value = 100 * x if score == "peak" else x
+    digits = 1 if score == "peak" else 3
+    return f"${value:+.{digits}f}$" if signed else f"{value:.{digits}f}"
+
+
+def rival_numbers(
+    medians: pd.DataFrame, differences: pd.DataFrame, seeds: pd.DataFrame
+) -> dict[str, str]:
+    """All models on the same points: medians, paired differences, spread between seeds."""
+    out = {}
+    for m in medians.to_dict("records"):
+        key = f"riv {m['model']} {m['scope']}"
+        out[f"{key} n"] = str(m["n"])
+        for score in independence.METRICS:
+            low, high = (_show(score, m[f"{score}_{k}"], signed=False) for k in ("low", "high"))
+            out[f"{key} {score}"] = _show(score, m[score], signed=False)
+            out[f"{key} {score} range"] = f"{low} to {high}"
+    # a pair can serve two claims with different rules; its numbers are the same
+    for d in differences.to_dict("records"):
+        key = f"riv {d['first']} - {d['second']} {d['score']} {d['scope']} {d['unit']}"
+        out[key] = _show(d["score"], d["median"], signed=True)
+        low, high = (_show(d["score"], d[f"{k}_deciding"], signed=True) for k in ("low", "high"))
+        out[f"{key} range"] = f"{low} to {high}"
+    for model, group in seeds.groupby("model"):
+        for score in independence.METRICS:
+            low, high = (_show(score, f(group[score]), signed=False) for f in (min, max))
+            out[f"riv {model} seeds {score}"] = f"{low} to {high}"
+    return out
+
+
+def claim_outcomes(differences: pd.DataFrame) -> dict[str, tuple[str, str]]:
+    """Result and verdict of every claim that the rivals decide, for the protocol's cards."""
+    use = differences[(differences["scope"] == "main") & (differences["unit"] == "element")]
+    names = {"peak": "at the peak", "log": "on the logarithmic score"}
+    found = rivals.verdicts(differences)
+    full = rivals.verdicts(differences, scope="full")
+    out = {}
+    for claim, verdict in found.items():
+        parts = []
+        for d in use[use["claim"] == claim].to_dict("records"):
+            middle, low, high = (
+                _show(d["score"], d[k], signed=True)
+                for k in ("median", "low_deciding", "high_deciding")
+            )
+            parts.append(
+                f"against {d['second']} {names[d['score']]} {middle} ({low} to {high}), {d['verdict']}"
+            )
+        first = differences.loc[differences["claim"] == claim, "first"].iloc[0]
+        text = f"{first[0].upper()}{first[1:]}: {'; '.join(parts)}."
+        # the protocol asks for the full range next to every decision
+        text += rf"\measured{{}} On the full range of masses: {full[claim]}."
+        out[claim] = (text, verdict)
+    return out
+
+
 def mass_table(numbers: dict[str, str]) -> str:
     """Median error per mass region, one column per model."""
     regions = sorted((k.removeprefix("mass-n-") for k in numbers if k.startswith("mass-n-")),
@@ -412,6 +469,10 @@ def run(cfg: AppConfig) -> Path:
     runs = _read(results / "sensitivity/runs.csv")
     tables["splits"] = (runs[runs["variant"] == "baseline"]["validation_rmse_mb"], paper_error)
     pairs = _read(results / "corrected/gbdt/comparisons.csv")
+    # the rivals are a separate, long run; until it is finished its claims stay undecided
+    finished = (rivals.OUT / "differences.csv").is_file()
+    names = ("medians", "differences", "seeds") if finished else ()
+    rival_tables = [_read(rivals.OUT / f"{name}.csv") for name in names]
     numbers = (
         score_numbers(tables["scores"], pairs)
         | detail_numbers(
@@ -437,6 +498,7 @@ def run(cfg: AppConfig) -> Path:
                 for name in ("summary", "coefficients", "readings")
             )
         )
+        | (rival_numbers(*rival_tables) if rival_tables else {})
         | reproduction_numbers(summary, runs, paper_error)
         | example_numbers(
             scored_points(Path("data/processed/corrected")),
@@ -450,7 +512,8 @@ def run(cfg: AppConfig) -> Path:
     (generated / "verdicts.tex").write_text(verdict_table(summary), encoding="utf-8")
     (generated / "mass_regions.tex").write_text(mass_table(numbers), encoding="utf-8")
     effects = json.loads((results / "sensitivity/effects.json").read_text(encoding="utf-8"))
-    write_static(folder, effects)
+    outcomes = claim_outcomes(rival_tables[1]) if rival_tables else {}
+    write_static(folder, effects, outcomes)
     _draw(cfg, results, tables, results / "comparison" / "figures")
     pdf = compile_pdf(folder, results / "comparison")
     log.success("Comparison document: {}", pdf)

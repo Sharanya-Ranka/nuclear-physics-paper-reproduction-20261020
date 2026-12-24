@@ -3,13 +3,15 @@
 \decisionrule{Holds if the interval excludes an advantage of the published method of 1 point of the peak or more.}
 \alwayssay{The published method \emph{does} beat the formula on the logarithmic score. Our re-implementation is meant, not the authors' program.}
 \known{Exploratory result known, compatible with the claim.}
-\verdict{\pending}{}
+\outcome{Paper: against physics baseline at the peak $+2.7$ ($-0.4$ to $+4.0$), holds.\measured{} On the full range of masses: not shown.}
+\verdict{\claimholds}{}
 \end{experiment}
 \begin{experiment}[label=exp:C2]{C2}{Fitting a network to each isotope first brings no useful gain for unmeasured elements}
 \decisionrule{Holds if the interval excludes a gain of 1 point of the peak or more, and of 0.03 or more on the logarithmic score. Both models must be equal in everything else: form of the target, weights, tuning, number of averaged models.}
 \alwayssay{The network may still be useful for drawing a curve through the data of a measured isotope.}
 \known{Only an unmatched comparison is known, compatible with the claim.}
-\verdict{\pending}{}
+\outcome{Trees on network curves: against trees on measured points at the peak $+0.1$ ($-0.2$ to $+0.5$), holds; against trees on measured points on the logarithmic score $+0.030$ ($+0.004$ to $+0.044$), holds.\measured{} On the full range of masses: holds.}
+\verdict{\claimholds}{}
 \end{experiment}
 \begin{experiment}[label=exp:C3]{C3}{One random split says little about the accuracy}
 \decisionrule{Holds if the validation error at the 95th percentile of 200 random splits is at least twice that at the 5th. How much of this comes from the choice of test isotopes alone is found by scoring one fixed set of held-out predictions on the same splits.}
@@ -21,7 +23,8 @@
 \decisionrule{Holds if the interval lies below zero for both scores and against all three rivals, with a formula whose parameters have not seen the held-out element. The published method is also given the same tuning as ours.}
 \alwayssay{This model was a rival in the first protocol and became the main model after its score was seen.}
 \known{Exploratory result known, compatible with the claim; tuned rival and independent formula not run.}
-\verdict{\pending}{}
+\outcome{Trees on measured points: against physics baseline at the peak $-1.8$ ($-2.5$ to $-0.5$), holds; against paper at the peak $-4.1$ ($-5.3$ to $-2.0$), holds; against paper, tuned at the peak $-1.9$ ($-2.9$ to $-1.0$), holds; against physics baseline on the logarithmic score $-0.131$ ($-0.215$ to $-0.064$), holds; against paper on the logarithmic score $-0.063$ ($-0.083$ to $-0.041$), holds; against paper, tuned on the logarithmic score $-0.043$ ($-0.065$ to $-0.020$), holds.\measured{} On the full range of masses: holds.}
+\verdict{\claimholds}{}
 \end{experiment}
 \begin{experiment}[label=exp:C5]{C5}{Much of the disagreement in the paper's Fig. 1 comes from comparing MT=5}
 \decisionrule{Holds if, for each pair of ENDF/B-VIII.1, JENDL-5 and TENDL-2023, at least twice as many isotopes differ by more than 40~mb in MT=5 as in \gn. The count is repeated with a second reader of the files.}

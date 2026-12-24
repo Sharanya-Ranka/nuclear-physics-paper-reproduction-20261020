@@ -8,6 +8,7 @@ import pytest
 
 from tests.helpers.invented_chart import CONFIG, world
 from tests.unit.test_independence import both
+from vauterin_repro import comparison
 from vauterin_repro.config.corrected import CorrectedConfig, CorrectedPinnConfig
 from vauterin_repro.config.models import GbdtConfig
 from vauterin_repro.evaluation import protocol
@@ -273,3 +274,17 @@ def test_a_few_odd_nuclei_do_not_decide_the_lorentzian(data):
     test = points[points["label"].isin(HELD)]
     guess = rivals.fitted_lorentzian(odd, HELD)
     assert np.sqrt(np.mean((guess - test["sigma_mb"]) ** 2)) < 0.05 * test["sigma_mb"].max()
+
+
+def test_report_shows_every_part_of_a_claim():
+    scores, mass = invented_scores(0.02)
+    table = ex.differences(scores, mass, RULES, [])
+    outcomes = comparison.claim_outcomes(table)
+    assert outcomes["C4"][0].count("against") == 6 and outcomes["C4"][1] == HOLDS
+    assert outcomes["C4"][0].endswith("On the full range of masses: holds.")
+    middle = ex.medians(scores.assign(log_omitted=0.0), mass, RULES)
+    seeds = pd.DataFrame({"model": ex.PAPER, "repeat": [0, 1], "peak": [0.1, 0.12], "log": 0.3})
+    numbers = comparison.rival_numbers(middle, table, seeds)
+    assert numbers["riv paper seeds peak"] == "10.0 to 12.0"
+    key = "riv trees on measured points - paper, tuned peak main element"
+    assert numbers[key].startswith("$-2.") and " to " in numbers[f"{key} range"]
