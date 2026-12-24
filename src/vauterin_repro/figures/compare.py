@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.ticker import FixedLocator, NullLocator, ScalarFormatter
 
-from vauterin_repro.physics.baseline import sigma_phys
+from vauterin_repro.physics.baseline import REFITTED, sigma_phys
 from vauterin_repro.physics.gdr import gdr_systematics, photoabsorption_cross_section
 from vauterin_repro.utils.plotting import save
 
@@ -85,7 +85,9 @@ def baseline_parts(
             own = points[points["label"] == label]
             n = nuclides.set_index(["z", "a"]).loc[(own["z"].iloc[0], own["a"].iloc[0])]
             z, a = n.name
-            absorbed = photoabsorption_cross_section(energy, gdr_systematics(z, a, n["beta2"]))
+            absorbed = photoabsorption_cross_section(
+                energy, gdr_systematics(z, a, n["beta2"], coefficients=REFITTED)
+            )
             product = sigma_phys(energy, z, a, n["beta2"], n["s_n"], n["s_2n"])
             ax.plot(own["energy_mev"], own["sigma_mb"], ".", ms=3, color=OTHER, label="Measured")
             ax.plot(energy, absorbed, "--", color=PAPER, lw=1.3, label="Absorbed")

@@ -27,7 +27,7 @@ from vauterin_repro.evaluation.calibration import conformal_scale, nucleus_score
 from vauterin_repro.evaluation.protocol import isotope_folds, isotope_scores
 from vauterin_repro.models import corrected_gbdt as cg, gbdt as paper_gbdt
 from vauterin_repro.models.corrected_pinn import point_weights
-from vauterin_repro.physics.baseline import sigma_phys
+from vauterin_repro.physics.baseline import REFITTED, sigma_phys
 from vauterin_repro.physics.gdr import SystematicsCoefficients
 from vauterin_repro.training.left_out import region
 
@@ -64,7 +64,7 @@ def evaluation_points(
     nuclides: pd.DataFrame,
     config: CorrectedPinnConfig,
     name: str,
-    coefficients: SystematicsCoefficients | None = None,
+    coefficients: SystematicsCoefficients = REFITTED,
 ) -> pd.DataFrame:
     """Measured points with their features, baseline, uncertainty and weight."""
     rows = nuclides.set_index(["z", "a"], drop=False)

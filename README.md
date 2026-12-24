@@ -49,18 +49,18 @@ in % of the isotope's peak; the table gives the median over isotopes with its 95
 
 | Model | Error (% of the peak) |
 |---|---|
-| Corrected version (both stages) | 9.5 (8.6 to 10.7) |
-| Trees trained directly on the measured points, no first stage | 8.8 (8.3 to 10.6) |
-| Physics baseline alone, nothing learnt from (γ,n) data | 10.8 (9.9 to 11.9) |
+| Corrected version (both stages) | 9.4 (8.7 to 10.4) |
+| Trees trained directly on the measured points, no first stage | 9.0 (8.3 to 10.4) |
+| Physics baseline alone, five global parameters fitted to measured resonances | 11.3 (10.0 to 12.4) |
 | The paper's second stage | 13.3 (11.7 to 14.8) |
-| Curve of the nearest measured isotope | 14.9 (13.2 to 15.9) |
+| Curve of the nearest measured isotope | 15.2 (13.3 to 16.0) |
 
-- The gain over the paper is 1.7 points (1.2 to 2.8). Between the corrected version and the direct
+- The gain over the paper is 1.9 points (1.1 to 2.9). Between the corrected version and the direct
   trees no difference is shown.
 - Added one at a time, only two corrections are shown to help: the physics baseline and the new
   features.
 - **Known limits:** actinides, light nuclei and very neutron-rich nuclei stay unreliable. For
-  A ≥ 220 the corrected version is no better than the paper's (23.9 % against 21.5 %). Its 95 %
+  A ≥ 220 the corrected version is about as poor as the paper's (20.8 % against 21.5 %). Its 95 %
   bands cover 99 % of the points, so they are too wide.
 
 **Running it again gives the same conclusions.** A complete second run on GitHub's computers gave
@@ -215,7 +215,7 @@ all 24 issues with the reason and the fix. The main changes:
 | Part | Paper | Corrected version |
 |---|---|---|
 | Data | totals, partial cross sections, sums and evaluations mixed; negative values dropped | measured total cross sections only; negative values and uncertainties kept |
-| Physics | Lorentzian penalty with a width tied to the data range | baseline from global resonance systematics and neutron evaporation, without any (γ,n) data |
+| Physics | Lorentzian penalty with a width tied to the data range | baseline from global resonance systematics (fitted to measured resonances of all elements) and neutron evaporation |
 | First stage | unweighted squared error | robust errors with uncertainties, a scale factor per data set, 20 fits per isotope |
 | Second stage | learns σ from 34 features on 0–30 MeV | learns ln(σ/σ_phys) from 9 features, only where the isotope was measured |
 | Uncertainty | spread of 100 retrainings, called a 99 % band | bands calibrated on held-out isotopes, with measured coverage |

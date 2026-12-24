@@ -4,7 +4,8 @@ import pytest
 from scipy.integrate import quad
 
 from vauterin_repro.physics import branching as br
-from vauterin_repro.physics.baseline import baseline_inputs, sigma_phys
+from vauterin_repro.physics.baseline import REFITTED, baseline_inputs, sigma_phys
+from vauterin_repro.physics.gdr import PUBLISHED, LorentzianModel
 
 SN, S2N, A = 7.368, 14.106, 208
 
@@ -59,3 +60,12 @@ def test_baseline_inputs():
     table = baseline_inputs(pd.DataFrame([row, {**row, "S2n": np.nan}]))
     assert len(table) == 1
     assert table.loc[0, "beta2"] == 0.1 and table.loc[0, "s_np"] == pytest.approx(20.0)
+
+
+def test_baseline_uses_our_fit_unless_told_otherwise():
+    e = np.linspace(9, 20, 30)
+    args = (e, 82, 208, 0.0, 7.37, 14.11)
+    assert np.array_equal(sigma_phys(*args), sigma_phys(*args, coefficients=REFITTED))
+    published = PUBLISHED[LorentzianModel.SMLO]
+    change = sigma_phys(*args, coefficients=published) / sigma_phys(*args) - 1
+    assert 0.001 < np.abs(change).max() < 0.2

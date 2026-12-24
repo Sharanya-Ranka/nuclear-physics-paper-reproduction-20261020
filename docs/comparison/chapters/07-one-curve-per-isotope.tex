@@ -80,7 +80,7 @@ and we hide whole ones: the curve must then predict \emph{another laboratory}. T
 \change{The network, with everything around it the same: same isotopes, same hidden points.}
 \prediction{Not recorded.}
 \decisionrule{The difference is taken isotope by isotope. It counts as shown if its 95\,\% interval excludes zero.}
-\setup{\val{fit-n-all} isotopes. The formula, not fitted to anything, runs along as a rival.}
+\setup{\val{fit-n-all} isotopes. The formula, not fitted to the isotope, runs along as a rival.}
 \outcome{With hidden data sets, the corrected network is better for \val{fit-better-sets} of \val{fit-n-sets} isotopes. The median difference is
 \val{fit-vs-paper-sets} points of the peak (95\,\% interval \val{fit-vs-paper-sets-range}). For hidden blocks of energy the interval
 \val{fit-vs-paper-blocks-range} includes zero.\measured}
@@ -97,16 +97,18 @@ and we hide whole ones: the curve must then predict \emph{another laboratory}. T
 \rowcolors{2}{white}{IcyBlue!25}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-\tableheadrow\tablehead{What was hidden} & \tablehead{Corrected} & \tablehead{Paper} & \tablehead{Formula, not fitted} \\\midrule
+\tableheadrow\tablehead{What was hidden} & \tablehead{Corrected} & \tablehead{Paper} & \tablehead{Formula alone} \\\midrule
 Whole data sets (\val{fit-n-sets} isotopes) & \val{fit-corr-sets} & \val{fit-paper-sets} & \val{fit-phys-sets} \\
 Blocks of energy (\val{fit-n-blocks} isotopes) & \val{fit-corr-blocks} & \val{fit-paper-blocks} & \val{fit-phys-blocks} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{diagnosis}[title={Why the formula does as well without any fitting}]
-Look at the last column. When a whole data set is hidden, the untouched formula is as good as the fitted curve: the difference is \val{fit-vs-phys-sets} points, with an interval of
-\val{fit-vs-phys-sets-range}. For gaps \emph{inside} a data set, fitting clearly helps: \val{fit-vs-phys-blocks} points (\val{fit-vs-phys-blocks-range}).
+\begin{diagnosis}[title={Why the formula does almost as well}]
+Look at the last column. When a whole data set is hidden, the fitted curve gains little over the formula alone: \val{fit-vs-phys-sets} points (\val{fit-vs-phys-sets-range}). The median error of the formula is
+even the lower one of the two; the gain shows only when the curves are compared isotope by isotope. For gaps \emph{inside} a data set, fitting helps much more: \val{fit-vs-phys-blocks} points (\val{fit-vs-phys-blocks-range}).
+
+This small gain is not robust. With the published parameters of the formula it was not shown ($-0.2$ points, $-1.3$ to $+0.6$).
 
 The likely reason is that laboratories differ from each other by about as much as the formula differs from them.\judgement\ Fitting one laboratory perfectly doesn't help to
 predict the next. This puts a floor under every model. We have not measured yet how high it is.
@@ -120,7 +122,7 @@ Hide data the way the future will hide them. If you will face a new laboratory, 
 \begin{enumerate}
   \item The network learns a correction factor to the formula, so physical limits hold by construction.
   \item Each data set may be off by its own factor, attached to the model.
-  \item The corrected network predicts another laboratory better than the paper's, but no better than the bare formula.
+  \item The corrected network predicts another laboratory better than the paper's, but only a little better than the formula alone.
 \end{enumerate}
 \end{summarybox}
 

@@ -17,7 +17,7 @@ from vauterin_repro.document import HEADER, write_static
 from vauterin_repro.evaluation import protocol
 from vauterin_repro.experiments import independence, repeats
 from vauterin_repro.figures import compare as figures, libraries as library_figs
-from vauterin_repro.physics.baseline import baseline_inputs
+from vauterin_repro.physics.baseline import REFITTED, baseline_inputs
 from vauterin_repro.physics.branching import (
     evaporation_integral,
     one_neutron_probability,
@@ -228,7 +228,7 @@ def example_numbers(
         "ex-sn": f"{n['s_n']:.2f}",
         "ex-s2n": f"{n['s_2n']:.2f}",
         "ex-trk": f"{trk_sum_rule(z, a):,.0f}",
-        "ex-energy": f"{mean_gdr_energy(z, a):.1f}",
+        "ex-energy": f"{mean_gdr_energy(z, a, coefficients=REFITTED):.1f}",
         "ex-temperature": f"{temp:.2f}",
         "ex-second": f"{float(evaporation_integral((energy - n['s_2n']) / temp)):.2f}",
         "ex-p1n": f"{float(one_neutron_probability(energy, n['s_n'], n['s_2n'], a)):.2f}",

@@ -2,11 +2,12 @@
 
     sigma_phys(E) = sigma_abs(E) * P_1n(E)
 
-sigma_abs is the SMLO photoabsorption cross section with the *global* systematics of
+sigma_abs is the SMLO photoabsorption cross section with *global* systematics of the form of
 Plujko et al. (2018), P_1n the evaporation branching of ``physics.branching``. The inputs
-are Z, A, the ground-state deformation and the separation energies. The published global
-coefficients were fitted to measured resonances, also of nuclei held out here. How much that
-matters is measured in ``experiments/independence.py`` with other ``coefficients``.
+are Z, A, the ground-state deformation and the separation energies. The global
+coefficients ``REFITTED`` are our own fit (``physics/systematics.py``) to the measured resonances
+of all elements, also of nuclei held out here. ``experiments/independence.py`` measures how much
+that matters: it leaves the tested element out of the fit.
 """
 
 import numpy as np
@@ -20,6 +21,16 @@ from vauterin_repro.physics.gdr import (
     photoabsorption_cross_section,
 )
 
+# ``systematics.fit`` on all elements; an integration test repeats the fit. They replace the
+# published values, because the rule for keeping those (registry/protocol.toml) was not met.
+REFITTED = SystematicsCoefficients(
+    e1=127.28398583500766,
+    e2=8.156478471847187,
+    width_c=0.5358070936697347,
+    width_d=0.8319728596032783,
+    total_strength=1.2005740387197679,
+)
+
 
 def sigma_phys(
     energy: npt.ArrayLike,
@@ -29,7 +40,7 @@ def sigma_phys(
     s_n: float,
     s_2n: float,
     divisor: float = LEVEL_DENSITY_DIVISOR,
-    coefficients: SystematicsCoefficients | None = None,
+    coefficients: SystematicsCoefficients = REFITTED,
 ) -> npt.NDArray[np.float64]:
     """Baseline (gamma,n) cross section in mb; exactly 0 at and below S_n."""
     e = np.asarray(energy, float)

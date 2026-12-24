@@ -20,6 +20,7 @@ import pandas as pd
 import xgboost as xgb
 
 from vauterin_repro.config.corrected import CorrectedGbdtConfig
+from vauterin_repro.physics.baseline import REFITTED
 from vauterin_repro.physics.gdr import SystematicsCoefficients, mean_gdr_energy
 
 FEATURES = (
@@ -38,7 +39,7 @@ class Settings:
 
 
 def feature_matrix(
-    energy: np.ndarray, nuclide: pd.Series, coefficients: SystematicsCoefficients | None = None
+    energy: np.ndarray, nuclide: pd.Series, coefficients: SystematicsCoefficients = REFITTED
 ) -> np.ndarray:
     """(n, 9) features at photon energies of one nuclide (a row of ``baseline_inputs``)."""
     z, a = int(nuclide["z"]), int(nuclide["a"])

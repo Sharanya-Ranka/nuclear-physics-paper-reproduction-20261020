@@ -15,22 +15,26 @@ Branch `danish/prospecting` (all further work happens there). Everything up to t
 
 **This repository is for prospecting** (user, 2026-12-24): the project will be redone almost entirely in another repository, by the authors. So: find out here what holds and what is needed; keep one-time tests (new data) for the final project; no release or README work; no AI statement in the README. The comparison PDF stays the one running record, under its old name.
 
+### Rerun with the refitted formula: done (2026-12-24, 16:56)
+
+One fit to all elements (user's decision on 6.1). The computer shut down at about 15:31; trees and ladder were run again. All results, the PDF, README and DECISIONS.md section 7 use it; the results with the published formula are in `results/published-formula/` (not in git). `results/rerun-refitted/` holds the script with one file per finished fold and a guard that pauses the job at 85 deg C: reuse both for long runs, 4 workers at most. That folder can be deleted when no longer wanted.
+
 ### Start here next
 
 1. All sources are read; no corrigendum exists (2026-12-23). The next paper (Al Khouri 2026) confirms D2 and D4, not D3 (evaluated tables; kept because the first paper's figures show them). No result changed.
-2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. **Stop here and discuss with the user** how to redo the network stage (refit per element: 5 h or more; or once with the all-element fit, labelled as such). (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
+2. **Next work: Part II at the end of this file (towards a publication).** 5.1 is committed (cf52a1e). 6.1 is run and written up (`vrepro independence`, DECISIONS.md section 7, last section of the PDF's chapter 15 before the AI rules): the rule failed, so by the protocol the refitted formula replaces the published one everywhere. Decided and done: one refit with all elements, labelled as such; the version per element is specified at the end of this file for the final project. **Next: 6.2.** (b) is closed: D1M+QRPA was adjusted to photoabsorption data. C1 on the full range is no longer shown with the new formula.
 3. No release from this repository is planned any more.
 4. Deleting this file and its `.gitignore` line now waits for the end of Part II, and for the record of AI use (9.2). The user may delete the git backup folder next to the repository.
 
 **Results so far. The protocol was fixed before scoring: do not tune the model to improve them.** Median error in % of the peak, whole elements held out:
 
-- corrected 9.5, trees directly on the measured points 8.8, physics baseline 10.8, paper 13.3, nearest isotope 14.9.
-- Corrected against paper: -1.7 (-2.8 to -1.2), better. Against direct trees: +0.3 (-0.3 to +0.7), no difference shown: **the network stage does not help prediction.**
+- corrected 9.4, trees directly on the measured points 9.0, physics baseline 11.3, paper 13.3, nearest isotope 15.2 (refitted formula, 2026-12-24).
+- Corrected against paper: -1.9 (-2.9 to -1.1), better. Against direct trees: +0.1 (-0.2 to +0.4), no difference shown: **the network stage does not help prediction.**
 - RMS log error: corrected not shown better than the paper, and worse than direct trees.
-- First stage on left-out data sets (78 isotopes): corrected 10.6, paper 15.8, unfitted baseline 10.4 (no difference to corrected shown).
-- Bands: 68 % covers 72 %, 95 % covers 99 % (too wide).
-- Actinides: 24 % error, no better than the paper (22 %); fission is not modelled.
-- Ladder (3,070 s, `results/ablation`), error in % of the peak: paper 13.3, + data 14.0, + physics 11.2, + likelihood 12.4, + targets 13.0, + features 9.7, + tuning 9.6, corrected 9.5. Only + physics and + features are shown to help; + data, + likelihood and + targets are shown to be worse. Taking back any one correction alone: no change shown.
+- First stage on left-out data sets (78 isotopes): corrected 10.7, paper 15.8, baseline 10.2; corrected minus baseline -0.8 (-1.9 to -0.2), shown only since the refit.
+- Bands: 68 % covers 70 %, 95 % covers 99 % (too wide).
+- Actinides: 21 % error, about as poor as the paper (22 %); fission is not modelled.
+- Ladder (`results/ablation`), error in % of the peak: paper 13.3, + data 14.0, + physics 11.1, + likelihood 12.4, + targets 13.1, + features 9.6, + tuning 9.6, corrected 9.4. Only + physics and + features are shown to help; + data, + likelihood and + targets are shown to be worse. Undoing one correction: data (+0.7) and formula as target (+0.6) are missed at the peak, both close calls that were not shown with the published formula.
 - Yttrium: holding out Y-89 alone does not repair the predictions (peak 104 mb, paper 201), so the joint hold-out was not the cause. Trained on Y-89 our curve follows the paper's to 1.8 %.
 - Learning rate: the paper's Fig. 5 fits a rate of 5e-5 to 1e-4, not the stated 1e-3 (V-51, three seeds each). Over all isotopes it changes little: median fit error 8.9 to 9.2 and 9.8 mb.
 - Libraries: most of the disagreement in the paper's Fig. 1 comes from comparing MT=5, which the libraries fill differently. ENDF/B against JENDL: 9 of 215 isotopes above 40 mb in MT=5, none in (g,n).
@@ -65,14 +69,14 @@ Branch `danish/prospecting` (all further work happens there). Everything up to t
 | 3.5 figures | done | uncommitted | isotopes of Figs. 12-16; the other figures of the paper have no corrected twin |
 | 4 document | done | uncommitted | all sections written, every page inspected |
 | 5.1 protocol 2 | done | cf52a1e | `test_decisions.py` |
-| 6.1 formula independent? | run 2026-12-24; **rule not met**; waits for the user's decision | uncommitted | `test_independence.py`; formula 9.37 -> 9.95 % (+0.58, limit 0.5), main range; all testable parts of C4 hold; leaving out itself costs 0.04; do not change the recipe |
+| 6.1 formula independent? | done 2026-12-24; **rule not met**, formula replaced, all stages run again | uncommitted | `test_independence.py`; formula 9.37 -> 9.95 % (+0.58, limit 0.5), main range; all testable parts of C4 hold; leaving out itself costs 0.04; do not change the recipe |
 | 5.2 literature | partly |  | Bengio 2004 read for the claim used; rivals not yet read in full; Dag 2026 missing |
 | 6 statistics, independence of the formula, new data | open |  | go / no-go gate |
 | 7 answers to referees, other published methods | open |  |  |
 | 8 rigour audit, evidence package | open |  | 8.4 (extensions) only after asking the user |
 | 9 human verification, disclosure, PDF section | open |  | the authors write the paper |
 
-Last full test run (2026-12-24, after the new PDF): 304 passed (unit and integration, data tests included); ruff clean; PDF built and new pages inspected.
+Last full test run (2026-12-24, after the rerun): 306 passed (unit and integration, data tests included); ruff clean; PDF built and new pages inspected.
 
 ### Waiting for the user
 
@@ -717,3 +721,69 @@ Assistant time is writing time only; compute is based on stored runs (first stag
 | 9 | Gate 8 | about 10 min (records, PDF section) | - | verification, writing, submission: this sets the calendar |
 
 **First three steps:** 5.1 protocol -> 6.1 independence of the formula -> 6.2 scores in the pipeline. The reading in 5.2 runs alongside. If 6.1 fails, stop and discuss before anything else.
+
+---
+
+## The fully strict version (for the final project)
+
+**Definition.** To predict element X, nothing measured on X may be used anywhere: not in the formula, not in the network, not in the trees, not in any setting. Every number that depends on data is computed again for each X, without X. "X" means all its isotopes, and also the entry of the natural element.
+
+**What we have now, and what it is not.** Since 2026-12-24 the corrected version uses *one* formula, fitted to the resonances of all elements (`REFITTED` in `physics/baseline.py`). So X is still in the formula. For the formula and the trees on measured points, `vrepro independence` closes this route. For the network stage nothing does yet. Expected effect: small (leaving the element out changes the formula's median error by 0.04 points), but for the network this is an expectation, not a result.
+
+### Where X can get in
+
+| # | Route | Now | Strict version |
+|---|---|---|---|
+| 1 | Coefficients of the formula (e1, e2, c, d, S) | fitted with X | `systematics.fit(..., without_z=X)`, recipe unchanged |
+| 2 | Curves of the *other* isotopes: the network multiplies the formula, so it carries route 1 into every curve | one ensemble for all folds | all training isotopes fitted again with the coefficients of fold X |
+| 3 | Network settings (`f_sd`, `f_length_mev`): chosen on scores of the other isotopes, but computed with a formula that knows X | scores of X left out, formula not | left-out scores of all 9 settings computed again with the coefficients of fold X, then chosen without X |
+| 4 | Filled-in uncertainties: `fill_missing` uses the median per photon source over *all* elements | includes X | medians from the other elements only; needs a new argument in `datasets/uncertainties.py` |
+| 5 | Targets ln(sigma/formula), the feature E/E_GDR, the ratio targets of the direct trees | formula with X | same coefficients of fold X as in 2, for training rows and for X itself |
+| 6 | Nearest isotope: uses the curves of 2 | as 2 | the curves of fold X |
+| 7 | Tree settings, scale of the bands | inner folds of the other isotopes only: closed, once 1-5 are closed | unchanged |
+| 8 | The paper's method | does not use the formula; X already excluded: closed | unchanged; also the tuned variant must be tuned without X |
+
+Not routes, because no photonuclear data enter: masses, separation energies, deformations. Fixed constants (share of fast neutrons 0.125, A/10, 2 % error floor, 5 % and 15 % scale errors, sum-rule limit) come from the literature or were set once; they are not fitted again, and this is stated.
+
+**One remainder that no refit removes:** the recipe of the formula fit was chosen by closeness to the published coefficients, and those had seen X; and we know all scores on the old isotopes. Only the reserved new data (6.6) deal with that.
+
+### Procedure, for each of the 54 held-out elements X
+
+1. Remove X from the points and from the resonance table (isotopes and natural entry).
+2. Fill missing uncertainties of the other elements with their own medians. The points of X are filled the same way, with the medians of the others; they are used for scoring only.
+3. Fit the five coefficients without X.
+4. Fit the networks with data left out for the 9 settings on the remaining isotopes; choose one setting.
+5. Fit the ensemble (20 networks per isotope) for the remaining isotopes with that setting.
+6. Build the targets and features with the coefficients of step 3. Tune, train and calibrate the trees on inner folds of the remaining isotopes, with 5 seeds.
+7. Predict X with: corrected version, trees on network curves *matched* to the direct trees (needed for C2), trees on measured points, formula, nearest isotope, the paper's method, the paper's method tuned.
+8. Only now read the measured points of X, for scoring.
+
+Then score all elements together and decide C1, C2 and C4 as the protocol says. C3 and C5 do not use the formula.
+
+**Scope.** Whole elements only: this is the main split, and the only one the claims use. The splits by isotope and the curves of the shown isotopes stay with the all-element fit and are labelled so. The ladder needs the strict version only if a claim is built on it.
+
+**Reserved isotopes (Y-89, V-51, I-127, Bi-209).** The same procedure with X = Y, V, I, Bi. The older measurements of X are left out as well.
+
+### Tests
+
+- **Changing X changes nothing.** Multiply all measured points *and* all resonances of X by 1.5, and shift its peak: every prediction for X must be bit-identical, for every model in step 7. Do it for one light, one medium and one heavy element.
+- **The test can fail.** The same change with the all-element formula must change the predictions.
+- **Same code as now.** With the coefficients of the all-element fit and the present medians in every fold, the present stored scores must come out again.
+- **No shared files.** Curves of fold X are stored under the name of X; reading a curve of another fold is an error.
+
+### Cost
+
+Measured on 2026-12-24 (RTX 4060 laptop, 4 workers with pauses for heat):
+
+| Part, per element | Time | 54 elements |
+|---|---|---|
+| Networks with data left out, 9 settings (one fold's worth) | 92 s, GPU | 83 min |
+| Ensemble, 20 networks for each isotope, one setting | 35 s, GPU | 32 min |
+| Trees and simple rivals, one seed | 12 s | 11 min; 5 seeds 56 min |
+
+Together about 3 hours. Not included, because never run: the matched trees and the paper's method with our tuning. Run it in parts with one saved file per element.
+
+### What to expect, and how to read it
+
+- Written before the run: the median error of the corrected version should change by less than 0.3 points of the peak against the present version. If it changes more, find the route responsible before using any result.
+- The strict numbers replace the present ones whatever they show. The present ones may then be quoted only as the exploratory result.
